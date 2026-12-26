@@ -50,15 +50,17 @@ pub fn draft(config, R, o = {}) {
   let cite = list => { for x in list { if REFS[x] != nil and not used.includes(x) { used.push(x) } }
     return cites(list.filter(x => REFS[x] != nil)) }
   let name = config.name == nil or config.name == "" ? (R.structure?.title ?? "") == "" ? R.plan.formula : R.structure.title : config.name
+  # a dollar sign in a name is not a formula
+  let shown = name.replaceAll("$", "\\$")
   let out = {}
-  out.introduction = introduction(f, R, t, cite, name)
+  out.introduction = introduction(f, R, t, cite, shown)
   out.methods = methods(f, R, t, cite)
   out.details = details(f, R, t, cite)
-  out.results = results(f, R, t, cite, name)
+  out.results = results(f, R, t, cite, shown)
   out.approximations = approximations(f, R, t, cite)
   out.dft = with_dft(f, R, t, cite, o.comparison)
-  out.abstract = abstract(f, R, t, name, o.comparison)
-  out.conclusion = conclusion(f, R, t, name, o.comparison)
+  out.abstract = abstract(f, R, t, shown, o.comparison)
+  out.conclusion = conclusion(f, R, t, shown, o.comparison)
   let title = t("Tight-binding study of {name}", "Estudo de {name} pelo método tight-binding", "Estudio de {name} con el método tight-binding")
   return {title: title, lang: lang, authors: o.authors ?? "", affiliation: o.affiliation ?? "", sections: out, refs: used}
 }
@@ -167,7 +169,7 @@ fn methods(f, R, t, cite) {
     if shells.includes("p") { eq.push("t_\{x,x\} &= l^2 V_\{pp\\sigma\} + (1-l^2) V_\{pp\\pi\}", "t_\{x,y\} &= lm\\,(V_\{pp\\sigma\} - V_\{pp\\pi\})") }
     if shells.includes("s") and shells.includes("d") { eq.push("t_\{s,xy\} &= \\sqrt\{3\}\\, lm\\, V_\{sd\\sigma\}") }
     if shells.includes("p") and shells.includes("d") { eq.push("t_\{x,xy\} &= \\sqrt\{3\}\\, l^2 m V_\{pd\\sigma\} + m(1-2l^2) V_\{pd\\pi\}") }
-    if shells.includes("d") { eq.push("t_\{xy,xy\} &= 3l^2m^2 V_\{dd\\sigma\} + (l^2+m^2-4l^2m^2) V_\{dd\\pi\} + (n^2+l^2m^2) V_\{dd\\delta\}") }
+    if shells.includes("d") { eq.push("t_\{xy,xy\} &= 3l^2m^2 V_\{dd\\sigma\} + (l^2+m^2-4l^2m^2) V_\{dd\\pi\} \\\\ &\\quad + (n^2+l^2m^2) V_\{dd\\delta\}") }
     out.push(t("The matrix elements between two atoms follow the two-center rules of Slater and Koster{cite(["slater1954"])}. With $(l,m,n)$ the direction cosines of the bond,", "Os elementos de matriz entre dois átomos seguem as regras de dois centros de Slater e Koster{cite(["slater1954"])}. Com $(l,m,n)$ os cossenos diretores da ligação,", "Los elementos de matriz entre dos átomos siguen las reglas de dos centros de Slater y Koster{cite(["slater1954"])}. Con $(l,m,n)$ los cosenos directores del enlace,") + "\n\n$$\\begin\{aligned\} {eq.join(" \\\\ ")} \\end\{aligned\}$$\n\n" + t("and the others by permutation of the axes. The program obtains all of them, up to $f$ orbitals, by rotating the bond onto the $z$ axis:", "e os demais por permutação dos eixos. O programa obtém todos, até orbitais $f$, girando a ligação para o eixo $z$:", "y los demás por permutación de los ejes. El programa los obtiene todos, hasta orbitales $f$, girando el enlace hacia el eje $z$:") + "\n\n$$t_\{\\ell m,\\ell' m'\} = \\sum_\{\\mu\} D^\{\\ell\}_\{m\\mu\}(\\hat\{\\mathbf\{r\}\})\\, V_\{\\ell\\ell'|\\mu|\}(r)\\, D^\{\\ell'\}_\{m'\\mu\}(\\hat\{\\mathbf\{r\}\}).$$")
     let table = hopping_table(f, t)
     if table != "" { out.push(table) }
@@ -432,8 +434,11 @@ fn cells(r) {
   out.push(now.trim())
   return out
 }
+# \$ is a plain dollar sign: it travels as this character until the end
+let DOLLAR = String.fromCharCode(57344)
 # Pieces of a line: {kind: "text" | "math" | "bold" | "italic" | "code" | "cite" | "link", ...}
-pub fn inline(text: str) {
+pub fn inline(source: str) {
+  let text = source.replaceAll("\\$", DOLLAR)
   let out = []
   let re = RegExp("(\\$[^$]+\\$)|(\\*\\*[^*]+\\*\\*)|(\\*[^*\\s][^*]*\\*)|(`[^`]+`)|(\\[@[^\\]]+\\])|(\\[[^\\]]+\\]\\(https?://[^)\\s]+\\))", "g")
   var at = 0
@@ -466,8 +471,28 @@ pub fn reference_text(r) {
   return "{listed(r.authors)}, {r.title == "" ? "" : r.title + ", "}{where}."
 }
 
+# Formulas side by side go one under the other when they would leave a journal's column.
+fn narrow(tex: str) {
+  if tex.includes("aligned") { return tex }
+  let parts = tex.replaceAll(", \\quad ", ", \\qquad ").split(", \\qquad ")
+  if parts.length == 1 or drawn_width(tex) < 44 { return tex }
+  return "\\begin\{gathered\}\n" + parts.join(", \\\\\n") + "\n\\end\{gathered\}"
+}
+# About how many characters a formula shows: a command is one, braces and marks are none
+fn drawn_width(tex: str) {
+  var n = 0
+  var command = false
+  for c in Array.from(tex) {
+    let letter = c.toLowerCase() != c.toUpperCase()
+    if command and letter { continue }
+    command = c == "\\"
+    if command or not "\{\}_^ ,!;&".includes(c) { n += 1 }
+  }
+  return n
+}
+
 # ---------- LaTeX ----------
-let TEX = {"\\": "\\textbackslash\{\}", "&": "\\&", "%": "\\%", "#": "\\#", "_": "\\_", "\{": "\\\{", "\}": "\\\}", "~": "\\textasciitilde\{\}", "^": "\\textasciicircum\{\}", "Å": "\\AA\{\}", "Γ": "$\\Gamma$", "×": "$\\times$", "²": "$^2$", "ħ": "$\\hbar$", "–": "--"}
+let TEX = {"$": "\\$", [DOLLAR]: "\\$", "\\": "\\textbackslash\{\}", "&": "\\&", "%": "\\%", "#": "\\#", "_": "\\_", "\{": "\\\{", "\}": "\\\}", "~": "\\textasciitilde\{\}", "^": "\\textasciicircum\{\}", "Å": "\\AA\{\}", "Γ": "$\\Gamma$", "×": "$\\times$", "²": "$^2$", "ħ": "$\\hbar$", "–": "--"}
 fn tex(t) = Array.from(t).map(c => TEX[c] ?? c).join("")
 fn tex_line(text) = inline(text).map(x => match x.kind {
   "math" => "$" + x.tex + "$", "bold" => "\\textbf\{" + tex_line(x.text) + "\}", "italic" => "\\emph\{" + tex(x.text) + "\}", "code" => "\\texttt\{" + tex(x.text) + "\}",
@@ -507,7 +532,7 @@ pub fn to_tex(article, figures = {}, own_refs = nil) {
 }
 fn tex_block(b, figures) = match b.kind {
   "h" => "\\subsection\{" + tex_line(b.text) + "\}",
-  "math" => "\\begin\{equation\}\n" + b.tex + "\n\\end\{equation\}",
+  "math" => "\\begin\{equation\}\n" + narrow(b.tex) + "\n\\end\{equation\}",
   "list" => "\\begin\{itemize\}\n" + b.items.map(x => "\\item " + tex_line(x)).join("\n") + "\n\\end\{itemize\}",
   "table" => tex_table(b.rows),
   "figure" => "\\begin\{figure\}\n\\centering\n" + (figures[b.id] ?? "\\fbox\{\\parbox\{0.8\\columnwidth\}\{\\centering " + b.id + "\}\}") + "\n\\caption\{" + tex_line(b.caption) + "\\label\{fig:" + b.id + "\}\}\n\\end\{figure\}",
@@ -518,7 +543,9 @@ fn tex_table(rows) {
   let width = Math.max(...rows.map(r => r.reduce((a, c) => a + c.length, 0)))
   # long cells wrap: a table of words takes the whole page
   let wide = width > 60
-  let spec = wide ? "p\{{(0.92 / n).toFixed(3)}\\linewidth\}".repeat(n) : "l".repeat(n)
+  let col = [0, 1].map(k => Math.max(...rows.map(r => (r[k] ?? "").length)))
+  let first = Math.min(0.6, Math.max(0.3, 0.94 * col[0] / (col[0] + col[1] + 1)))
+  let spec = n == 2 and col[0] + col[1] > 46 ? "p\{{first.toFixed(3)}\\linewidth\}p\{{(0.94 - first).toFixed(3)}\\linewidth\}" : wide ? "p\{{(0.92 / n).toFixed(3)}\\linewidth\}".repeat(n) : "l".repeat(n)
   let body = rows.map((r, i) => r.map(tex_line).join(" & ") + " \\\\" + (i == 0 ? " \\hline" : "")).join("\n")
   let env = wide and n > 2 ? "table*" : "table"
   return "\\begin\{{env}\}\n\\begin\{ruledtabular\}\n\\begin\{tabular\}\{{spec}\}\n{body}\n\\end\{tabular\}\n\\end\{ruledtabular\}\n\\end\{{env}\}"
@@ -576,7 +603,7 @@ pub fn to_markdown(article, own_refs = nil) {
       out.push("{i + 1}. {reference_text(r)}{r.doi == nil ? "" : " https://doi.org/" + r.doi}") } }
   return out.join("\n") + "\n"
 }
-pub fn escape_html(t) = str(t).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;")
+pub fn escape_html(t) = str(t).replaceAll(DOLLAR, "$").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;")
 # math(tex, display) gives the HTML of a formula, and figures {id: svg or img}. Without them the TeX is left readable.
 pub fn html_line(text, refs, math) = inline(text).map(x => match x.kind {
   "math" => math == nil ? "<i>" + escape_html(x.tex) + "</i>" : math(x.tex, false), "bold" => "<b>" + html_line(x.text, refs, math) + "</b>", "italic" => "<i>" + escape_html(x.text) + "</i>", "code" => "<code>" + escape_html(x.text) + "</code>",
