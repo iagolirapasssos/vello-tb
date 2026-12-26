@@ -1,0 +1,25 @@
+use "../src/tb/tb_orbitals" as o
+let q3 = Math.sqrt(3)
+let l = 0.36
+let m = -0.48
+let n = 0.8
+let mk = b => o.species_of(o.make_orbitals({basis: b}, "X"))
+fn block(a, b, vals) {
+  let A = mk(a)
+  let B = mk(b)
+  let out = Array.from({length: A.orbs.length * B.orbs.length}, () => 0.0)
+  o.sk_block(A, B, l, m, n, (x, y, k) => vals[k], nil, nil, out, 0)
+  return (i, j) => out[A.orbs.findIndex(t => t.name == i) * B.orbs.length + B.orbs.findIndex(t => t.name == j)]
+}
+let [S, P, D] = [1.3, 0.7, -0.4]
+let sd = block("s", "d5", [S])
+print("s,xy", sd("s","dxy"), q3*l*m*S)
+print("s,z2", sd("s","dz2"), (n*n-(l*l+m*m)/2)*S)
+let pd = block("p", "d5", [S,P])
+print("x,xy", pd("px","dxy"), q3*l*l*m*S+m*(1-2*l*l)*P)
+print("x,yz", pd("px","dyz"), q3*l*m*n*S-2*l*m*n*P)
+print("z,x2", pd("pz","dx2-y2"), q3/2*n*(l*l-m*m)*S-n*(l*l-m*m)*P)
+print("x,z2", pd("px","dz2"), l*(n*n-(l*l+m*m)/2)*S-q3*l*n*n*P)
+let dd = block("d5", "d5", [S,P,D])
+print("xy,xy", dd("dxy","dxy"), 3*l*l*m*m*S+(l*l+m*m-4*l*l*m*m)*P+(n*n+l*l*m*m)*D)
+print("xy,z2", dd("dxy","dz2"), q3*l*m*(n*n-(l*l+m*m)/2)*S-2*q3*l*m*n*n*P+q3/2*l*m*(1+n*n)*D)

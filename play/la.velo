@@ -1,0 +1,58 @@
+use "../src/tb/tb_linalg" as la
+use time
+fn rnd(n, cx) {
+  let A = la.dense(n, cx)
+  for i in 0..n { for j in 0..=i {
+    let x = rand() - 0.5
+    let y = cx and i != j ? rand() - 0.5 : 0.0
+    A.re[i*n+j] = x
+    A.re[j*n+i] = x
+    if cx { A.im[i*n+j] = y
+      A.im[j*n+i] = -y }
+  } }
+  return A
+}
+fn check(A, S, r) {
+  let n = A.n
+  var worst = 0.0
+  for k in 0..n {
+    for i in 0..n {
+      var a = 0.0
+      var b = 0.0
+      for j in 0..n {
+        let hr = A.re[i*n+j] - r.values[k] * (S == nil ? (i == j ? 1.0 : 0.0) : S.re[i*n+j])
+        let hi = (A.im == nil ? 0.0 : A.im[i*n+j]) - (S == nil or S.im == nil ? 0.0 : r.values[k] * S.im[i*n+j])
+        let xr = r.re[k*n+j]
+        let xi = r.im == nil ? 0.0 : r.im[k*n+j]
+        a += hr*xr - hi*xi
+        b += hr*xi + hi*xr
+      }
+      worst = max(worst, abs(a), abs(b))
+    }
+  }
+  return worst
+}
+for cx in [false, true] {
+  let A = rnd(60, cx)
+  let S = rnd(60, cx)
+  for i in 0..60 { for j in 0..60 {
+    S.re[i*60+j] = S.re[i*60+j]*0.05 + (i == j ? 1.0 : 0.0)
+    if cx { S.im[i*60+j] *= 0.05 }
+  } }
+  print(cx, check(A, nil, la.eigh(A)), check(A, S, la.eigh(A, S)))
+  let v1 = la.eigh(A).values
+  let v2 = la.eigh(A, nil, false).values
+  print(max(v1.map((x, i) => abs(x - v2[i]))))
+  let I = la.matmul(A, la.inverse(A))
+  var w = 0.0
+  for i in 0..60 { for j in 0..60 { w = max(w, abs(I.re[i*60+j] - (i==j ? 1:0)), abs(I.im[i*60+j])) } }
+  print("inv", w)
+}
+for n in [200, 400, 800] { for cx in [false, true] {
+  let A = rnd(n, cx)
+  let t = time.perf()
+  la.eigh(A, nil, false)
+  let t1 = time.perf()
+  la.eigh(A)
+  print("{n} {cx} values {t1 - t:.0f} ms, vectors {time.perf() - t1:.0f} ms")
+} }

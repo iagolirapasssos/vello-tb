@@ -1,0 +1,25 @@
+use "../src/tb/tb_build" as b
+use "../src/tb/tb_lattice" as l
+use "../src/tb/tb_hamiltonian" as h
+use "../src/tb/tb_kspace" as ks
+use "../src/tb/tb_scf" as scf
+let pz = {species: {C: {basis: "pz", onsite: {p: 0.0}}}, pairs: {"C-C": {values: {pp_pi: -2.7}}}, range: {shells: 1}}
+let gr = b.build({prototype: "honeycomb", a: 2.46, elements: ["C"]})
+let sys = h.assemble(gr, pz)
+for k in [[0,0,0],[2/3,1/3,0],[0.5,0,0]] { print(k, scf.levels_at(sys, k).e) }
+let r = await scf.ground(sys, {mesh: ks.mesh(gr, [30,30,1])})
+print(r.mu, r.gap, r.energy)
+# Si sp3d5s* Boykin
+let si = b.build({prototype: "diamond", a: 5.431, elements: ["Si"]})
+let bo = {species: {Si: {basis: "sp3d5s*", onsite: {s: -2.15168, p: 4.22925, "s*": 19.1165, d: 13.7895}, electrons: 4, soc: {p: 2 * 0.01989}}},
+  pairs: {"Si-Si": {values: {ss_sigma: -1.95933, "s*s*_sigma": -4.24135, "ss*_sigma": -1.5223, sp_sigma: 3.02562, "s*p_sigma": 3.15565, sd_sigma: -2.28485, "s*d_sigma": -0.80993, pp_sigma: 4.10364, pp_pi: -1.51801, pd_sigma: -1.35554, pd_pi: 2.38479, dd_sigma: -1.68136, dd_pi: 2.5888, dd_delta: -1.814}}}}
+let sy = h.assemble(si, bo, {soc: true})
+print(sy.size(), sy.electrons)
+let g = scf.levels_at(sy, [0,0,0]).e
+let vb = g[7]
+print("G", g.map(x => x - vb))
+var best = [inf, 0]
+for i in 0..=200 { let x = i / 200
+  let e = scf.levels_at(sy, [x/2, 0, x/2], 0, false).e[8] - vb
+  if e < best[0] { best = [e, x] } }
+print(best, scf.levels_at(sy, [0.5,0.5,0.5]).e[8] - vb)

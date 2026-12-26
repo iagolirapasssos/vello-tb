@@ -1,0 +1,15 @@
+use "../src/tb/tb_build" as b
+use "../src/tb/tb_hamiltonian" as h
+use "../src/tb/tb_scf" as scf
+use "../src/tb/tb_lattice" as l
+let si = b.build({prototype: "diamond", a: 5.431, elements: ["Si"]})
+let bo = {species: {Si: {basis: "sp3d5s*", onsite: {s: -2.15168, p: 4.22925, "s*": 19.1165, d: 13.7895}, electrons: 4, soc: {p: 2 * 0.01989}}},
+  pairs: {"Si-Si": {values: {ss_sigma: -1.95933, "s*s*_sigma": -4.24135, "ss*_sigma": -1.5223, sp_sigma: 3.02562, "s*p_sigma": 3.15565, sd_sigma: -2.28485, "s*d_sigma": -0.80993, pp_sigma: 4.10364, pp_pi: -1.51801, pd_sigma: -1.35554, pd_pi: 2.38479, dd_sigma: -1.68136, dd_pi: 2.5888, dd_delta: -1.814}}}}
+let sy = h.assemble(si, bo)
+let m = h.at_k(sy, [0.31,0.12,0.44])
+var w = 0.0
+let n = m.H.n
+for i in 0..n { for j in 0..n { w = max(w, abs(m.H.re[i*n+j]-m.H.re[j*n+i]), abs(m.H.im[i*n+j]+m.H.im[j*n+i])) } }
+print("herm", w, sy.count, Array.from(sy.bR))
+print(scf.levels_at(sy, [0.5,0,0.5]).e)
+print(scf.levels_at(sy, [0,0,0]).e[3])
