@@ -261,6 +261,42 @@ async fn export_structure(kind) {
   let text = await ask("export", {kind: kind, structure: s})
   save_file(kind == "poscar" ? "POSCAR_" + name : "{name}.{kind}", text)
 }
+# coordinates as a file, for the button of any page
+pub fn coordinates_menu(e) { menu(e.currentTarget, [["description", "XYZ", () => export_structure("xyz")], ["description", "CIF", () => export_structure("cif")], ["description", "POSCAR", () => export_structure("poscar")], ["data_object", "JSON", () => export_structure("json")]]) }
+# input files for a DFT program: the same atoms, a mesh and the same lines of the zone
+let dft = {program: "siesta", relax: false, spin: false, functional: "PBE"}
+fn dft_words(n, kinds) {
+  if n.startsWith("run:") { return [t("Run it with", "Rode com", "Ejecute con") + " ", h("code", {}, n.slice(4))] }
+  if n.startsWith("potcar:") { return [t("Join the POTCAR files in this order: {n.slice(7)}. They come with the VASP license.", "Junte os arquivos POTCAR nesta ordem: {n.slice(7)}. Eles vêm com a licença do VASP.", "Junte los archivos POTCAR en este orden: {n.slice(7)}. Vienen con la licencia de VASP.")] }
+  let end = n == "pseudo-qe" ? ".UPF" : ".psml"
+  let list = kinds.map(k => k + end).join(", ")
+  return [n == "pseudo-qe" ? t("Put the pseudopotentials {list} in the folder pseudo.", "Coloque os pseudopotenciais {list} na pasta pseudo.", "Ponga los pseudopotenciales {list} en la carpeta pseudo.") : t("Put the pseudopotentials {list} (or .psf) beside the file.", "Coloque os pseudopotenciais {list} (ou .psf) ao lado do arquivo.", "Ponga los pseudopotenciales {list} (o .psf) junto al archivo.")]
+}
+pub fn dft_dialog() {
+  let s = S.open?.structure
+  if s == nil or s.atoms.length == 0 { return toast(t("There are no atoms yet.", "Ainda não há átomos.", "Aún no hay átomos."), "bad") }
+  dialog(t("Files to run in DFT", "Arquivos para rodar em DFT", "Archivos para correr en DFT"), (close, body) => {
+    let made = h("div", {})
+    let write = async () => {
+      try { let r = await ask("dft", {config: S.config, structure: s, options: dft})
+        let kinds = Array.from(set(s.atoms.map(a => a[0])))
+        made.replaceChildren(h("div", {class: "tiles two"}, r.files.map(f => button(f.name, "description", _ => save_file(f.name, f.text, "text/plain"), {class: "tile"}))),
+          h("ul", {class: "dft-notes"}, r.notes.map(n => h("li", {}, dft_words(n, kinds)))),
+          note(t("These are common starting values. Test the cutoff, the k-points and the pseudopotentials for your material before you trust the numbers.", "São valores iniciais comuns. Teste o corte, os pontos k e os pseudopotenciais para o seu material antes de confiar nos números.", "Son valores iniciales comunes. Pruebe el corte, los puntos k y los pseudopotenciales para su material antes de confiar en los números.")),
+          h("footer", {}, button(t("Close", "Fechar", "Cerrar"), nil, _ => close()), button(t("Download all (.zip)", "Baixar tudo (.zip)", "Descargar todo (.zip)"), "folder_zip", _ => { save_file("{r.name}-{dft.program}.zip", Blob([r.zip]), "application/zip") }, {class: "main"})))
+      } catch e { made.replaceChildren(h("p", {class: "note bad", role: "alert"}, e.message)) }
+    }
+    let form = h("div", {})
+    let draw = () => { form.replaceChildren(seg(dft.program, [["siesta", "SIESTA"], ["qe", "Quantum ESPRESSO"], ["vasp", "VASP"]], v => { dft.program = v
+        draw() }), grid(choice(t("Functional", "Funcional", "Funcional"), dft.functional, [["PBE", "PBE (GGA)"], ["LDA", "LDA"]], v => { dft.functional = v
+        draw() })), check(t("Relax the atoms first", "Relaxar os átomos antes", "Relajar los átomos antes"), dft.relax, v => { dft.relax = v
+        draw() }), check(t("Spin polarized", "Polarizado em spin", "Polarizado en espín"), dft.spin, v => { dft.spin = v
+        draw() }))
+      write() }
+    draw()
+    return [note(t("The atoms, the cell, a mesh of k-points and the lines of the bands of this project. The bands that come out can be opened in Results, in Compare with DFT.", "Os átomos, a célula, uma malha de pontos k e as linhas das bandas deste projeto. As bandas que saírem podem ser abertas em Resultados, em Comparar com DFT.", "Los átomos, la celda, una malla de puntos k y las líneas de las bandas de este proyecto. Las bandas que salgan se pueden abrir en Resultados, en Comparar con DFT.")), form, made]
+  })
+}
 pub fn file_name() { let n = (S.config.name ?? "").trim().replace(RegExp("[^\\w.-]+", "g"), "-")
   return n == "" ? "vellotb" : n }
 fn cell_fields() {
@@ -310,7 +346,7 @@ pub fn panel() {
     cell_fields(),
     group("multiply", t("Multiply the cell", "Multiplicar a célula", "Multiplicar la celda"), [multiply_fields()], {open: true}),
     group("changes", t("Doping, defects and strain", "Dopagem, defeitos e deformação", "Dopaje, defectos y deformación"), [change_buttons(), steps_list()], {open: true, badge: (o.steps ?? []).length == 0 ? nil : str(o.steps.length)}),
-    group("files", t("Files", "Arquivos", "Archivos"), [h("div", {class: "tiles two"}, button(t("Open XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR"), "upload_file", _ => import_structure(), {class: "tile"}), button(t("Save the structure", "Salvar a estrutura", "Guardar la estructura"), "download", e => menu(e.currentTarget, [["description", "XYZ", () => export_structure("xyz")], ["description", "CIF", () => export_structure("cif")], ["description", "POSCAR", () => export_structure("poscar")], ["data_object", "JSON", () => export_structure("json")]]), {class: "tile"})),
+    group("files", t("Files", "Arquivos", "Archivos"), [h("div", {class: "tiles two"}, button(t("Open XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR"), "upload_file", _ => import_structure(), {class: "tile"}), button(t("Download the coordinates", "Baixar as coordenadas", "Descargar las coordenadas"), "download", e => coordinates_menu(e), {class: "tile"}), button(t("Files to run in DFT", "Arquivos para rodar em DFT", "Archivos para correr en DFT"), "science", _ => dft_dialog(), {class: "tile"})),
       button(t("Turn into a plain list of atoms", "Transformar em lista de átomos", "Convertir en lista de átomos"), "list", _ => { freeze() }, {class: "quiet", title: t("The shape and the changes become fixed positions", "A forma e as mudanças viram posições fixas", "La forma y los cambios pasan a posiciones fijas")})])
   ]
 }

@@ -7,6 +7,20 @@ use "../src/ide/plots" { svg_of, bands_spec, dos_spec }
 use "../src/ide/pictures" { zone_spec, states_spec }
 use "../src/tb/tb_elements" { element }
 
+use "../src/tb/tightbinding" as tb
+
+# coordinates and input files of each cell, one zip for each: [[name, bytes]]
+pub fn results_files() {
+  let out = []
+  for k in ["l-AB", "l-BB", "t-AB", "t-BA", "o-AA", "o-AB", "sheet-1", "sheet-2", "sheet-3"] {
+    let s = tb.build({kind: "unfolded", assembly: k})
+    let config = {name: k, structure: {build: {kind: "unfolded", assembly: k}}} + (k == "sheet-2" ? {kspace: {path: "M-X-G-Y-M-G", points: {Y: [0.0, 0.5, 0.0]}}} : {})
+    let list = [{name: "{k}.xyz", text: tb.to_xyz(s)}, {name: "{k}.cif", text: tb.to_cif(s)}]
+    for p in keys(tb.DFT) { for f in tb.dft_files(config, s, {program: p}).files { if not f.name.endsWith(".xyz") { list.push({name: "{p}/{f.name}", text: f.text}) } } }
+    out.push(["{k}.zip", tb.zip_of(list)])
+  }
+  return out
+}
 let read = name => JSON.parse(fs.read("papers/data/{name}.json"))
 # Table I and the text of the paper: DFT gaps in eV
 let DFT = {"l-AB": [1.30, 0.48, 0.17, 0.05], "l-BB": [0.89], "t-AB": [1.23, 1.05, 0.96, 0.91], "t-AB-bb": [1.23, 0.99, 0.90, 0.85], "t-BA": [1.24], "o-AA": [0.74, 0.18, 0.01, nil], "o-AB": [1.48, 0.46, 0.15, 0.06]}
@@ -44,7 +58,7 @@ pub fn results_page(lang, up, others, dark) {
     one[k] = r.one
     if r.widths != nil { wide[k] = r.widths } }
   wide["t-AB-bb"] = read("t-AB-bb").widths
-  let ide = k => "<a class=\"open\" href=\"{up}#cell={k}\">{t("Open this cell in the IDE", "Abrir esta célula na IDE", "Abrir esta celda en la IDE")}</a>"
+  let ide = k => "<a class=\"open\" href=\"{up}#cell={k}\">{t("Open this cell in the IDE", "Abrir esta célula na IDE", "Abrir esta celda en la IDE")}</a> <a class=\"open\" href=\"{up}results/files/{k}.zip\" download>{t("Coordinates and DFT inputs", "Coordenadas e arquivos para DFT", "Coordenadas y archivos para DFT")}</a>"
   let ribbons = {"l-AB": t("A and B molecules in a line", "moléculas A e B em linha", "moléculas A y B en línea"), "l-BB": t("only B molecules in a line", "só moléculas B em linha", "solo moléculas B en línea"), "t-AB": t("crossed, extra units on the ends", "cruzadas, unidades extras nas pontas", "cruzadas, unidades extra en los extremos"), "t-BA": t("crossed, extra units on the sides", "cruzadas, unidades extras nos lados", "cruzadas, unidades extra en los lados"), "o-AA": t("slanted A molecules", "moléculas A inclinadas", "moléculas A inclinadas"), "o-AB": t("slanted A and B molecules", "moléculas A e B inclinadas", "moléculas A y B inclinadas")}
 
   # gap against width: ours as lines, DFT as rings
@@ -113,6 +127,7 @@ pub fn results_page(lang, up, others, dark) {
 </ul>
 <h2>{t("Do it yourself", "Faça você mesmo", "Hágalo usted mismo")}</h2>
 <p>{t("In the IDE, choose New and then Ribbon of opened C60 or Sheet of opened C60, and press Run. In the panel Structure, the shape Opened C60 has all the assemblies; in the panel Study, Sweep of the gap repeats the calculation for each width.", "Na IDE, escolha Novo e depois Fita de C60 aberto ou Folha de C60 aberto, e aperte Rodar. No painel Estrutura, a forma C60 aberto tem todas as montagens; no painel Estudo, Varredura do gap repete o cálculo para cada largura.", "En la IDE, elija Nuevo y luego Cinta de C60 abierto o Lámina de C60 abierto, y pulse Correr. En el panel Estructura, la forma C60 abierto tiene todos los ensambles; en el panel Estudio, Barrido del gap repite el cálculo para cada ancho.")}</p>
+<p>{t("Each cell above can be downloaded with its coordinates (XYZ, CIF) and with input files for SIESTA, Quantum ESPRESSO and VASP. In the IDE, the same button is in Structure, under Files, for any material you build. The atoms come with equal bonds, so relax them first.", "Cada célula acima pode ser baixada com as coordenadas (XYZ, CIF) e com arquivos de entrada para SIESTA, Quantum ESPRESSO e VASP. Na IDE, o mesmo botão fica em Estrutura, em Arquivos, para qualquer material que você montar. Os átomos vêm com ligações iguais, então relaxe-os antes.", "Cada celda de arriba se puede descargar con sus coordenadas (XYZ, CIF) y con archivos de entrada para SIESTA, Quantum ESPRESSO y VASP. En la IDE, el mismo botón está en Estructura, en Archivos, para cualquier material que construya. Los átomos vienen con enlaces iguales, así que relájelos antes.")}</p>
 <p>{t("The program that made every number here is", "O programa que fez todos os números daqui é", "El programa que hizo todos los números de aquí es")} <a href="https://github.com/iagolirapasssos/vello-tb/blob/main/papers/unfolded.velo">papers/unfolded.velo</a>.</p>"""
   return frame({lang: lang, title: t("Opened fullerenes: a paper calculated again with VelloTB", "Fulerenos abertos: um artigo calculado de novo com o VelloTB", "Fullerenos abiertos: un artículo calculado de nuevo con VelloTB"), about: t("Ribbons and sheets of opened C60 with tight binding, beside the DFT results of Phys. Rev. B 95, 195124.", "Fitas e folhas de C60 aberto com tight binding, ao lado dos resultados de DFT do Phys. Rev. B 95, 195124.", "Cintas y láminas de C60 abierto con tight binding, junto a los resultados de DFT de Phys. Rev. B 95, 195124."), body: body.replace(RegExp("\\bn = (\\d)", "g"), "n\u00a0=\u00a0$1"), up: up, others: others, dark: dark})
 }

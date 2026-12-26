@@ -4,7 +4,7 @@ use fs
 use path
 use os
 use "./src/ide/style" { STYLE }
-use "./site/results" { results_page }
+use "./site/results" { results_page, results_files }
 use js "./node_modules/velo-lang/src/compiler/index.js" { compile }
 
 let OUT = "dist"
@@ -112,5 +112,7 @@ fn pages(name, make) {
   }
 }
 pages("results", results_page)
+fs.mkdir(path.join(OUT, "results/files"))
+for f in results_files() { fs.write_bytes(path.join(OUT, "results/files", f[0]), f[1]) }
 put("LICENSE.txt", fs.read("LICENSE"))
 print("VelloTB {VERSION}: page {app.count} modules, engine {engine.count}, cluster {cluster.count}. The site is in {OUT}/")

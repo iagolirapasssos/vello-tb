@@ -67,6 +67,8 @@ let TOOLS = {
   "skf": a => tb.skf_model(a.files, {title: a.title}),
   "export": a => { let s = tb.from_json(a.structure)
     return a.kind == "xyz" ? tb.to_xyz(s) : a.kind == "cif" ? tb.to_cif(s) : tb.to_poscar(s) },
+  "dft": a => { let r = tb.dft_files(a.config, tb.from_json(a.structure), a.options)
+    return r + {zip: tb.zip_of(r.files)} },
   "yaml": a => tb.to_yaml(a.config), "config": a => tb.read_config(a.text),
   "hdf5": a => tb.hdf5_of(a.results), "json": a => tb.json_of(a.results),
   "draft": a => tb.draft(a.config, a.results, a.options),

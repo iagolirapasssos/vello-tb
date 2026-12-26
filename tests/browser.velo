@@ -122,6 +122,28 @@ await test.run("a sheet from the results page: states, the zone in 2D and 3D, an
   test.ok(await g.evaluate("document.querySelector('canvas.surface').toDataURL()") != before, "the 3D bands do not turn")
   await g.context().close()
 })
+await test.run("files to run in DFT, and a paper after a program was written", async fn() {
+  let g = await fresh()
+  await g.locator("#panel summary, #panel button", {hasText: "Files"}).first().click()
+  await g.locator("#panel .tile", {hasText: "Files to run in DFT"}).click()
+  await g.waitForSelector("dialog .btn.main")
+  await g.locator("dialog .seg button", {hasText: "Quantum ESPRESSO"}).click()
+  await g.waitForSelector("dialog .tile >> text=2-bands.in")
+  let wait_ = g.waitForEvent("download")
+  await g.click("dialog .btn.main")
+  let d = await wait_
+  test.ok(d.suggestedFilename().endsWith("-qe.zip"))
+  await g.keyboard.press("Escape")
+  # a program saved in the project must not stop the paper
+  await tab(g, "script")
+  await g.fill(".editor textarea", "print(1)")
+  await g.waitForTimeout(300)
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 60000})
+  await tab(g, "article")
+  await g.waitForSelector(".katex", {timeout: 15000})
+  await g.context().close()
+})
 await test.run("a study can be stopped", async fn() {
   let g = await fresh()
   await g.locator("#head .btn", {hasText: "New"}).click()

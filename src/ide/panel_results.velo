@@ -2,7 +2,7 @@
 use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, toast, show, save_file, menu, dialog, pick_files }
 use "./state" { S, on, tell, copy_of, ask, set_project, run_study, stale, change }
 use "./panel_study" { stage_name }
-use "./panel_structure" { file_name }
+use "./panel_structure" { file_name, coordinates_menu, dft_dialog }
 use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, transport_spec, thermo_spec, phonon_spec, phonon_dos_spec, heat_spec, eos_spec, relax_spec, scf_spec, dos_compare_spec, sweep_spec, sweep_edges_spec, natural_window, svg_of }
 use "./pictures" { zone_spec, states_spec }
 use "./words" { local }
@@ -58,7 +58,7 @@ fn downloads(R) {
   let base = file_name()
   return h("div", {class: "tiles three"}, button("CSV", "table", e => menu(e.currentTarget, tables(R).map(x => ["table", x.title, () => { save_file("{base}-{x.name}.csv", csv_of(R, x.name), "text/csv") }])), {class: "tile"}),
     button("JSON", "data_object", async _ => { save_file(base + "-results.json", await ask("json", {results: R}), "application/json") }, {class: "tile"}), button("HDF5", "database", async _ => { let b = await ask("hdf5", {results: R})
-      save_file(base + "-results.h5", Blob([b]), "application/x-hdf5") }, {class: "tile"}))
+      save_file(base + "-results.h5", Blob([b]), "application/x-hdf5") }, {class: "tile"}), button(t("Coordinates", "Coordenadas", "Coordenadas"), "download", e => coordinates_menu(e), {class: "tile"}), button(t("Files to run in DFT", "Arquivos para rodar em DFT", "Archivos para correr en DFT"), "science", _ => dft_dialog(), {class: "tile"}))
 }
 # ---------- files from DFT ----------
 pub fn import_reference() {
@@ -95,7 +95,7 @@ pub fn compare_controls() {
   let set_ = (k, v) => { c[k] = v
     S.comparison = nil
     tell("reference") }
-  return [h("div", {class: "row"}, button(t("Import DFT data", "Importar dados de DFT", "Importar datos de DFT"), "upload_file", _ => import_reference()), S.references.map(r => h("span", {class: "chip"}, r.name, button("", "close", _ => { S.references = S.references.filter(x => x != r)
+  return [h("div", {class: "row"}, button(t("Import DFT data", "Importar dados de DFT", "Importar datos de DFT"), "upload_file", _ => import_reference()), button(t("Files to run in DFT", "Arquivos para rodar em DFT", "Archivos para correr en DFT"), "science", _ => dft_dialog(), {class: "quiet"}), S.references.map(r => h("span", {class: "chip"}, r.name, button("", "close", _ => { S.references = S.references.filter(x => x != r)
       S.comparison = nil
       tell("reference") }, {class: "tool", title: t("Remove", "Remover", "Quitar")})))),
     note(t("Quantum ESPRESSO (.dat, .gnu), VASP (EIGENVAL, DOSCAR, vasprun.xml), SIESTA (.bands), or a CSV with k in the first column.", "Quantum ESPRESSO (.dat, .gnu), VASP (EIGENVAL, DOSCAR, vasprun.xml), SIESTA (.bands) ou um CSV com k na primeira coluna.", "Quantum ESPRESSO (.dat, .gnu), VASP (EIGENVAL, DOSCAR, vasprun.xml), SIESTA (.bands) o un CSV con k en la primera columna.")),

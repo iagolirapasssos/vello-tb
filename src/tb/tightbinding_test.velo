@@ -310,6 +310,20 @@ await timed("states on the atoms, the map of the zone, a sweep, SIESTA bands", a
   test.equal(bs.bands[0], [[-9, -8], [-5, -4.8], [2, 1]])
   test.equal(bs.fermi, -4.5)
 })
+await timed("input files for DFT, and a zip", fn() {
+  let s = tb.build({kind: "unfolded"})
+  let fdf = tb.dft_files({name: "l AB"}, s, {program: "siesta"}).files[0]
+  test.equal(fdf.name, "l-AB.fdf")
+  test.ok(fdf.text.includes("NumberOfAtoms       28") and fdf.text.includes("%block BandLines") and fdf.text.includes("\\Gamma"))
+  let qe = tb.dft_files({}, s, {program: "qe", relax: true}).files
+  test.equal(qe.map(f => f.name).slice(0, 3), ["1-relax.in", "2-bands.in", "3-bands-out.in"])
+  test.ok(qe[0].text.includes("nat = 28") and qe[1].text.includes("K_POINTS crystal_b"))
+  let back = tb.read_structure(tb.dft_files({}, s, {program: "vasp"}).files[0].text, "POSCAR")
+  test.equal(back.formula(), "C20H8")
+  let z = tb.zip_of([{name: "a.txt", text: "123456789"}])
+  # the checksum of these nine digits is the usual test value of CRC-32
+  test.equal([z[17], z[16], z[15], z[14]], [0xCB, 0xF4, 0x39, 0x26])
+})
 await timed("a whole study, its files and its paper", async fn() {
   let config = {name: "doped sheet", structure: {build: SHEET, steps: [{op: "supercell", n: [3, 3, 1]}, {op: "substitute", with: "N", atoms: [4]}]}, terms: {scc: true}, study: {optics: false}}
   let r = tb.unpack(JSON.parse(JSON.stringify(tb.pack(await tb.study(config, tb.local_pool())))))
