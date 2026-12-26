@@ -1,0 +1,257 @@
+# panel_model.velo - the Hamiltonian: which orbitals, which hoppings, how far they reach, and the terms that can be
+# switched on. Every number of the ready models can be changed here; the project keeps only what differs.
+use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, toast, show, dialog, link, pick_files, redraw }
+use "./state" { S, change, read, set_project, copy_of, ask, tell }
+use "./panel_structure" { pick_element }
+use "../tb/tb_models" { MODELS, REFS }
+use "../tb/tb_config" { model_of, has_energy }
+use "../tb/tb_orbitals" { BASES, LETTERS, NAMES }
+use "../tb/tb_elements" { element }
+
+fn full() { try { return model_of(S.config.model) } catch e { return MODELS["graphene-pz"] } }
+# change one part of the model, leaving the ready one untouched
+fn set_part(where, value) {
+  let next = copy_of(S.config)
+  if next.model is str or next.model == nil { next.model = {use: next.model ?? "graphene-pz"} }
+  var at = next.model
+  for p in where.slice(0, -1) { if at[p] == nil or not (at[p] is map) or at[p] is list { at[p] = {} }
+    at = at[p] }
+  if value == nil { Reflect.deleteProperty(at, where[where.length - 1]) } else { at[where[where.length - 1]] = value }
+  set_project(next)
+}
+pub fn model_name() { let m = S.config.model
+  return m == nil ? "graphene-pz" : m is str ? m : m.use ?? "" }
+
+let PURPOSE = {bands: "show_chart", energy: "bolt", phonons: "graphic_eq", transport: "cable", soc: "sync_alt", magnetism: "explore", topology: "donut_large", optics: "light_mode", doping: "bubble_chart"}
+fn choose_model() {
+  dialog(t("Models", "Modelos", "Modelos"), close => {
+    let kinds = Array.from(set((S.open?.structure?.atoms ?? []).map(a => a[0]).filter(e => e != "H")))
+    let list = keys(MODELS).map(k => ({k: k, m: MODELS[k], fits: kinds.length > 0 and kinds.every(e => MODELS[k].species[e] != nil)})).sort((a, b) => (b.fits ? 1 : 0) - (a.fits ? 1 : 0))
+    return [note(t("Each set of parameters comes from the paper written under it. Models that know every element of your structure come first.", "Cada conjunto de parâmetros vem do artigo escrito embaixo. Os modelos que conhecem todos os elementos da sua estrutura vêm primeiro.", "Cada conjunto de parámetros viene del artículo escrito debajo. Los modelos que conocen todos los elementos de su estructura van primero."))] + [h("div", {class: "cards"}, list.map(x => {
+      let r = REFS[x.m.ref]
+      let card = h("article", {class: "card" + (x.k == model_name() ? " on" : "")},
+        h("header", {}, h("h3", {}, x.m.title), x.fits ? h("small", {class: "badge good"}, t("fits", "serve", "sirve")) : nil), h("p", {}, x.m.about),
+        h("p", {class: "ref"}, "{r.authors[0]}{r.authors.length > 1 ? " et al." : ""}, {r.journal ?? r.publisher ?? ""} ({r.year})"),
+        h("footer", {}, button(t("Use this model", "Usar este modelo", "Usar este modelo"), "check", _ => { close()
+          change("model", x.k) }), button(t("Its material too", "Com o material dele", "También su material"), "deployed_code", _ => { close()
+          let next = copy_of(S.config)
+          next.model = x.k
+          next.structure = {build: copy_of(x.m.structure), steps: []}
+          next.name = x.m.structure.title ?? x.m.title
+          set_project(next, {fit: true}) }, {class: "quiet"})))
+      return card
+    }))]
+  }, {class: "wide"})
+}
+# ---------- orbitals ----------
+fn species_box(m, e) {
+  let s = m.species[e]
+  let own = s.orbitals != nil
+  let shells = own ? [] : Array.from(set((s.shells != nil ? s.shells : BASES[s.basis ?? "s"].map(r => r[0]))))
+  let set_ = (k, v) => { set_part(["species", e] + k, v) }
+  let out = [grid(choice(t("Basis", "Base", "Base"), own ? "own" : s.basis ?? "s", keys(BASES).map(b => [b, b]) + [["own", t("my own orbitals", "meus orbitais", "mis orbitales")]], v => {
+    if v == "own" { let list = []
+      for r in (BASES[s.basis ?? "s"] ?? []) { for mm in (r[2] ?? Array.from({length: 2 * r[1] + 1}, (_, i) => i - r[1])) { list.push({shell: r[0], l: r[1], m: mm, e: (s.onsite ?? {})[r[0]] ?? 0}) } }
+      set_part(["species", e], {orbitals: list, electrons: s.electrons ?? 1}) }
+    else { let onsite = {}
+      for r in BASES[v] { onsite[r[0]] = (s.onsite ?? {})[r[0]] ?? 0 }
+      set_part(["species", e], {basis: v, onsite: onsite, electrons: s.electrons ?? element(e).valence, hubbard: s.hubbard, soc: s.soc, gamma_u: s.gamma_u}) }
+  }), num(t("Electrons", "Elétrons", "Electrones"), s.electrons, v => set_(["electrons"], v), {min: 0, empty: true, step: 1, placeholder: str(element(e).valence), key: "ne-" + e}))]
+  if own {
+    out.push(h("table", {class: "mini"}, h("tr", {}, ["l", "m", t("name", "nome", "nombre"), "ε (eV)", "ε↑", "ε↓", ""].map(x => h("th", {}, x))), s.orbitals.map((o, i) => {
+      let put = (k, v) => { let list = copy_of(s.orbitals)
+        if v == nil { Reflect.deleteProperty(list[i], k) } else { list[i][k] = v }
+        if k == "l" { list[i].m = Math.max(-v, Math.min(v, list[i].m ?? 0))
+          list[i].shell = LETTERS[v] }
+        set_(["orbitals"], list) }
+      let cell = (k, o2) => h("td", {}, num("", o[k], v => put(k, v), o2 + {key: "orb-{e}-{i}-{k}"}))
+      return h("tr", {}, cell("l", {whole: true, min: 0, max: 3}), cell("m", {whole: true, min: -(o.l ?? 0), max: o.l ?? 0}), h("td", {}, text("", o.shell, v => put("shell", v.trim() == "" ? nil : v.trim()), {wide: false, key: "orb-{e}-{i}-name"})), cell("e", {}), cell("e_up", {empty: true}), cell("e_down", {empty: true}), h("td", {}, button("", "delete", _ => set_(["orbitals"], s.orbitals.filter((_, q) => q != i)), {class: "tool", title: t("Remove this orbital", "Remover este orbital", "Quitar este orbital")})))
+    })), button(t("Add an orbital", "Adicionar orbital", "Añadir orbital"), "add", _ => set_(["orbitals"], s.orbitals + [{shell: "s", l: 0, m: 0, e: 0}]), {class: "quiet"}))
+  } else {
+    out.push(grid(...shells.map(q => num("ε {q}", (s.onsite ?? {})[q] ?? 0, v => set_(["onsite", q], v), {unit: "eV", key: "on-{e}-{q}"}))))
+    # one energy for one orbital, when the model splits a shell
+    let split = keys(s.onsite ?? {}).filter(k => not shells.includes(k))
+    if split.length > 0 { out.push(grid(...split.map(q => num("ε {q}", s.onsite[q], v => set_(["onsite", q], v), {unit: "eV", key: "on-{e}-{q}"})))) }
+  }
+  let ls = own ? Array.from(set(s.orbitals.map(o => o.shell ?? LETTERS[o.l ?? 0]))) : shells
+  out.push(group("more-" + e, t("Interaction of {e}", "Interação de {e}", "Interacción de {e}"), [grid(num(t("U for charges", "U para cargas", "U para cargas"), s.gamma_u, v => set_(["gamma_u"], v), {unit: "eV", empty: true, min: 0, placeholder: "auto"}), ...ls.map(q => num("Hubbard U {q}", (s.hubbard ?? {})[q] ?? nil, v => set_(["hubbard", q], v), {unit: "eV", empty: true, min: 0, key: "u-{e}-{q}"})), ...ls.filter(q => q[0] != "s").map(q => num("λ {q}", (s.soc ?? {})[q] ?? nil, v => set_(["soc", q], v), {unit: "eV", empty: true, step: 0.01, key: "so-{e}-{q}"})))]))
+  return group("sp-" + e, e, out, {badge: own ? "{s.orbitals.length}" : s.basis ?? "s"})
+}
+# ---------- hoppings ----------
+let LAWS = ["constant", "harrison", "exponential", "gsp", "polynomial", "nrl", "table"]
+fn law_name(k) = match k {
+  "constant" => t("Constant, one number per shell", "Constante, um número por camada", "Constante, un número por capa"), "harrison" => t("Harrison: (r0/r)^n", "Harrison: (r0/r)^n", "Harrison: (r0/r)^n"), "exponential" => t("Exponential: exp(−(r−r0)/δ)", "Exponencial: exp(−(r−r0)/δ)", "Exponencial: exp(−(r−r0)/δ)"),
+  "gsp" => "Goodwin-Skinner-Pettifor", "polynomial" => t("Polynomial: c0 + c1 r + ...", "Polinômio: c0 + c1 r + ...", "Polinomio: c0 + c1 r + ..."), "nrl" => "NRL: (e + f r + g r²) exp(−h² r)", _ => t("Table of values", "Tabela de valores", "Tabla de valores")
+}
+fn listed(v) = v is list ? v.map(x => str(x)).join(", ") : v == nil ? "" : str(v)
+fn read_list(v) { let q = v.split(RegExp("[,;\\s]+")).filter(x => x != "").map(Number)
+  return q.length > 0 and q.every(x => Number.isFinite(x)) ? q : nil }
+fn pair_box(m, p) {
+  let s = m.pairs[p]
+  let law = s.radial?.type ?? s.type ?? "constant"
+  let set_ = (k, v) => { set_part(["pairs", p] + k, v) }
+  let whole = f => { let n = copy_of(s)
+    f(n)
+    n.replace = true
+    set_part(["pairs", p], n) }
+  let rows = []
+  let table = (field, title) => {
+    let values = s[field] ?? {}
+    rows.push(h("h4", {}, title))
+    rows.push(h("div", {class: "pairs"}, keys(values).flatMap(k => {
+      let v = values[k]
+      let special = v is map and (v.type != nil or v.c != nil or v.values != nil)
+      let shown = v is map ? (special ? "{v.type}" : v.v ?? v.value) : v
+      return [h("code", {}, k.replace("_", " ")), special ? h("span", {class: "note"}, law_name(v.type)) : text("", listed(shown), x => { let q = read_list(x)
+        if q == nil { return toast(t("Write numbers, separated by commas for each shell.", "Escreva números, separados por vírgula para cada camada.", "Escriba números, separados por comas para cada capa."), "bad") }
+        let one = q.length == 1 ? q[0] : q
+        whole(n => { n[field][k] = v is map ? v + {v: q[0]} : one }) }, {wide: false, key: "hop-{p}-{field}-{k}"}), button("", "close", _ => whole(n => { Reflect.deleteProperty(n[field], k) }), {class: "tool", title: t("Remove", "Remover", "Quitar")})]
+    })))
+    let name = h("input", {class: "in", placeholder: "pd_pi", "aria-label": t("New integral", "Nova integral", "Nueva integral")})
+    rows.push(h("div", {class: "row"}, name, button(t("Add integral", "Adicionar integral", "Añadir integral"), "add", _ => { let k = name.value.trim()
+      if not RegExp("^[spdf]\\d*\\*?[spdf]\\d*\\*?_(sigma|pi|delta|phi)$").test(k) { return toast(t("Names look like pp_sigma, sd_sigma or pd_pi.", "Os nomes são como pp_sigma, sd_sigma ou pd_pi.", "Los nombres son como pp_sigma, sd_sigma o pd_pi."), "bad") }
+      whole(n => { if n[field] == nil { n[field] = {} }
+        n[field][k] = 0 }) }, {class: "quiet"})))
+  }
+  rows.push(choice(t("With distance", "Com a distância", "Con la distancia"), law, LAWS.filter(x => x != "table" or law == "table").map(x => [x, law_name(x)]), v => whole(n => { let old = n.radial ?? {}
+    Reflect.deleteProperty(n, "type")
+    n.radial = {type: v} + match v { "harrison" => {r0: old.r0 ?? 1.42, n: 2.0}, "exponential" => {r0: old.r0 ?? 1.42, delta: 0.45}, "gsp" => {r0: old.r0 ?? 1.54, n: 2.0, rc: 2.2, nc: 6.5}, _ => {} } }), {wide: true}))
+  let r = s.radial ?? {}
+  let g = []
+  let par = {harrison: ["r0", "n"], exponential: ["r0", "delta"], gsp: ["r0", "n", "rc", "nc"]}[law] ?? []
+  for k in par { g.push(num({r0: "r0", n: "n", delta: "δ", rc: "rc", nc: "nc"}[k], r[k], v => whole(n => { n.radial[k] = v }), {unit: k == "n" or k == "nc" ? nil : "Å", key: "law-{p}-{k}"})) }
+  g.push(num(t("Own cutoff", "Corte próprio", "Corte propio"), s.cutoff, v => set_(["cutoff"], v), {unit: "Å", empty: true, min: 0, placeholder: "-", key: "cut-" + p}))
+  rows.push(grid(...g))
+  table("values", "Hoppings (eV)")
+  if m.orthogonal == false { table("overlap", "Overlap") }
+  return group("pair-" + p, p == "*" ? t("any pair", "qualquer par", "cualquier par") : p, rows, {badge: law})
+}
+fn hopping_part(m) {
+  let kinds = keys(m.species)
+  let out = keys(m.pairs ?? {}).map(p => pair_box(m, p))
+  let a = h("select", {class: "in", "aria-label": "A"}, kinds.map(k => h("option", {}, k)))
+  let b = h("select", {class: "in", "aria-label": "B"}, kinds.map(k => h("option", {}, k)))
+  out.push(h("div", {class: "row"}, a, b, button(t("Add a pair", "Adicionar par", "Añadir par"), "add", _ => { let p = "{a.value}-{b.value}"
+    if (m.pairs ?? {})[p] != nil or (m.pairs ?? {})["{b.value}-{a.value}"] != nil { return toast(t("This pair is already in the model.", "Este par já está no modelo.", "Este par ya está en el modelo."), "bad") }
+    let base = (m.pairs ?? {})["{a.value}-{a.value}"] ?? {type: "constant", values: {"ss_sigma": -1}}
+    set_part(["pairs", p], copy_of(base) + {replace: true}) }, {class: "quiet"})))
+  out.push(choice(t("Pairs that are not listed", "Pares que não estão na lista", "Pares que no están en la lista"), m.missing ?? "mean", [["mean", t("mean of the two elements", "média dos dois elementos", "media de los dos elementos")], ["none", t("no hopping", "sem hopping", "sin hopping")]], v => set_part(["missing"], v == "mean" ? nil : v), {wide: true}))
+  return out
+}
+fn range_part(m) {
+  let r = m.range ?? {shells: 1}
+  let how = r.cutoff != nil ? "cutoff" : r.distances != nil ? "distances" : "shells"
+  let put = x => { set_part(["range"], x + {replace: true}) }
+  let out = [seg(how, [["shells", t("Neighbours", "Vizinhos", "Vecinos")], ["cutoff", t("Radius", "Raio de corte", "Radio de corte")], ["distances", t("Distances", "Distâncias", "Distancias")]], v => put(v == "shells" ? {shells: 1, cutoff: nil, distances: nil} : v == "cutoff" ? {cutoff: 5.0, smooth: 0.5, distances: nil} : {distances: [1.42, 2.46], tolerance: 0.1, cutoff: nil}))]
+  if how == "shells" { out.push(grid(choice(t("Up to", "Até os", "Hasta los"), r.shells ?? 1, [1, 2, 3, 4, 5].map(n => [n, [t("1st neighbours", "1ºs vizinhos", "1ros vecinos"), t("2nd neighbours", "2ºs vizinhos", "2dos vecinos"), t("3rd neighbours", "3ºs vizinhos", "3ros vecinos"), t("4th neighbours", "4ºs vizinhos", "4tos vecinos"), t("5th neighbours", "5ºs vizinhos", "5tos vecinos")][n - 1]]), v => put({shells: v})))) }
+  if how == "cutoff" { out.push(grid(num("rc", r.cutoff, v => put(r + {cutoff: v}), {unit: "Å", min: 0.5}), num(t("Smooth end over", "Fim suave em", "Final suave en"), r.smooth ?? 0, v => put(r + {smooth: v}), {unit: "Å", min: 0}))) }
+  if how == "distances" { out.push(text(t("Distances of the shells", "Distâncias das camadas", "Distancias de las capas"), r.distances.join(", "), v => { let q = read_list(v)
+    if q != nil { put(r + {distances: q}) } }), grid(num(t("Tolerance", "Tolerância", "Tolerancia"), r.tolerance ?? 0.1, v => put(r + {tolerance: v}), {unit: "Å", min: 0.001, step: 0.01}))) }
+  out.push(check(t("Orbitals that overlap (H c = E S c)", "Orbitais com overlap (H c = E S c)", "Orbitales con overlap (H c = E S c)"), m.orthogonal == false, v => set_part(["orthogonal"], v ? false : true), {note: t("needs overlap integrals in the pairs", "precisa de integrais de overlap nos pares", "necesita integrales de overlap en los pares")}))
+  out.push(choice(t("Axes of the orbitals", "Eixos dos orbitais", "Ejes de los orbitales"), m.frames ?? "auto", [["auto", t("automatic", "automático", "automático")], ["global", t("fixed x, y, z", "x, y, z fixos", "x, y, z fijos")], ["normal", t("follow the surface", "seguem a superfície", "siguen la superficie")], ["scalar", t("no angles", "sem ângulos", "sin ángulos")]], v => set_part(["frames"], v), {wide: true}))
+  return out
+}
+fn environment_part(m) {
+  let e = m.environment ?? {}
+  let put = (k, v) => { set_part(["environment", k], v) }
+  let kinds = keys(m.species)
+  let out = [note(t("Corrections for edges, surfaces and defects, where an atom has other neighbours than in the bulk.", "Correções para bordas, superfícies e defeitos, onde um átomo tem outros vizinhos.", "Correcciones para bordes, superficies y defectos, donde un átomo tiene otros vecinos.")),
+    check(t("Hoppings screened by nearby atoms", "Hoppings blindados por átomos próximos", "Hoppings apantallados por átomos cercanos"), e.screening != nil, v => put("screening", v ? {b1: 1.0, b2: 1.0, b3: 2.0} : nil), {note: t("three-center correction", "correção de 3 centros", "corrección de 3 centros")})]
+  if e.screening != nil { out.push(grid(...["b1", "b2", "b3"].map(k => num("β{k[1]}", e.screening[k], v => put("screening", e.screening + {[k]: v}), {key: "scr" + k})))) }
+  out.push(check(t("On-site energy follows the coordination", "Energia on-site segue a coordenação", "Energía on-site sigue la coordinación"), e.onsite != nil, v => put("onsite", v ? {kind: "coordination", reference: 3, shift: {}} : nil)))
+  if e.onsite != nil and e.onsite.kind != "density" { out.push(grid(num(t("Usual number of neighbours", "Número usual de vizinhos", "Número habitual de vecinos"), e.onsite.reference ?? 3, v => put("onsite", e.onsite + {reference: v}), {min: 0}), ...kinds.map(k => num("Δε {k}", (e.onsite.shift ?? {})[k] ?? 0, v => put("onsite", e.onsite + {shift: (e.onsite.shift ?? {}) + {[k]: v}}), {unit: t("eV per neighbour", "eV por vizinho", "eV por vecino"), key: "env" + k})))) }
+  if e.onsite != nil and e.onsite.kind == "density" { out.push(note(t("This model sets its energies from the density of neighbours, with the numbers of its paper.", "Este modelo define suas energias pela densidade de vizinhos, com os números do artigo.", "Este modelo define sus energías por la densidad de vecinos, con los números del artículo."))) }
+  return out
+}
+# ---------- terms ----------
+fn term_on(name) { let own = (S.config.terms ?? {})[name] ?? nil
+  if own != nil { return own is bool ? own : own.on != false }
+  return (full().terms ?? {})[name]?.on == true }
+fn terms_part(m) {
+  let put = (name, k, v) => { let now = (S.config.terms ?? {})[name] ?? {}
+    let base = now is bool ? {on: now} : now
+    change(["terms", name], base + {on: term_on(name)} + {[k]: v}) }
+  let scc = read(["terms", "scc"])
+  let hub = read(["terms", "hubbard"])
+  let out = [check(t("Self-consistent charges (SCC)", "Cargas autoconsistentes (SCC)", "Cargas autoconsistentes (SCC)"), term_on("scc"), v => put("scc", "on", v), {note: t("charge moves until potential and density agree", "a carga se move até potencial e densidade concordarem", "la carga se mueve hasta que potencial y densidad coinciden")})]
+  let mixing = (name, x) => grid(choice(t("Mixing", "Mistura", "Mezcla"), x.mixing ?? "broyden", [["broyden", "Broyden"], ["linear", "Linear"]], v => put(name, "mixing", v)), num("α", x.alpha ?? 0.3, v => put(name, "alpha", v), {min: 0.01, max: 1, step: 0.05, key: "al-" + name}), num(t("Tolerance", "Tolerância", "Tolerancia"), x.tolerance ?? 1e-6, v => put(name, "tolerance", v), {unit: "e", min: 1e-12, key: "to-" + name}), num(t("Most steps", "Máximo de passos", "Máximo de pasos"), x.steps ?? 200, v => put(name, "steps", v), {whole: true, min: 1, key: "st-" + name}))
+  if term_on("scc") { out.push(h("div", {class: "inner"}, choice(t("Interaction γ", "Interação γ", "Interacción γ"), scc.gamma ?? "dftb", [["dftb", "DFTB"], ["ohno", "Ohno"]], v => put("scc", "gamma", v)), mixing("scc", scc))) }
+  out.push(check(t("Spin-orbit coupling", "Acoplamento spin-órbita", "Acoplamiento espín-órbita"), term_on("soc"), v => put("soc", "on", v), {note: "H = Σ λ L·S"}))
+  if term_on("soc") and not values(m.species).some(s => s.soc != nil) { out.push(note(t("No element of this model has a λ yet: write one under its interaction.", "Nenhum elemento deste modelo tem λ ainda: escreva um na interação dele.", "Ningún elemento de este modelo tiene λ todavía: escriba uno en su interacción."), "warn")) }
+  out.push(check(t("Hubbard U (mean field)", "Hubbard U (campo médio)", "Hubbard U (campo medio)"), term_on("hubbard"), v => put("hubbard", "on", v), {note: t("magnetism and strong repulsion", "magnetismo e repulsão forte", "magnetismo y repulsión fuerte")}))
+  if term_on("hubbard") { out.push(h("div", {class: "inner"}, grid(num(t("U for elements without one", "U para elementos sem valor", "U para elementos sin valor"), hub.u, v => put("hubbard", "u", v), {unit: "eV", min: 0, empty: true, placeholder: "0"}), choice(t("First moments", "Momentos iniciais", "Momentos iniciales"), hub.start ?? "antiferro", [["antiferro", t("alternating", "alternados", "alternados")], ["ferro", t("parallel", "paralelos", "paralelos")], ["none", t("none", "nenhum", "ninguno")]], v => put("hubbard", "start", v)), num(t("Size", "Tamanho", "Tamaño"), hub.moment ?? 0.3, v => put("hubbard", "moment", v), {unit: "μB", step: 0.1})), mixing("hubbard", hub))) }
+  return out
+}
+fn fields_part() {
+  let E = read("fields.electric")
+  let area = S.open?.dims == 2 ? S.open.measure : nil
+  let d = read("fields.doping")
+  let out = [h("h4", {}, t("Electric field (V/Å)", "Campo elétrico (V/Å)", "Campo eléctrico (V/Å)")), grid(...["x", "y", "z"].map((k, i) => num("E{k}", E[i], v => { let n = E.slice()
+    n[i] = v
+    change("fields.electric", n) }, {step: 0.01, key: "E" + k}))),
+    grid(num(t("Magnetic field along z", "Campo magnético em z", "Campo magnético en z"), read("fields.magnetic"), v => change("fields.magnetic", v), {unit: "T", step: 1})), check(t("Zeeman splitting", "Desdobramento Zeeman", "Desdoblamiento Zeeman"), read("fields.zeeman"), v => change("fields.zeeman", v)),
+    grid(num(t("Extra electrons per cell", "Elétrons a mais por célula", "Electrones de más por celda"), d, v => change("fields.doping", v), {step: 0.01}))]
+  if area != nil and d != 0 { out.push(note(t("That is {(d / area * 1e16).toExponential(2)} electrons per cm².", "Isso dá {(d / area * 1e16).toExponential(2)} elétrons por cm².", "Eso son {(d / area * 1e16).toExponential(2)} electrones por cm²."))) }
+  if read("fields.magnetic") != 0 and S.open?.dims == 2 { out.push(note(t("In a sheet the field is rounded so that a whole number of flux quanta crosses the cell. This cell needs steps of {(413566.77 / S.open.measure).toFixed(0)} T.", "Em uma folha o campo é arredondado para um número inteiro de quanta de fluxo por célula. Esta célula pede passos de {(413566.77 / S.open.measure).toFixed(0)} T.", "En una lámina el campo se redondea a un número entero de cuantos de flujo por celda. Esta celda pide pasos de {(413566.77 / S.open.measure).toFixed(0)} T."))) }
+  return out
+}
+# ---------- models from files ----------
+fn from_wannier() {
+  pick_files(".dat,.win,.xyz", true, async files => {
+    let find = test => files.find(f => test(f.name.toLowerCase()))
+    let hr = find(n => n.includes("hr") and n.endsWith(".dat"))
+    if hr == nil { return toast(t("Choose the seedname_hr.dat file, together with the .win, and the _centres.xyz if you have it.", "Escolha o arquivo seedname_hr.dat junto com o .win e, se tiver, o _centres.xyz.", "Elija el archivo seedname_hr.dat junto con el .win y, si lo tiene, el _centres.xyz."), "bad") }
+    dialog("Wannier90", (close, body) => {
+      var electrons = nil
+      let cell = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+      let win = find(n => n.endsWith(".win"))
+      let out = [note(t("File: {hr.name}", "Arquivo: {hr.name}", "Archivo: {hr.name}")), num(t("Electrons in these bands, per cell", "Elétrons nestas bandas, por célula", "Electrones en estas bandas, por celda"), nil, v => { electrons = v }, {empty: true, min: 0, step: 1, placeholder: t("half filled", "metade ocupada", "mitad llena")})]
+      if win == nil { out.push(h("h4", {}, t("Cell (Å)", "Célula (Å)", "Celda (Å)")))
+        for i, r in cell { out.push(grid(...r.map((x, j) => num(["a", "b", "c"][i] + ["x", "y", "z"][j], x, v => { cell[i][j] = v }, {key: "w{i}{j}"})))) } }
+      out.push(h("footer", {}, button(t("Load", "Carregar", "Cargar"), "check", async _ => {
+        try {
+          let w = await ask("wannier", {hr: hr.text, win: win?.text, centres: find(n => n.includes("centres"))?.text, cell: win == nil ? cell : nil, electrons: electrons, name: hr.name.replace("_hr.dat", "")})
+          let next = copy_of(S.config)
+          next.structure = {cell: w.structure.cell, pbc: w.structure.pbc, atoms: w.structure.atoms, title: w.structure.title, steps: []}
+          next.model = w.model
+          next.name = w.structure.title
+          if w.path != nil { next.kspace = (next.kspace ?? {}) + {path: w.path, points: w.points} }
+          close()
+          set_project(next, {fit: true})
+          toast(t("{w.structure.atoms.length} Wannier functions loaded.", "{w.structure.atoms.length} funções de Wannier carregadas.", "{w.structure.atoms.length} funciones de Wannier cargadas."), "good")
+        } catch e { toast(e.message, "bad") } }, {class: "main"})))
+      return out
+    })
+  })
+}
+fn from_skf() {
+  pick_files(".skf", true, async files => {
+    let list = {}
+    for f in files { list[f.name.replace(RegExp("\\.skf$", "i"), "")] = f.text }
+    try { let m = await ask("skf", {files: list, title: "Slater-Koster files"})
+      change("model", m)
+      toast(t("{files.length} files read. Check the elements and the license of the parameters.", "{files.length} arquivos lidos. Confira os elementos e a licença dos parâmetros.", "{files.length} archivos leídos. Compruebe los elementos y la licencia de los parámetros."), "good") } catch e { toast(e.message, "bad") }
+  })
+}
+pub fn panel() {
+  let m = full()
+  let r = m.ref == nil ? nil : REFS[m.ref]
+  let mine = S.config.model != nil and not (S.config.model is str)
+  let kinds = keys(m.species ?? {})
+  let used = Array.from(set((S.open?.structure?.atoms ?? []).map(a => a[0])))
+  let order = kinds.slice().sort((a, b) => (used.includes(b) ? 1 : 0) - (used.includes(a) ? 1 : 0))
+  let shown = order.length > 8 ? order.filter((e, i) => used.includes(e) or i < 4) : order
+  return [
+    heading(t("Model", "Modelo", "Modelo")),
+    h("div", {class: "summary"}, h("h3", {}, m.title ?? t("My model", "Meu modelo", "Mi modelo"), mine ? h("small", {class: "badge"}, t("changed", "alterado", "modificado")) : nil), h("p", {}, m.about ?? ""), r == nil ? nil : h("p", {class: "ref"}, "{r.authors[0]}{r.authors.length > 1 ? " et al." : ""}, {r.journal ?? r.publisher} ({r.year}). ", r.doi == nil ? nil : link("doi", "https://doi.org/" + r.doi)),
+      h("div", {class: "row"}, button(t("Choose a model", "Escolher modelo", "Elegir modelo"), "category", _ => choose_model(), {class: "main"}), mine and S.config.model.use != nil ? button(t("Undo my changes", "Desfazer minhas mudanças", "Deshacer mis cambios"), "restart_alt", _ => change("model", S.config.model.use), {class: "quiet"}) : nil)),
+    m.wannier == true ? note(t("This model came from Wannier90: its hoppings are the matrix elements of the file.", "Este modelo veio do Wannier90: seus hoppings são os elementos de matriz do arquivo.", "Este modelo vino de Wannier90: sus hoppings son los elementos de matriz del archivo.")) : nil,
+    group("terms", t("Physics to include", "Física a incluir", "Física a incluir"), terms_part(m), {open: true}),
+    group("fields", t("Fields and charge", "Campos e carga", "Campos y carga"), fields_part()),
+    m.wannier == true ? nil : group("orbitals", t("Orbitals of each element", "Orbitais de cada elemento", "Orbitales de cada elemento"), shown.map(e => species_box(m, e)) + [button(t("Add an element", "Adicionar elemento", "Añadir elemento"), "add", _ => pick_element(t("New element", "Novo elemento", "Nuevo elemento"), e => { if m.species[e] == nil { set_part(["species", e], {basis: kinds.length > 0 ? m.species[kinds[0]].basis ?? "s" : "s", onsite: {}, electrons: 1}) } }), {class: "quiet"})], {open: true, badge: str(kinds.length)}),
+    m.wannier == true ? nil : group("pairs", t("Hoppings", "Hoppings", "Hoppings"), hopping_part(m), {badge: str(keys(m.pairs ?? {}).length)}),
+    m.wannier == true ? nil : group("range", t("Range and basis", "Alcance e base", "Alcance y base"), range_part(m)),
+    m.wannier == true ? nil : group("environment", t("Local environment", "Ambiente local", "Entorno local"), environment_part(m)),
+    group("fromfiles", t("Models from files", "Modelos de arquivos", "Modelos desde archivos"), [note(t("DFT accuracy from Wannier90, or DFTB+ tables. The files are read here, in your browser.", "Precisão de DFT com o Wannier90, ou tabelas do DFTB+. Os arquivos são lidos aqui, no seu navegador.", "Precisión de DFT con Wannier90, o tablas de DFTB+. Los archivos se leen aquí, en su navegador.")), h("div", {class: "tiles two"}, button("Wannier90 _hr.dat", "upload_file", _ => from_wannier(), {class: "tile"}), button("DFTB+ .skf", "upload_file", _ => from_skf(), {class: "tile"}))])
+  ]
+}

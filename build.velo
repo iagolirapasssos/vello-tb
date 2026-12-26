@@ -1,0 +1,101 @@
+# Builds the site into dist/. Run it with: npx velo run build.velo
+# Everything is VelloScript: this file, the IDE, the library, the workers and the cluster program.
+use fs
+use path
+use os
+use "./src/ide/style" { STYLE }
+
+let OUT = "dist"
+let TMP = ".build"
+let VERSION = JSON.parse(fs.read("package.json")).version
+let BANNER = "// VelloTB {VERSION}, a tight-binding research IDE written in VelloScript. Copyright (c) 2026 Francisco Iago Lira Passos.\n// Apache License 2.0: https://github.com/iagolirapasssos/vello-tb\n"
+let VELO = path.join("node_modules", "velo-lang")
+
+fn must(args) {
+  let cli = fs.exists(path.join(VELO, "src/cli/velo.js")) ? path.join(VELO, "src/cli/velo.js") : nil
+  let r = cli != nil ? os.run("node", [cli] + args) : os.run("velo", args)
+  if r.code != 0 {
+    print(r.out, r.err)
+    exit(1)
+  }
+  return r.out
+}
+fn folder(file) = file.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : ""
+fn put(name, text) {
+  fs.mkdir(folder(OUT + "/" + name))
+  fs.write(path.join(OUT, name), text)
+}
+let clean = text => text.replace(RegExp("\\n//# sourceMappingURL=[^\\n]*", "g"), "")
+
+if fs.exists(OUT) { fs.remove(OUT) }
+if fs.exists(TMP) { fs.remove(TMP) }
+fs.mkdir(OUT)
+
+# ---------- programs ----------
+# `velo build --web --precompile` gives one file per module. Loading forty files one after the other is slow, so here
+# they become one: each module turns into a function that gives its exports.
+fn modules_of(entry) {
+  let out = path.join(TMP, path.base(entry))
+  must(["build", entry, "--web", "--precompile", "--release", "-o", out])
+  let ids = {}
+  let done = []
+  let add = file => {
+    if ids[file] != nil { return ids[file] }
+    var text = clean(fs.read(path.join(out, file)))
+    let needs = [m for m in text.matchAll(RegExp("await __v\\.importVelo\\(\"([^\"]+)\\.velo\", import\\.meta\\.url\\)", "g"))]
+    for m in needs {
+      let other = path.normalize(folder(file) + m[1] + ".velo.mjs").replaceAll("\\", "/")
+      let id = add(other)
+      text = text.replace(m[0], () => id)
+    }
+    if text.includes("importVelo(") { throw Error("{file}: a module that the build does not know how to join") }
+    let names = [m[1] for m in text.matchAll(RegExp("^export (?:async )?(?:const|let|var|function\\*?|class) ([^\\s(=;]+)", "gm"))]
+    text = text.replace(RegExp("^export ", "gm"), "").replace(RegExp("^const __v = globalThis\\.__velo;\\n"), "")
+    let id = "m{done.length}"
+    ids[file] = id
+    let live = names.map(n => "get {n}() \{ return {n}; \}").join(", ")
+    done.push("// {file.replace(".mjs", "")}\nconst {id} = await (async () => \{\n{text.trim()}\nreturn \{ {live} \};\n\})();")
+    return id
+  }
+  add(path.base(entry) + ".mjs")
+  return {code: done.join("\n"), count: done.length, runtime: clean(fs.read(path.join(out, "velo-runtime.mjs")))}
+}
+let app = modules_of("src/app.velo")
+let engine = modules_of("src/engine.velo")
+let cluster = modules_of("src/cluster.velo")
+put("velo-runtime.mjs", app.runtime)
+let LANG = "const lang = (() => \{ try \{ return JSON.parse(localStorage.getItem(\"vellotb.settings\") || \"\{\}\").lang || \"en\"; \} catch \{ return \"en\"; \} \})();\n"
+put("app.js", """{BANNER}import \{ createRuntime \} from "./velo-runtime.mjs";
+{LANG}createRuntime(\{ node: null, lang, libBase: new URL("./", import.meta.url).href, out: (s) => console.log(s.replace(/\\n$/, "")), err: (s) => console.error(s), readLine: () => "" \});
+const __v = globalThis.__velo;
+{app.code}
+""")
+put("engine.js", """{BANNER}import \{ createRuntime \} from "./velo-runtime.mjs";
+createRuntime(\{ node: null, lang: "en", libBase: new URL("./", import.meta.url).href, out: (s) => self.postMessage(\{ t: "print", text: s \}), err: (s) => self.postMessage(\{ t: "print", text: s \}), readLine: () => "" \});
+const __v = globalThis.__velo;
+{engine.code}
+""")
+# one file that runs anywhere Node does: the runtime travels inside it
+put("tb-cluster.mjs", """#!/usr/bin/env node
+{BANNER}const \{ createRuntime \} = await import("data:text/javascript;base64,{btoa(unescape(encodeURIComponent(cluster.runtime)))}");
+createRuntime(\{ node: null, lang: "en", libBase: "", out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s), readLine: () => "" \});
+const __v = globalThis.__velo;
+{cluster.code}
+""")
+
+# ---------- pages and files ----------
+put("style.css", STYLE.trim() + "\n")
+put("index.html", fs.read("src/static/index.html").replaceAll("VERSION", VERSION))
+for f in ["icon.svg", "icons.woff2", "manifest.webmanifest", "sw.js"] { if fs.exists("src/static/" + f) { put(f, ""), fs.copy("src/static/" + f, path.join(OUT, f)) } }
+fs.mkdir(path.join(OUT, "fonts"))
+for f in ["ibm-plex-sans/files/ibm-plex-sans-latin-400-normal", "ibm-plex-sans/files/ibm-plex-sans-latin-500-normal", "ibm-plex-sans/files/ibm-plex-sans-latin-600-normal", "ibm-plex-sans/files/ibm-plex-sans-latin-ext-400-normal", "ibm-plex-mono/files/ibm-plex-mono-latin-400-normal"] { fs.copy(path.join("node_modules/@fontsource", f + ".woff2"), path.join(OUT, "fonts", path.base(f) + ".woff2")) }
+# formulas: KaTeX, kept here so that nothing is fetched from other sites
+fs.mkdir(path.join(OUT, "katex/fonts"))
+fs.copy("node_modules/katex/dist/katex.min.css", path.join(OUT, "katex/katex.min.css"))
+fs.copy("node_modules/katex/dist/katex.mjs", path.join(OUT, "katex/katex.mjs"))
+for f in fs.list("node_modules/katex/dist/fonts") { if path.base(f).endsWith(".woff2") { fs.copy(path.join("node_modules/katex/dist/fonts", path.base(f)), path.join(OUT, "katex/fonts", path.base(f))) } }
+# the compiler of VelloScript, for the script tab
+fs.mkdir(path.join(OUT, "compiler"))
+for f in fs.list(path.join(VELO, "src/compiler")) { if path.base(f).endsWith(".js") { fs.copy(path.join(VELO, "src/compiler", path.base(f)), path.join(OUT, "compiler", path.base(f))) } }
+put("LICENSE.txt", fs.read("LICENSE"))
+print("VelloTB {VERSION}: page {app.count} modules, engine {engine.count}, cluster {cluster.count}. The site is in {OUT}/")

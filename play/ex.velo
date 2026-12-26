@@ -1,9 +1,0 @@
-use "../src/tb/tb_jobs" as j
-use "../src/tb/tb_export" as x
-use js "node:fs" as nfs
-let r = await j.study({name: "gráfico", structure: {build: {kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]}}, study: {phonons: false}}, j.local_pool())
-print(r.velocity)
-nfs.writeFileSync("/tmp/r.h5", x.hdf5_of(r))
-nfs.writeFileSync("/tmp/r.json", x.json_of(r))
-for t in x.tables(r) { let c = x.csv_of(r, t.name)
- print(t.name, c.length, c.split("\n")[0].slice(0, 100)) }

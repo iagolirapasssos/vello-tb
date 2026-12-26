@@ -1,0 +1,19 @@
+{
+  "name": "vello-tb",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VelloTB: a tight-binding research IDE written in VelloScript",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "velo run build.velo",
+    "test": "velo run --release tests/all.velo",
+    "test:browser": "velo run --release tests/browser.velo"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/ibm-plex-sans": "^6.0.0",
+    "katex": "^0.19.2",
+    "velo-lang": "^1.6.9"
+  }
+}

@@ -1,0 +1,315 @@
+# panel_structure.velo - build a shape, change its atoms, repeat its cell, bring files in and take them out.
+use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, menu, save_file, pick_files, toast, show, dialog, open_group }
+use "./state" { S, change, read, set_project, add_step, copy_of, ask, tell }
+use "./catalog" { shapes, lattices, projects }
+use "../tb/tb_elements" { ELEMENTS, element }
+use "../tb/tb_models" { MODELS }
+
+pub fn set_build(o) {
+  let next = copy_of(S.config)
+  next.structure = {build: o, steps: next.structure?.steps ?? []}
+  set_project(next, {fit: true})
+}
+let ROWS = ["H He", "Li Be B C N O F Ne", "Na Mg Al Si P S Cl Ar", "K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr", "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe", "Cs Ba La Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn", "Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu", "Th Pa U Np Pu Am Cm"]
+fn column(row, i, n) = row == 0 ? (i == 0 ? 1 : 18) : n == 8 ? (i < 2 ? i + 1 : i + 11) : row >= 6 ? i + 4 : i + 1
+# The periodic table. Elements the model knows are marked
+pub fn pick_element(title, picked) {
+  let known = S.config == nil ? [] : model_elements()
+  dialog(title, close => {
+    let box = h("div", {class: "periodic"})
+    for r, row in ROWS { let names = row.split(" ")
+      for i, e in names { let b = h("button", {type: "button", class: known.includes(e) ? "known" : "", title: "{e}, Z = {ELEMENTS[e].z}"}, h("small", {}, ELEMENTS[e].z), e)
+        b.style.gridColumn = column(r, i, names.length)
+        b.style.gridRow = r + (r >= 6 ? 2 : 1)
+        b.style.setProperty("--e", ELEMENTS[e].color)
+        b.addEventListener("click", _ => { close()
+          picked(e) })
+        box.append(b) } }
+    let own = h("input", {class: "in", placeholder: "X", "aria-label": t("Another name", "Outro nome", "Otro nombre")})
+    return [box, h("p", {class: "note"}, t("Elements with a mark have orbitals in the current model. Any other name works too, for invented sites:", "Elementos com marca têm orbitais no modelo atual. Qualquer outro nome também serve, para sítios inventados:", "Los elementos con marca tienen orbitales en el modelo actual. Cualquier otro nombre también sirve, para sitios inventados:")), h("div", {class: "row"}, own, button(t("Use", "Usar", "Usar"), "check", _ => { let v = own.value.trim()
+      if RegExp("^[A-Z][A-Za-z0-9]{0,3}$").test(v) { close()
+        picked(v) } else { toast(t("A name starts with a capital letter and has up to four letters or digits.", "O nome começa com letra maiúscula e tem até quatro letras ou números.", "El nombre empieza con mayúscula y tiene hasta cuatro letras o números."), "bad") } }))]
+  }, {class: "wide"})
+}
+pub fn model_elements() {
+  let m = S.config.model
+  let base = m is str ? MODELS[m] : m?.use != nil ? MODELS[m.use] : nil
+  return Array.from(set(keys(base?.species ?? {}) + keys(m is str ? {} : m?.species ?? {})))
+}
+fn element_button(value, on, key = "") {
+  let e = element(value ?? "C")
+  let b = h("button", {type: "button", class: "elem", "data-key": key}, h("i", {}), value ?? "-")
+  b.firstChild.style.background = e.color
+  b.addEventListener("click", _ => pick_element(t("Element", "Elemento", "Elemento"), on))
+  return b
+}
+
+# ---------- the lattice ----------
+fn lattice_fields(o, on, kinds = nil) {
+  let list = lattices().filter(l => kinds == nil or kinds.includes(l[0]))
+  let now = list.find(l => l[0] == o.prototype) ?? list[0]
+  let out = [choice(t("Lattice", "Rede", "Red"), o.prototype, list.map(l => [l[0], l[1]]), v => { let l = list.find(x => x[0] == v)
+    on({prototype: v} + l[2]) }, {wide: true})]
+  let set_ = (k, v) => { let n = copy_of(o)
+    n[k] = v
+    on(n) }
+  let g = [num("a", o.a, v => set_("a", v), {unit: "Å", min: 0.3, step: 0.01, key: "lat-a"})]
+  if now[2].b != nil or o.b != nil { g.push(num("b", o.b ?? now[2].b, v => set_("b", v), {unit: "Å", min: 0.3, step: 0.01, key: "lat-b"})) }
+  if ["wurtzite", "graphite", "hcp"].includes(o.prototype) { g.push(num("c", o.c, v => set_("c", v), {unit: "Å", empty: true, step: 0.01, key: "lat-c", placeholder: "auto"})) }
+  if now[2].height != nil { g.push(num(t("Half height", "Meia altura", "Media altura"), o.height ?? now[2].height, v => set_("height", v), {unit: "Å", min: 0, step: 0.01})) }
+  if now[2].u != nil { g.push(num("u", o.u ?? now[2].u, v => set_("u", v), {step: 0.001})) }
+  if now[2].d != nil { g.push(num(t("Second atom at", "Segundo átomo em", "Segundo átomo en"), o.d ?? now[2].d, v => set_("d", v), {min: 0.05, max: 0.95, step: 0.01})) }
+  if o.prototype == "honeycomb" { g.push(num(t("Buckling", "Desnível", "Desnivel"), o.buckling ?? 0, v => set_("buckling", v), {unit: "Å", step: 0.05})) }
+  out.push(grid(...g))
+  let most = {honeycomb: 2, mx2: 2, lieb: 2, zincblende: 2, rocksalt: 2, "cesium-chloride": 2, perovskite: 3, wurtzite: 2, "dimer-chain": 2, diamond: 1, phosphorene: 1}[o.prototype] ?? 1
+  let els = o.elements ?? ["C"]
+  out.push(h("div", {class: "field wide"}, h("label", {}, t("Elements", "Elementos", "Elementos")), h("div", {class: "row"}, Array.from({length: most}, (_, i) => element_button(els[Math.min(i, els.length - 1)], e => { let n = Array.from({length: most}, (_, k) => els[Math.min(k, els.length - 1)])
+    n[i] = e
+    set_("elements", n) }, "el-{i}")))))
+  return out
+}
+let FLAT = ["honeycomb", "mx2", "phosphorene", "square", "triangular", "kagome", "lieb"]
+let SOLID = ["diamond", "zincblende", "sc", "bcc", "fcc", "rocksalt", "cesium-chloride", "perovskite", "wurtzite", "hcp", "graphite"]
+fn build_fields() {
+  let now = S.config.structure?.build ?? {kind: "crystal"}
+  let shape = shapes().find(s => s.kind == (now.kind ?? "crystal")) ?? shapes()[0]
+  let out = []
+  let set_ = (k, v) => { let n = copy_of(now)
+    if v == nil { Reflect.deleteProperty(n, k) } else { n[k] = v }
+    set_build(n) }
+  if shape.kind == "crystal" { return lattice_fields(now, o => set_build({kind: "crystal"} + o)) }
+  let small = []
+  for f in shape.fields {
+    let [name, words, usual, how] = f
+    let value = name in now ? now[name] : usual
+    let limits = f.length > 4 ? f[4] : nil
+    let unit_ = f.length > 5 ? f[5] : nil
+    if how == "sheet" { let solid = ["slab", "wire", "dot"].includes(shape.kind)
+      let sheet = now.sheet ?? (solid ? {prototype: "diamond", a: 5.431, elements: ["Si"]} : {prototype: "honeycomb", a: 2.46, elements: ["C"]})
+      let hex = ["nanotube", "torus", "coil", "cone", "scroll", "mobius"].includes(shape.kind)
+      out.push(group("sheet", words, lattice_fields(sheet, o => set_("sheet", o), solid ? SOLID : hex ? ["honeycomb"] : FLAT), {badge: (sheet.elements ?? []).join("")})) }
+    if how == "int" { small.push(num(words, value, v => set_(name, v), {whole: true, min: limits[0], max: limits[1], key: name})) }
+    if how == "num" { small.push(num(words, value, v => set_(name, v), {min: limits[0], max: limits[1], unit: unit_, key: name})) }
+    if how == "choice" { small.push(choice(words, value, limits, v => set_(name, v))) }
+    if how == "text" { small.push(text(words, value, v => set_(name, v), {wide: false})) }
+    if how == "element" { small.push(h("div", {class: "field"}, h("label", {}, words), element_button(value, e => set_(name, e)))) }
+    if how == "yes" { out.push(check(words, value, v => set_(name, v))) }
+    if how == "cap" { out.push(check(words, value != nil, v => { let n = copy_of(now)
+      n.cap = v ? "H" : nil
+      set_build(n) })) }
+    if how == "list" { small.push(text(words, value.join(" "), v => { let q = v.trim().split(RegExp("[\\s,]+")).map(Number)
+      if q.length == 3 and q.every(x => Number.isInteger(x)) and q.some(x => x != 0) { set_(name, q) } else { toast(t("Write three whole numbers, such as 1 1 1.", "Escreva três números inteiros, como 1 1 1.", "Escriba tres números enteros, como 1 1 1."), "bad") } }, {wide: false})) }
+    if how == "walls" { small.push(text(words, (value ?? []).map(w => w.join(",")).join("; "), v => { let q = v.split(";").map(x => x.split(",").map(y => Number(y.trim()))).filter(x => x.length == 2 and x.every(y => Number.isInteger(y)))
+      set_(name, q.length < 2 ? nil : q) }, {wide: false, placeholder: "5,5; 10,10"})) }
+  }
+  out.splice(shape.fields[0][3] == "sheet" ? 1 : 0, 0, grid(...small))
+  return out
+}
+
+# ---------- the list of changes ----------
+fn step_words(o) {
+  let many = o.atoms != nil ? "{o.atoms.length}" : o.fraction != nil ? "{show(o.fraction * 100, 2)}%" : o.count != nil ? str(o.count) : t("all chosen", "todos os escolhidos", "todos los elegidos")
+  return match o.op {
+    "supercell" => [t("Multiply the cell", "Multiplicar a célula", "Multiplicar la celda"), o.n.join(" × "), "grid_view"],
+    "recell" => [t("New cell", "Nova célula", "Nueva celda"), o.matrix.map(r => r.join(" ")).join(" / "), "crop"],
+    "substitute" => [t("Dope with {o.with}", "Dopar com {o.with}", "Dopar con {o.with}"), many + (o.sublattice != nil ? ", {t("sublattice", "sub-rede", "subred")} {o.sublattice}" : ""), "bubble_chart"],
+    "vacancy" => [t("Remove atoms", "Remover átomos", "Quitar átomos"), many, "remove_circle"],
+    "adatom" => [t("Add {o.with}", "Adicionar {o.with}", "Añadir {o.with}"), o.pos != nil ? o.pos.map(x => x.toFixed(2)).join(" ") : o.site ?? "top", "add_circle"],
+    "stone-wales" => ["Stone-Wales", many, "cached"], "passivate" => [t("Close cut bonds", "Fechar ligações cortadas", "Cerrar enlaces cortados"), o.with ?? "H", "water_drop"],
+    "strain" => [t("Strain", "Deformação", "Deformación"), o.e.map(x => show(x * 100, 2)).join(" ") + " %", "open_in_full"], "rotate" => [t("Rotate", "Girar", "Girar"), "{o.angle}°", "rotate_right"],
+    "shake" => [t("Shake atoms", "Agitar átomos", "Agitar átomos"), "± {o.by ?? 0.05} Å", "vibration"], "move" => [t("Move atoms", "Mover átomos", "Mover átomos"), "{many}: {o.by.map(x => x.toFixed(2)).join(" ")} Å", "open_with"],
+    "periodic" => [t("Repeats along", "Repete em", "Se repite en"), ["a", "b", "c"].filter((_, i) => o.pbc[i]).join(" ") + (o.pbc.some(p => p) ? "" : "-"), "repeat"], "box" => [t("New box", "Nova caixa", "Nueva caja"), "{o.pad ?? 10} Å", "crop"],
+    _ => [o.op, "", "tune"]
+  }
+}
+fn steps_list() {
+  let steps = S.config.structure?.steps ?? []
+  let save = list => { change("structure.steps", list) }
+  if steps.length == 0 { return note(t("No changes yet. Dope, cut holes or draw on the atoms, and each change appears here, ready to be edited, switched off or undone.", "Nenhuma mudança ainda. Dope, abra vacâncias ou desenhe nos átomos, e cada mudança aparece aqui, pronta para editar, desligar ou desfazer.", "Aún no hay cambios. Dope, abra vacantes o dibuje sobre los átomos, y cada cambio aparece aquí, listo para editar, apagar o deshacer.")) }
+  return h("ol", {class: "steps"}, steps.map((o, i) => {
+    let [name, detail, glyph] = step_words(o)
+    let on = h("input", {type: "checkbox", "aria-label": t("Use this change", "Usar esta mudança", "Usar este cambio")})
+    on.checked = o.off != true
+    on.addEventListener("change", _ => { let n = copy_of(steps)
+      n[i].off = on.checked ? nil : true
+      save(n) })
+    let b = h("button", {type: "button", class: "step-name", title: t("Edit", "Editar", "Editar")}, icon(glyph), h("span", {}, h("b", {}, name), h("small", {}, detail)))
+    b.addEventListener("click", _ => edit_step(o, n => { let list = copy_of(steps)
+      list[i] = n
+      save(list) }))
+    return h("li", {class: o.off == true ? "off" : ""}, on, b, button("", "arrow_upward", _ => { let n = copy_of(steps)
+      let x = n.splice(i, 1)[0]
+      n.splice(i - 1, 0, x)
+      save(n) }, {class: "tool", title: t("Move up", "Mover para cima", "Subir"), disabled: i == 0}), button("", "delete", _ => { let n = copy_of(steps)
+      n.splice(i, 1)
+      save(n) }, {class: "tool", title: t("Remove this change", "Remover esta mudança", "Quitar este cambio")}))
+  }))
+}
+# Which atoms: a share, a number, the selection, an element, a sublattice, the edge
+fn who_fields(o, redo) {
+  let how = o.atoms != nil ? "atoms" : o.count != nil ? "count" : o.all == true or (o.fraction == nil and (o.sublattice != nil or o.edge == true)) ? "all" : "fraction"
+  let out = [seg(how, [["fraction", "%"], ["count", t("Number", "Quantidade", "Cantidad")], ["all", t("All", "Todos", "Todos")], ["atoms", t("Selected", "Selecionados", "Seleccionados")]], v => {
+    for k in ["atoms", "count", "fraction", "all"] { Reflect.deleteProperty(o, k) }
+    if v == "atoms" { o.atoms = Array.from(S.selected).map(i => i + 1).sort((a, b) => a - b) }
+    if v == "count" { o.count = 1 }
+    if v == "fraction" { o.fraction = 0.05 }
+    if v == "all" { o.all = true }
+    redo()
+  })]
+  let g = []
+  if how == "fraction" { g.push(num(t("Share of the atoms", "Parte dos átomos", "Parte de los átomos"), Number((o.fraction * 100).toFixed(6)), v => { o.fraction = v / 100
+    redo() }, {unit: "%", min: 0, max: 100, step: 1})) }
+  if how == "count" { g.push(num(t("How many", "Quantos", "Cuántos"), o.count, v => { o.count = v
+    redo() }, {whole: true, min: 1})) }
+  if how == "atoms" { g.push(text(t("Atoms", "Átomos", "Átomos"), o.atoms.join(" "), v => { o.atoms = v.split(RegExp("[\\s,]+")).map(Number).filter(x => Number.isInteger(x) and x > 0)
+    redo() }, {wide: false})) }
+  if how == "fraction" or how == "count" { g.push(num(t("Random seed", "Semente do sorteio", "Semilla del sorteo"), o.seed ?? 1, v => { o.seed = v
+    redo() }, {whole: true, min: 0})) }
+  if how != "atoms" {
+    let kinds = Array.from(set((S.open?.structure?.atoms ?? []).map(a => a[0])))
+    g.push(choice(t("Only in", "Só em", "Solo en"), o.element ?? "", [["", t("any element", "qualquer elemento", "cualquier elemento")]] + kinds.map(k => [k, k]), v => { o.element = v == "" ? nil : v
+      redo() }))
+    g.push(choice(t("Sublattice", "Sub-rede", "Subred"), o.sublattice ?? "", [["", t("both", "as duas", "ambas")], ["A", "A"], ["B", "B"]], v => { o.sublattice = v == "" ? nil : v
+      redo() }))
+    g.push(num(t("Keep apart", "Afastados por", "Separados por"), o.apart, v => { o.apart = v
+      redo() }, {unit: "Å", empty: true, min: 0, placeholder: "-"}))
+    out.push(grid(...g))
+    out.push(check(t("Only atoms at the edge", "Só átomos da borda", "Solo átomos del borde"), o.edge == true, v => { o.edge = v ? true : nil
+      redo() }))
+  } else { out.push(grid(...g)) }
+  return out
+}
+fn edit_step(first, done) {
+  let o = copy_of(first)
+  let title = step_words(o)[0]
+  dialog(title, (close, body) => {
+    let redo = () => { body.replaceChildren(...draw()) }
+    let draw = () => {
+      let out = match o.op {
+        "supercell" => [grid(...["a", "b", "c"].map((k, i) => num(k, o.n[i], v => { o.n[i] = v }, {whole: true, min: 1, max: 200})))],
+        "recell" => [note(t("Each row is a new cell vector, in old ones.", "Cada linha é um novo vetor da célula, em função dos antigos.", "Cada fila es un nuevo vector de la celda, en función de los antiguos."))] + o.matrix.map((r, i) => grid(...r.map((x, j) => num(["a", "b", "c"][i] + "′ · " + ["a", "b", "c"][j], x, v => { o.matrix[i][j] = v }, {whole: true, key: "m{i}{j}"})))),
+        "substitute" => [h("div", {class: "field wide"}, h("label", {}, t("New element", "Novo elemento", "Nuevo elemento")), element_button(o.with, e => { o.with = e
+          redo() }))] + who_fields(o, redo),
+        "vacancy" => who_fields(o, redo),
+        "adatom" => [h("div", {class: "field wide"}, h("label", {}, t("Element", "Elemento", "Elemento")), element_button(o.with, e => { o.with = e
+          redo() }))] + (o.pos != nil ? [grid(...["x", "y", "z"].map((k, i) => num(k, o.pos[i], v => { o.pos[i] = v }, {unit: "Å"})))] : [grid(choice(t("Place", "Lugar", "Lugar"), o.site ?? "top", [["top", t("On top of an atom", "Sobre um átomo", "Sobre un átomo")], ["bridge", t("Over a bond", "Sobre uma ligação", "Sobre un enlace")], ["hollow", t("Over the middle of a ring", "Sobre o meio de um anel", "Sobre el centro de un anillo")]], v => { o.site = v }), num(t("Height", "Altura", "Altura"), o.height ?? 1.8, v => { o.height = v }, {unit: "Å", min: 0}), choice(t("Side", "Lado", "Lado"), o.side ?? "above", [["above", t("Above", "Acima", "Arriba")], ["below", t("Below", "Abaixo", "Abajo")]], v => { o.side = v }))] + who_fields(o, redo)),
+        "stone-wales" => who_fields(o, redo),
+        "passivate" => [h("div", {class: "field wide"}, h("label", {}, t("Element", "Elemento", "Elemento")), element_button(o.with ?? "H", e => { o.with = e
+          redo() })), grid(num(t("Bonds each atom should have", "Ligações que cada átomo deve ter", "Enlaces que debe tener cada átomo"), o.bonds, v => { o.bonds = v }, {whole: true, empty: true, placeholder: "auto"}))],
+        "strain" => [note(t("Positive numbers stretch.", "Números positivos esticam.", "Los números positivos estiran.")), grid(...["xx", "yy", "zz", "yz", "xz", "xy"].map((k, i) => num(k, Number(((o.e[i] ?? 0) * 100).toFixed(6)), v => { o.e[i] = v / 100 }, {unit: "%"})))],
+        "rotate" => [grid(num(t("Angle", "Ângulo", "Ángulo"), o.angle, v => { o.angle = v }, {unit: "°"}), text(t("Axis", "Eixo", "Eje"), (o.axis ?? [0, 0, 1]).join(" "), v => { let q = v.trim().split(RegExp("[\\s,]+")).map(Number)
+          if q.length == 3 { o.axis = q } }, {wide: false}))],
+        "shake" => [grid(num(t("Largest move", "Maior deslocamento", "Mayor desplazamiento"), o.by ?? 0.05, v => { o.by = v }, {unit: "Å", min: 0, step: 0.01}), num(t("Random seed", "Semente do sorteio", "Semilla del sorteo"), o.seed ?? 1, v => { o.seed = v }, {whole: true}))],
+        "move" => [grid(...["x", "y", "z"].map((k, i) => num(k, o.by[i], v => { o.by[i] = v }, {unit: "Å"})))] + who_fields(o, redo),
+        "periodic" => ["a", "b", "c"].map((k, i) => check(t("Repeats along {k}", "Repete em {k}", "Se repite en {k}"), o.pbc[i], v => { o.pbc[i] = v })),
+        "box" => [grid(num(t("Empty space around", "Espaço vazio em volta", "Espacio vacío alrededor"), o.pad ?? 10, v => { o.pad = v }, {unit: "Å", min: 1}))],
+        _ => []
+      }
+      return out + [h("footer", {}, button(t("Cancel", "Cancelar", "Cancelar"), nil, _ => close()), button(t("Apply", "Aplicar", "Aplicar"), "check", _ => { close()
+        done(o) }, {class: "main"}))]
+    }
+    return draw()
+  })
+}
+fn new_step(o) { edit_step(o, n => { add_step(n) }) }
+fn change_buttons() {
+  let picked = Array.from(S.selected).map(i => i + 1).sort((a, b) => a - b)
+  let who = picked.length > 0 ? {atoms: picked} : {fraction: 0.05, seed: 1}
+  let one = picked.length > 0 ? {atoms: picked} : {count: 1, seed: 1}
+  let list = [
+    ["grid_view", t("Multiply", "Multiplicar", "Multiplicar"), {op: "supercell", n: [2, 2, 1]}], ["bubble_chart", t("Dope", "Dopar", "Dopar"), {op: "substitute", with: "N"} + who], ["remove_circle", t("Vacancies", "Vacâncias", "Vacantes"), {op: "vacancy"} + who],
+    ["add_circle", t("Adatom", "Adátomo", "Adátomo"), {op: "adatom", with: "H", site: "top"} + one], ["cached", "Stone-Wales", {op: "stone-wales"} + one], ["open_in_full", t("Strain", "Deformar", "Deformar"), {op: "strain", e: [0.01, 0, 0, 0, 0, 0]}],
+    ["water_drop", t("Close bonds", "Fechar ligações", "Cerrar enlaces"), {op: "passivate", with: "H"}], ["vibration", t("Shake", "Agitar", "Agitar"), {op: "shake", by: 0.05, seed: 1}], ["repeat", t("Periodicity", "Periodicidade", "Periodicidad"), {op: "periodic", pbc: S.open?.structure?.pbc ?? [true, true, false]}],
+    ["rotate_right", t("Rotate", "Girar", "Girar"), {op: "rotate", angle: 90, axis: [0, 0, 1]}], ["crop", t("New cell", "Nova célula", "Nueva celda"), {op: "recell", matrix: [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}], ["open_with", t("Move", "Mover", "Mover"), {op: "move", by: [0, 0, 0]} + one]
+  ]
+  return h("div", {class: "tiles"}, list.map(x => button(x[1], x[0], _ => new_step(x[2]), {class: "tile"})))
+}
+# Multiply the real cell without leaving the panel
+fn multiply_fields() {
+  let steps = S.config.structure?.steps ?? []
+  let at = steps.findIndex(o => o.op == "supercell" and o.off != true)
+  let n = at < 0 ? [1, 1, 1] : steps[at].n
+  let pbc = S.open?.structure?.pbc ?? [true, true, false]
+  let set_ = (i, v) => { let next = copy_of(steps)
+    let m = n.slice()
+    m[i] = v
+    if at < 0 { next.unshift({op: "supercell", n: m}) } else if m.every(x => x == 1) { next.splice(at, 1) } else { next[at].n = m }
+    change("structure.steps", next, {fit: true}) }
+  return grid(...["a", "b", "c"].map((k, i) => num([t("Horizontal (a)", "Horizontal (a)", "Horizontal (a)"), t("Vertical (b)", "Vertical (b)", "Vertical (b)"), t("Depth (c)", "Profundidade (c)", "Profundidad (c)")][i], n[i], v => set_(i, v), {whole: true, min: 1, max: 200, key: "mult-{k}"})))
+}
+
+# ---------- files ----------
+pub fn import_structure() {
+  pick_files(".xyz,.cif,.poscar,.vasp,.json,.contcar,*", false, async files => {
+    try {
+      let s = await ask("read-structure", files[0])
+      let next = copy_of(S.config)
+      next.structure = {cell: s.cell, pbc: s.pbc, atoms: s.atoms, title: s.title, steps: []}
+      if s.normals != nil { next.structure.normals = s.normals }
+      set_project(next, {fit: true})
+      toast(t("{s.atoms.length} atoms read from {files[0].name}.", "{s.atoms.length} átomos lidos de {files[0].name}.", "{s.atoms.length} átomos leídos de {files[0].name}."), "good")
+    } catch e { toast(e.message, "bad") }
+  })
+}
+async fn export_structure(kind) {
+  let s = S.open?.structure
+  if s == nil { return nil }
+  let name = file_name()
+  if kind == "json" { save_file(name + ".structure.json", JSON.stringify(s, nil, 1), "application/json")
+    return nil }
+  let text = await ask("export", {kind: kind, structure: s})
+  save_file(kind == "poscar" ? "POSCAR_" + name : "{name}.{kind}", text)
+}
+pub fn file_name() { let n = (S.config.name ?? "").trim().replace(RegExp("[^\\w.-]+", "g"), "-")
+  return n == "" ? "vellotb" : n }
+fn cell_fields() {
+  let o = S.config.structure
+  if o?.atoms == nil { return nil }
+  let set_ = (i, j, v) => { let c = copy_of(o.cell)
+    c[i][j] = v
+    change("structure.cell", c) }
+  return group("cell", t("Cell", "Célula", "Celda"), o.cell.map((v, i) => grid(...v.map((x, j) => num(["a", "b", "c"][i] + ["x", "y", "z"][j], Number(x.toFixed(6)), q => set_(i, j, q), {unit: "Å", key: "cell{i}{j}"})))) + ["a", "b", "c"].map((k, i) => check(t("Repeats along {k}", "Repete em {k}", "Se repite en {k}"), (o.pbc ?? [false, false, false])[i], v => { let p = (o.pbc ?? [false, false, false]).slice()
+    p[i] = v
+    change("structure.pbc", p) })))
+}
+pub fn blank_drawing() {
+  let next = copy_of(S.config)
+  next.structure = {cell: [[20, 0, 0], [0, 20, 0], [0, 0, 20]], pbc: [false, false, false], atoms: [], steps: []}
+  next.name = t("My molecule", "Minha molécula", "Mi molécula")
+  S.tool = "add"
+  set_project(next, {fit: true})
+}
+pub fn freeze() {
+  let s = S.open?.structure
+  if s == nil { return nil }
+  let next = copy_of(S.config)
+  next.structure = {cell: s.cell, pbc: s.pbc, atoms: s.atoms, title: s.title, steps: []}
+  if s.normals != nil { next.structure.normals = s.normals }
+  set_project(next)
+}
+pub fn panel() {
+  let o = S.config.structure ?? {}
+  let now = o.atoms != nil ? "atoms" : o.build?.kind ?? "crystal"
+  let gallery = shapes().map(s => { let b = button(s.name, s.icon, _ => {
+      let old = o.build ?? {}
+      let sheet = old.kind == "crystal" ? {prototype: old.prototype, a: old.a, elements: old.elements} : old.sheet
+      var next = {kind: s.kind}
+      if s.kind == "crystal" { next = {kind: "crystal"} + (old.sheet ?? {prototype: "honeycomb", a: 2.46, elements: ["C"]}) }
+      let solid = ["slab", "wire", "dot"].includes(s.kind)
+      if s.fields[0][3] == "sheet" { let fits = sheet != nil and (solid ? SOLID : ["nanotube", "torus", "coil", "cone", "scroll", "mobius"].includes(s.kind) ? ["honeycomb"] : FLAT).includes(sheet.prototype)
+        next.sheet = fits ? sheet : solid ? {prototype: "diamond", a: 5.431, elements: ["Si"]} : {prototype: "honeycomb", a: 2.46, elements: ["C"]} }
+      for f in s.fields { if f[2] != nil { next[f[0]] = f[2] } }
+      set_build(next)
+    }, {class: "tile" + (now == s.kind ? " on" : "")})
+    return b })
+  gallery.push(button(t("Draw it myself", "Desenhar do zero", "Dibujar desde cero"), "draw", _ => blank_drawing(), {class: "tile" + (now == "atoms" ? " on" : "")}))
+  return [
+    heading(t("Structure", "Estrutura", "Estructura")),
+    group("shape", t("Shape", "Forma", "Forma"), [h("div", {class: "tiles"}, gallery)] + (o.atoms != nil ? [note(t("This structure is a list of atoms. Use the tools over the drawing to add, move and change them.", "Esta estrutura é uma lista de átomos. Use as ferramentas sobre o desenho para adicionar, mover e trocar.", "Esta estructura es una lista de átomos. Use las herramientas sobre el dibujo para añadir, mover y cambiar."))] : build_fields()), {open: true}),
+    cell_fields(),
+    group("multiply", t("Multiply the cell", "Multiplicar a célula", "Multiplicar la celda"), [multiply_fields()], {open: true}),
+    group("changes", t("Doping, defects and strain", "Dopagem, defeitos e deformação", "Dopaje, defectos y deformación"), [change_buttons(), steps_list()], {open: true, badge: (o.steps ?? []).length == 0 ? nil : str(o.steps.length)}),
+    group("files", t("Files", "Arquivos", "Archivos"), [h("div", {class: "tiles two"}, button(t("Open XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR"), "upload_file", _ => import_structure(), {class: "tile"}), button(t("Save the structure", "Salvar a estrutura", "Guardar la estructura"), "download", e => menu(e.currentTarget, [["description", "XYZ", () => export_structure("xyz")], ["description", "CIF", () => export_structure("cif")], ["description", "POSCAR", () => export_structure("poscar")], ["data_object", "JSON", () => export_structure("json")]]), {class: "tile"})),
+      button(t("Turn into a plain list of atoms", "Transformar em lista de átomos", "Convertir en lista de átomos"), "list", _ => { freeze() }, {class: "quiet", title: t("The shape and the changes become fixed positions", "A forma e as mudanças viram posições fixas", "La forma y los cambios pasan a posiciones fijas")})])
+  ]
+}

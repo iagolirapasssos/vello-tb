@@ -1077,11 +1077,6 @@ pub fn eigs_near(H, sigma: float, count: int, S = nil, tol = 1e-9, on_step = nil
       wi[i] = xi[place[i]]
     }
   }
-  let limit = Math.min(n, Math.max(4 * count + 40, 120))
-  let V = []
-  let SV = []
-  let alpha = []
-  let beta = []
   var seed = 12345
   let random_vector = () => {
     let r = zeros(n)
@@ -1103,70 +1098,99 @@ pub fn eigs_near(H, sigma: float, count: int, S = nil, tol = 1e-9, on_step = nil
     spmv(S, v[0], v[1], r, m)
     return [r, m]
   }
-  let clean = w => {
-    # twice is enough (Kahan and Parlett)
-    for _ in 0..2 { for j in 0..V.length {
-      let pr = dot(SV[j][0], w[0], n) + dot(SV[j][1], w[1], n)
-      let pi_ = dot(SV[j][0], w[1], n) - dot(SV[j][1], w[0], n)
-      axpy(-pr, V[j][0], w[0], n)
-      axpy(pi_, V[j][1], w[0], n)
-      axpy(-pr, V[j][1], w[1], n)
-      axpy(-pi_, V[j][0], w[1], n)
-    } }
-  }
-  let push = w => {
-    let sw = with_s(w)
-    let norm = Math.sqrt(Math.max(0, dot(w[0], sw[0], n) + dot(w[1], sw[1], n)))
-    if not (norm > 1e-13) { return 0.0 }
-    let f = 1.0 / norm
-    for part in (S == nil ? [w[0], w[1]] : [w[0], w[1], sw[0], sw[1]]) { for i in 0..n { part[i] *= f } }
-    V.push(w)
-    SV.push(sw)
-    return norm
-  }
-  push(random_vector())
-  var ritz = nil
-  loop {
-    let j = V.length - 1
-    let w = [zeros(n), zeros(n)]
-    apply(V[j][0], V[j][1], w[0], w[1])
-    alpha.push(dot(SV[j][0], w[0], n) + dot(SV[j][1], w[1], n))
-    clean(w)
-    var size = push(w)
-    if size == 0.0 {
-      # an invariant subspace: go on with a fresh vector so that repeated levels are found too
-      let r = random_vector()
-      clean(r)
-      if V.length >= n or push(r) == 0.0 { size = -1.0 }
+  var good = true
+  # One run finds each repeated level once: Lanczos cannot see that a level has twins. The runs after it stay at right
+  # angles to what is already known, until they bring nothing nearer.
+  let pass = (known, count) => {
+    let limit = Math.min(n - known.length, Math.max(4 * count + 40, 120))
+    let V = []
+    let SV = []
+    let alpha = []
+    let beta = []
+    let remove = (w, v, sv) => {
+      let pr = dot(sv[0], w[0], n) + dot(sv[1], w[1], n)
+      let pi_ = dot(sv[0], w[1], n) - dot(sv[1], w[0], n)
+      axpy(-pr, v[0], w[0], n)
+      axpy(pi_, v[1], w[0], n)
+      axpy(-pr, v[1], w[1], n)
+      axpy(-pi_, v[0], w[1], n)
     }
-    beta.push(Math.max(0, size))
-    let k = alpha.length
-    if on_step != nil { on_step(k, limit) }
-    if k >= count + 10 and (k % 10 == 0 or k >= limit or size < 0) {
-      let T = dense(k)
-      for i in 0..k {
-        T.re[i * k + i] = alpha[i]
-        if i + 1 < k {
-          T.re[i * k + i + 1] = beta[i]
-          T.re[(i + 1) * k + i] = beta[i]
-        }
+    let clean = w => {
+      # twice is enough (Kahan and Parlett)
+      for _ in 0..2 {
+        for x in known { remove(w, x.v, x.sv) }
+        for j in 0..V.length { remove(w, V[j], SV[j]) }
       }
-      ritz = eigh(T)
-      let best = Array.from({length: k}, (_, i) => i).sort((p, q) => Math.abs(ritz.values[q]) - Math.abs(ritz.values[p])).slice(0, count)
-      let left = best.some(i => Math.abs(beta[k - 1] * ritz.re[i * k + k - 1]) > tol * Math.abs(ritz.values[i]))
-      if not left or k >= limit or size < 0 {
-        let found = best.map(i => ({e: sig + 1.0 / ritz.values[i], i: i})).sort((p, q) => p.e - q.e)
-        let re = zeros(count * n)
-        let im = H.im == nil ? nil : zeros(count * n)
-        for m, f in found {
-          for j2 in 0..k {
-            let c = ritz.re[f.i * k + j2]
-            axpy(c, V[j2][0], re.subarray(m * n, (m + 1) * n), n)
-            if im != nil { axpy(c, V[j2][1], im.subarray(m * n, (m + 1) * n), n) }
+    }
+    let push = w => {
+      let sw = with_s(w)
+      let norm = Math.sqrt(Math.max(0, dot(w[0], sw[0], n) + dot(w[1], sw[1], n)))
+      if not (norm > 1e-13) { return 0.0 }
+      let f = 1.0 / norm
+      for part in (S == nil ? [w[0], w[1]] : [w[0], w[1], sw[0], sw[1]]) { for i in 0..n { part[i] *= f } }
+      V.push(w)
+      SV.push(sw)
+      return norm
+    }
+    let first = random_vector()
+    clean(first)
+    push(first)
+    loop {
+      let j = V.length - 1
+      let w = [zeros(n), zeros(n)]
+      apply(V[j][0], V[j][1], w[0], w[1])
+      alpha.push(dot(SV[j][0], w[0], n) + dot(SV[j][1], w[1], n))
+      clean(w)
+      var size = V.length >= limit ? -1.0 : push(w)
+      if size == 0.0 {
+        # an invariant subspace: go on with a fresh vector
+        let r = random_vector()
+        clean(r)
+        if push(r) == 0.0 { size = -1.0 }
+      }
+      beta.push(Math.max(0, size))
+      let k = alpha.length
+      if on_step != nil { on_step(k, limit) }
+      if (k >= count + 10 and k % 10 == 0) or k >= limit or size < 0 {
+        let T = dense(k)
+        for i in 0..k {
+          T.re[i * k + i] = alpha[i]
+          if i + 1 < k {
+            T.re[i * k + i + 1] = beta[i]
+            T.re[(i + 1) * k + i] = beta[i]
           }
         }
-        return {values: Float64Array.from(found, f => f.e), re: re, im: im, n: n, steps: k, converged: not left}
+        let ritz = eigh(T)
+        let best = Array.from({length: k}, (_, i) => i).sort((p, q) => Math.abs(ritz.values[q]) - Math.abs(ritz.values[p])).slice(0, count)
+        let left = best.some(i => Math.abs(beta[k - 1] * ritz.re[i * k + k - 1]) > tol * Math.abs(ritz.values[i]))
+        if not left or k >= limit or size < 0 {
+          if left { good = false }
+          return best.map(i => {
+            let v = [zeros(n), zeros(n)]
+            for q in 0..k {
+              let c = ritz.re[i * k + q]
+              axpy(c, V[q][0], v[0], n)
+              if H.im != nil { axpy(c, V[q][1], v[1], n) }
+            }
+            return {e: sig + 1.0 / ritz.values[i], v: v, sv: with_s(v)}
+          })
+        }
       }
     }
   }
+  let near = (p, q) => Math.abs(p.e - sigma) - Math.abs(q.e - sigma)
+  var known = pass([], count).sort(near)
+  for _ in 0..12 {
+    let more = pass(known, Math.max(2, Math.min(6, count // 3)))
+    let far = Math.abs(known[Math.min(count, known.length) - 1].e - sigma)
+    let useful = more.filter(x => Math.abs(x.e - sigma) < far - 1e-9)
+    known = (known + more).sort(near)
+    if useful.length == 0 { break }
+  }
+  let found = known.slice(0, count).sort((p, q) => p.e - q.e)
+  let re = zeros(count * n)
+  let im = H.im == nil ? nil : zeros(count * n)
+  for m, f in found { re.set(f.v[0], m * n)
+    if im != nil { im.set(f.v[1], m * n) } }
+  return {values: Float64Array.from(found, f => f.e), re: re, im: im, n: n, converged: good}
 }

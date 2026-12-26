@@ -235,7 +235,7 @@ fn chunks(list, pieces: int) {
   return out
 }
 # The jobs should be short enough to spread well and to cancel fast, and long enough to be worth sending
-fn pieces_for(count: int, size: int, pool) -> int {
+fn pieces_for(count: int, size: float, pool) -> int {
   let each = 4e-9 * size ** 3 + 2e-8 * size * size + 2e-5      # seconds for one k-point, roughly
   let per = Math.max(1, Math.round(0.25 / each))
   return Math.max(Math.min(count, pool.size), Math.ceil(count / per))

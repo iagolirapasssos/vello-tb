@@ -1,0 +1,3 @@
+use "./tb/tightbinding" as tb
+use js "node:worker_threads" as wt
+print(wt.isMainThread, keys(tb.MODELS).length)

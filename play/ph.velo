@@ -1,9 +1,0 @@
-use "../src/tb/tb_models" { MODELS }
-use "../src/tb/tb_build" as b
-use "../src/tb/tb_lattice" as l
-let s = b.build(MODELS["phosphorene"].structure)
-let nl = l.neighbors(s, 4.4)
-let d = []
-for q in 0..nl.size() { if nl.i[q] == 0 { d.push(nl.d[4*q+3]) } }
-d.sort((a,b)=>a-b)
-print(d.map(x=>x.toFixed(4)).join(" "))

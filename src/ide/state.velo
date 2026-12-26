@@ -1,0 +1,218 @@
+# state.velo - what the IDE knows: the project, its history, what was calculated, and the workers that calculate.
+use dom
+use "./ui" { t, set_lang, toast }
+use "../tb/tb_config" { DEFAULTS, merge }
+
+pub let S = {
+  config: nil,             # the project: everything a study needs
+  open: nil,               # the last answer about it: atoms, bonds, plan, mistakes
+  results: nil, results_of: "", running: nil,
+  selected: set([]), tool: "look", element: "C", tab: "structure",
+  view: {style: "ball", copies: [1, 1, 1], labels: "none", color: "element", box: true},
+  references: [], compare: {align: "valence", window: [-5.0, 5.0], shift: 0.0, fermi: nil}, comparison: nil, article: nil,
+  hooks: "", script_log: [], cluster: nil,
+  settings: {lang: "en", theme: "auto", cores: 0}
+}
+let watchers = {}
+pub fn on(what, f) { if watchers[what] == nil { watchers[what] = [] }
+  watchers[what].push(f) }
+pub fn tell(what, x = nil) { for f in (watchers[what] ?? []) { f(x) } }
+
+# ---------- settings ----------
+fn stored(key, usual) { try { let x = localStorage.getItem("vellotb." + key)
+  return x == nil ? usual : JSON.parse(x) } catch e { return usual } }
+pub fn keep(key, x) { try { localStorage.setItem("vellotb." + key, JSON.stringify(x)) } catch e { nil } }
+pub fn load_settings() {
+  let old = stored("settings", {})
+  S.settings = S.settings + old
+  if old.lang == nil { S.settings.lang = "en" }
+  set_lang(S.settings.lang)
+  document.documentElement.lang = S.settings.lang == "pt" ? "pt-BR" : S.settings.lang
+  show_theme()
+}
+pub fn set_setting(k, v) {
+  S.settings[k] = v
+  keep("settings", S.settings)
+  if k == "lang" { set_lang(v)
+    document.documentElement.lang = v == "pt" ? "pt-BR" : v
+    tell("all") }
+  if k == "theme" { show_theme()
+    tell("theme") }
+}
+pub fn is_dark() = S.settings.theme == "dark" or (S.settings.theme == "auto" and window.matchMedia("(prefers-color-scheme: dark)").matches)
+fn show_theme() { document.documentElement.dataset.theme = is_dark() ? "dark" : "light" }
+
+# ---------- the project and its history ----------
+let past = []
+let future = []
+pub fn copy_of(x) = JSON.parse(JSON.stringify(x))
+pub fn can_undo() = past.length > 0
+pub fn can_redo() = future.length > 0
+pub fn set_project(config, o = {}) {
+  if S.config != nil and o.fresh != true { past.push(JSON.stringify(S.config))
+    if past.length > 200 { past.shift() } }
+  if o.fresh == true { past.length = 0 }
+  future.length = 0
+  S.config = config
+  after(o)
+}
+fn after(o = {}) {
+  keep("project", S.config)
+  if o.quiet != true { tell("project", o) }
+}
+pub fn undo() { if past.length == 0 { return nil }
+  future.push(JSON.stringify(S.config))
+  S.config = JSON.parse(past.pop())
+  S.selected = set([])
+  after() }
+pub fn redo() { if future.length == 0 { return nil }
+  past.push(JSON.stringify(S.config))
+  S.config = JSON.parse(future.pop())
+  S.selected = set([])
+  after() }
+# change("kspace.mesh", [9, 9, 1]): a copy of the project with one value replaced; nil takes the value away
+pub fn change(where, value, o = {}) {
+  let next = copy_of(S.config)
+  let parts = where is list ? where : where.split(".")
+  var at = next
+  for p in parts.slice(0, -1) { if at[p] == nil or not (at[p] is map or at[p] is list) { at[p] = {} }
+    at = at[p] }
+  let last = parts[parts.length - 1]
+  if value == nil { Reflect.deleteProperty(at, last) } else { at[last] = value }
+  set_project(next, o)
+}
+pub fn read(where, usual = nil) {
+  var at = S.config
+  for p in (where is list ? where : where.split(".")) { if at == nil { break }
+    at = at[p] }
+  if at != nil { return at }
+  var d = DEFAULTS
+  for p in (where is list ? where : where.split(".")) { if d == nil { break }
+    d = d[p] }
+  return d ?? usual
+}
+# one more step at the end of the list of changes
+pub fn add_step(step) {
+  let next = copy_of(S.config)
+  if next.structure == nil { next.structure = copy_of(DEFAULTS.structure) }
+  let steps = next.structure.steps ?? []
+  let last = steps.length == 0 ? nil : steps[steps.length - 1]
+  # clicks one after the other become one step
+  if last != nil and last.off != true and step.op == "substitute" and last.op == "substitute" and last.with == step.with and last.atoms != nil and step.atoms != nil { last.atoms = Array.from(set(last.atoms + step.atoms)).sort((a, b) => a - b) }
+  else { steps.push(step) }
+  next.structure.steps = steps
+  set_project(next)
+}
+pub fn last_project() = stored("project", nil)
+
+# ---------- workers ----------
+var helper = nil
+var asked = 1
+let waiting = Map()
+fn start_helper() {
+  helper = Worker(URL("engine.js", document.baseURI), {type: "module"})
+  helper.onmessage = e => {
+    let m = e.data
+    if m.t != "answer" { return nil }
+    let w = waiting.get(m.id)
+    waiting.delete(m.id)
+    if w != nil { if m.ok { w.done(m.value) } else { w.fail(Error(m.error)) } }
+  }
+  helper.onerror = e => { for w in Array.from(waiting.values()) { w.fail(Error(e.message ?? "the worker stopped")) }
+    waiting.clear() }
+}
+# a question to the helper: open, export, draft... It answers in the background
+pub fn ask(name, args) {
+  if helper == nil { start_helper() }
+  let id = asked
+  asked += 1
+  return Promise((done, fail) => { waiting.set(id, {done: done, fail: fail})
+    helper.postMessage({t: "call", id: id, name: name, args: args}) })
+}
+# a helper that takes too long on one answer is replaced, so that the next edit does not wait for it
+var opening = 0
+var late = nil
+pub async fn reopen() {
+  opening += 1
+  let mine = opening
+  if late != nil { clearTimeout(late) }
+  late = setTimeout(() => { if mine == opening and helper != nil and waiting.size > 0 { helper.terminate()
+    helper = nil
+    waiting.clear()
+    S.open = {problems: [{where: "structure", text: t("This structure takes too long to build. Make it smaller.", "Esta estrutura demora demais para montar. Diminua o tamanho.", "Esta estructura tarda demasiado en construirse. Hágala más pequeña.")}], structure: nil, plan: nil}
+    tell("open") } }, 25000)
+  try {
+    let r = await ask("open", {config: S.config, hooks: S.hooks})
+    if mine != opening { return nil }
+    clearTimeout(late)
+    S.open = r
+    S.selected = set(Array.from(S.selected).filter(i => r.structure != nil and i < r.structure.atoms.length))
+    tell("open")
+  } catch e { if mine == opening { clearTimeout(late)
+    toast(e.message, "bad") } }
+}
+pub fn cores() -> int { let have = navigator.hardwareConcurrency ?? 4
+  return S.settings.cores > 0 ? Math.min(64, S.settings.cores) : Math.max(1, Math.min(16, have - 1)) }
+
+# A run: one worker that plans and one for each core. Stopping it ends them all at once.
+let new_channel = extern js { () => new MessageChannel() }
+fn launch(first, heard) {
+  let boss = Worker(URL("engine.js", document.baseURI), {type: "module"})
+  let hands = []
+  let ports = []
+  if S.cluster == nil { for _ in 0..cores() {
+    let w = Worker(URL("engine.js", document.baseURI), {type: "module"})
+    let c = new_channel()
+    w.postMessage({t: "hand", port: c.port1}, [c.port1])
+    hands.push(w)
+    ports.push(c.port2)
+  } }
+  boss.onmessage = e => heard(e.data)
+  boss.onerror = e => heard({t: "failed", error: e.message ?? "the worker stopped"})
+  let m = first + {ports: ports, cluster: S.cluster == nil ? nil : {url: S.cluster.url, token: S.cluster.token}}
+  boss.postMessage(m, ports)
+  return {stop: () => { boss.terminate()
+    for w in hands { w.terminate() } }, started: Date.now()}
+}
+pub fn run_study() {
+  if S.running != nil { return nil }
+  let config = copy_of(S.config)
+  let mark = JSON.stringify(config)
+  if S.hooks != "" and S.cluster != nil { toast(t("Your program changes the model, so this study runs on this computer: code is never sent to a cluster.", "Seu programa muda o modelo, então este estudo roda neste computador: código nunca é enviado a um cluster.", "Su programa cambia el modelo, así que este estudio corre en esta computadora: el código nunca se envía a un clúster."))
+    }
+  let cluster = S.cluster
+  if S.hooks != "" { S.cluster = nil }
+  let run = launch({t: "study", config: config, hooks: S.hooks}, m => {
+    if m.t == "progress" { S.running.progress = m
+      if S.running.seen[m.stage] == nil { S.running.seen[m.stage] = true }
+      tell("progress") }
+    if m.t == "done" { end_run()
+      S.results = m.results
+      S.results_of = mark
+      S.comparison = nil
+      tell("results", {fresh: true}) }
+    if m.t == "failed" { end_run()
+      toast(m.error, "bad")
+      tell("run") }
+  })
+  S.cluster = cluster
+  S.running = run + {kind: "study", progress: {stage: "structure", done: 0, total: 0, text: ""}, seen: {}}
+  tell("run")
+}
+pub fn run_program(code, heard) {
+  if S.running != nil { return nil }
+  let run = launch({t: "program", config: copy_of(S.config), code: code}, m => {
+    if m.t == "progress" { S.running.progress = m
+      tell("progress") }
+    if m.t == "done" or m.t == "failed" { end_run()
+      tell("run") }
+    heard(m)
+  })
+  S.running = run + {kind: "program", progress: {stage: "program", done: 0, total: 0, text: ""}, seen: {}}
+  tell("run")
+}
+fn end_run() { if S.running != nil { S.running.stop()
+  S.running = nil } }
+pub fn stop_run() { end_run()
+  tell("run") }
+pub fn stale() = S.results != nil and S.results_of != JSON.stringify(S.config)

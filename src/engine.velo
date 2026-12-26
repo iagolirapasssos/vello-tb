@@ -1,0 +1,126 @@
+# engine.velo - the worker file of the page. Nothing heavy ever runs in the page itself: it starts copies of this
+# file, and each copy becomes what its first message says.
+#   hand     one core of the pool
+#   study    plans a study and hands its jobs to the hands, or to a cluster
+#   tool     quick answers while the user edits: build the structure, check the configuration, read a file
+#   program  runs the user's own VelloScript
+use "./tb/tightbinding" as tb
+use "./work/hand" { hand, team, make_hooks }
+use "./work/remote" { cluster_pool, hello }
+
+let me = globalThis
+fn say(m) { me.postMessage(m) }
+fn text_of(e) = str(e?.message ?? e)
+
+async fn pool_for(m) {
+  if m.cluster != nil {
+    let p = await cluster_pool(m.cluster.url, m.cluster.token)
+    # `study` does not wait for put: the jobs of a system wait for its arrival here
+    let ready = {}
+    return {size: p.size, name: p.name, put: (id, c) => { ready[id] = p.put(id, c)
+      ready[id].catch(() => nil) }, map: async (task, id, args, on_done = nil, on_step = nil) => { await ready[id]
+      return await p.map(task, id, args, on_done, on_step) }}
+  }
+  let t = team("this computer")
+  for port in m.ports { t.add(port) }
+  if m.hooks != nil and m.hooks != "" { t.hooks(m.hooks) }
+  return t
+}
+async fn study(m) {
+  let pool = await pool_for(m)
+  let hooks = m.hooks == nil or m.hooks == "" ? nil : make_hooks(m.hooks)
+  var last = 0
+  let r = await tb.study(m.config, pool, p => {
+    let now = Date.now()
+    if now - last > 60 or p.done == p.total or p.done == 0 { last = now
+      say({t: "progress", stage: p.stage, done: p.done, total: p.total, text: p.text}) }
+  }, hooks)
+  return r
+}
+
+let TOOLS = {
+  # what the editor needs after each change: atoms, bonds, sizes, mistakes
+  "open": a => {
+    let problems = tb.check(a.config)
+    let model = try_(() => tb.model_of(a.config.model))
+    var s = try_(() => tb.structure_of(a.config.structure))
+    var note = ""
+    let hooks = a.hooks == nil or a.hooks == "" ? nil : make_hooks(a.hooks)
+    if s != nil and hooks?.structure != nil { s = hooks.structure(s) ?? s }
+    if s == nil { return {problems: problems, structure: nil, plan: nil} }
+    let b = s.count() > 0 ? tb.bonds(s, 1.25, model?.elements) : nil
+    let plan = problems.length == 0 and s.count() > 0 ? try_(() => tb.plan(a.config, hooks)) : nil
+    let sp = s.dims() > 0 ? try_(() => tb.special_points(s, a.config.kspace?.points)) : nil
+    return {problems: problems, structure: s.to_json(), formula: s.formula(), plan: plan, points: sp, measure: s.measure(), dims: s.dims(), bonds: b == nil ? nil : pairs(s, b)}
+  },
+  "read-structure": a => { let s = tb.read_structure(a.text, a.name)
+    return s.to_json() + {title: s.title} },
+  "read-reference": a => tb.read_reference(a.text, a.name),
+  "wannier": a => {
+    let win = a.win == nil ? nil : tb.read_win(a.win)
+    let w = tb.wannier_model(tb.read_hr(a.hr), {cell: a.cell ?? win?.cell, centres: a.centres, electrons: a.electrons, name: a.name})
+    let points = {}
+    for leg in (win?.path ?? []) { points[leg[0]] = leg[1]
+      points[leg[2]] = leg[3] }
+    return {structure: w.structure.to_json(), model: w.model, points: points, path: (win?.path ?? []).length == 0 ? nil : join_path(win.path)}
+  },
+  "skf": a => tb.skf_model(a.files, {title: a.title}),
+  "export": a => { let s = tb.from_json(a.structure)
+    return a.kind == "xyz" ? tb.to_xyz(s) : a.kind == "cif" ? tb.to_cif(s) : tb.to_poscar(s) },
+  "yaml": a => tb.to_yaml(a.config), "config": a => tb.read_config(a.text),
+  "hdf5": a => tb.hdf5_of(a.results), "json": a => tb.json_of(a.results),
+  "draft": a => tb.draft(a.config, a.results, a.options),
+  "compare": a => a.reference.kind == "dos" ? tb.compare_dos(a.results.dos, a.results.fermi, a.reference, a.options) : tb.compare_bands(a.results.bands, a.results.fermi, a.reference, a.options),
+  "hello": async a => await hello(a.url, a.token)
+}
+fn try_(f) { try { return f() } catch e { return nil } }
+fn join_path(legs) {
+  let out = [legs[0][0]]
+  var last = legs[0][0]
+  for l in legs { if l[0] != last { out.push("|" + l[0]) }
+    out.push(l[2])
+    last = l[2] }
+  return out.join("-").replaceAll("-|", "|")
+}
+# Bonds for the drawing: each pair once, with the vector from the first atom
+fn pairs(s, nl) {
+  let out = []
+  for k in 0..nl.size() {
+    let [i, j] = [nl.i[k], nl.j[k]]
+    let [a, b, c] = [nl.R[3 * k], nl.R[3 * k + 1], nl.R[3 * k + 2]]
+    let first = i < j or (i == j and (a > 0 or (a == 0 and (b > 0 or (b == 0 and c > 0)))))
+    if first { out.push(i, j, a, b, c) }
+  }
+  return Int32Array.from(out)
+}
+
+# ---------- the user's own program ----------
+fn shown(x) = x is str ? x : str(x)
+async fn program(m) {
+  let pool = await pool_for(m)
+  let AsyncFunction = extern js { Object.getPrototypeOf(async function () {}).constructor }
+  me.tb = tb
+  me.project = m.config
+  me.study = async (config, on_progress = nil) => await tb.study(config, pool, p => { say({t: "progress", stage: p.stage, done: p.done, total: p.total, text: p.text}) })
+  me.plot = (title, columns, o = {}) => { say({t: "plot", title: title, columns: columns, options: o}) }
+  me.table = (title, columns) => { say({t: "table", title: title, columns: columns}) }
+  me.open = x => { say({t: "open", config: x.to_json != nil ? {structure: x.to_json()} : x}) }
+  me.show = r => { say({t: "results", results: r}) }
+  me.pool = pool
+  let out = me.__velo
+  let run = AsyncFunction(m.code)
+  let value = await run()
+  return value == nil ? nil : shown(value)
+}
+
+me.onmessage = async e => {
+  let m = e.data
+  match m.t {
+    "hand" => { hand(m.port) }
+    "study" => { try { say({t: "done", results: await study(m)}) } catch x { say({t: "failed", error: text_of(x)}) } }
+    "program" => { try { say({t: "done", value: await program(m)}) } catch x { say({t: "failed", error: text_of(x), stack: str(x?.stack ?? "")}) } }
+    "call" => { try { say({t: "answer", id: m.id, ok: true, value: await TOOLS[m.name](m.args)}) } catch x { say({t: "answer", id: m.id, ok: false, error: text_of(x)}) } }
+    _ => {}
+  }
+}
+say({t: "ready"})

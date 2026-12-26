@@ -29,6 +29,9 @@ fn zero_of(bands, fermi, align, filled) -> float {
   return fermi ?? 0.0
 }
 fn gap_at(bands, level: float) -> float {
+  # bands that cross the level leave no gap
+  let filled = q => bands.filter(b => b[q] <= level).length
+  for q in 1..bands[0].length { if filled(q) != filled(0) { return 0.0 } }
   var v = -inf
   var c = inf
   for b in bands { for e in b { if e <= level { v = Math.max(v, e) } else { c = Math.min(c, e) } } }

@@ -1,0 +1,155 @@
+# scene.velo - from atoms to what the viewer draws: spheres, bonds, the box of the cell and its repeated copies.
+use "../tb/tb_elements" { element }
+use "./viewer" { hex_rgb }
+
+let AXES = [[0.93, 0.33, 0.33], [0.2, 0.67, 0.35], [0.2, 0.5, 0.95]]
+fn diverging(v: float) {
+  # red for missing electrons, blue for extra ones, gray in the middle
+  let x = Math.max(-1, Math.min(1, v))
+  let to = x > 0 ? [0.88, 0.28, 0.22] : [0.15, 0.42, 0.88]
+  let f = Math.pow(Math.abs(x), 0.7)
+  return [0, 1, 2].map(a => 0.72 * (1 - f) + to[a] * f)
+}
+# s: structure as JSON, bonds: [i, j, a, b, c, ...], o: {style, copies, color, values, selected, box, labels, colors, dark}
+pub fn make_scene(s, bonds, o) {
+  let n = s.atoms.length
+  let copies = (o.copies ?? [1, 1, 1]).map((c, a) => s.pbc[a] ? Math.max(1, Math.min(12, c)) : 1)
+  let own = o.elements ?? {}
+  let info = {}
+  for a in s.atoms { if info[a[0]] == nil { let e = element(a[0], own)
+    info[a[0]] = {r: e.radius ?? 0.6, c: hex_rgb((o.colors ?? {})[a[0]] ?? e.color ?? "#9aa4ad")} } }
+  let ball = o.style == "fill" ? 1.35 : o.style == "wire" ? 0.0 : o.style == "stick" ? 0.0 : 0.42
+  let thick = o.style == "wire" ? 0.035 : o.style == "stick" ? 0.16 : 0.11
+  let size = e => ball == 0 ? thick : Math.max(0.2, info[e].r * ball)
+  let top = o.values == nil ? 1.0 : Math.max(1e-6, ...Array.from(o.values).map(v => Math.abs(v)))
+  let color = i => o.values != nil ? diverging(o.values[i] / top) : info[s.atoms[i][0]].c
+  let balls = []
+  let sticks = []
+  let labels = []
+  let lo = [inf, inf, inf]
+  let hi = [-inf, -inf, -inf]
+  let start = copies.map(c => -Math.floor((c - 1) / 2))
+  let has = (a, b, c) => a >= start[0] and a < start[0] + copies[0] and b >= start[1] and b < start[1] + copies[1] and c >= start[2] and c < start[2] + copies[2]
+  let move = (a, b, c) => [0, 1, 2].map(k => a * s.cell[0][k] + b * s.cell[1][k] + c * s.cell[2][k])
+  let index = []        # the atom of each ball
+  let home = (a, b, c) => a == 0 and b == 0 and c == 0
+  for a in start[0]..start[0] + copies[0] { for b in start[1]..start[1] + copies[1] { for c in start[2]..start[2] + copies[2] {
+    let v = move(a, b, c)
+    let real = home(a, b, c)
+    for i in 0..n {
+      let p = s.atoms[i]
+      let q = [p[1] + v[0], p[2] + v[1], p[3] + v[2]]
+      for k in 0..3 { lo[k] = Math.min(lo[k], q[k])
+        hi[k] = Math.max(hi[k], q[k]) }
+      let k = color(i)
+      balls.push(q[0], q[1], q[2], size(p[0]), k[0], k[1], k[2], real ? (o.selected != nil and o.selected.has(i) ? 2.0 : 1.0) : 0.5)
+      index.push(real ? i : -1)
+    }
+    if bonds != nil and o.style != "fill" { var q = 0
+      while q < bonds.length {
+        let i = bonds[q]
+        let j = bonds[q + 1]
+        let w = move(a + bonds[q + 2], b + bonds[q + 3], c + bonds[q + 4])
+        let pa = s.atoms[i]
+        let pb = s.atoms[j]
+        let x = [pa[1] + v[0], pa[2] + v[1], pa[3] + v[2]]
+        let y = [pb[1] + w[0], pb[2] + w[1], pb[3] + w[2]]
+        let m = [0, 1, 2].map(k => (x[k] + y[k]) / 2)
+        let ca = color(i)
+        let cb = color(j)
+        sticks.push(x[0], x[1], x[2], m[0], m[1], m[2], ca[0], ca[1], ca[2], thick)
+        if has(a + bonds[q + 2], b + bonds[q + 3], c + bonds[q + 4]) { sticks.push(m[0], m[1], m[2], y[0], y[1], y[2], cb[0], cb[1], cb[2], thick) }
+        # the bond that comes in from the copy outside
+        else {
+          let back = move(a - bonds[q + 2], b - bonds[q + 3], c - bonds[q + 4])
+          if not has(a - bonds[q + 2], b - bonds[q + 3], c - bonds[q + 4]) or copies.every(z => z == 1) { let z = [pb[1] + v[0], pb[2] + v[1], pb[3] + v[2]]
+            let e = [pa[1] + back[0], pa[2] + back[1], pa[3] + back[2]]
+            sticks.push(z[0], z[1], z[2], (z[0] + e[0]) / 2, (z[1] + e[1]) / 2, (z[2] + e[2]) / 2, cb[0], cb[1], cb[2], thick) } }
+        q += 5
+      } }
+  } } }
+  # the box
+  let on = s.pbc.some(p => p)
+  if o.box != false and (on or n == 0) {
+    let gray = o.dark ? [0.55, 0.6, 0.62] : [0.45, 0.5, 0.52]
+    let c = s.cell
+    # a sheet gets a flat frame at its own height, not a tall box of empty space
+    let flat = [0, 1, 2].map(k => not s.pbc[k])
+    let zero = [0.0, 0.0, 0.0]
+    if n > 0 and flat.some(f => f) { let mid = [0, 1, 2].map(k => s.atoms.reduce((x, a) => x + a[k + 1], 0) / n)
+      for k in 0..3 { if flat[k] { let u = Math.hypot(...c[k])
+        let d = (mid[0] * c[k][0] + mid[1] * c[k][1] + mid[2] * c[k][2]) / u / u
+        for x in 0..3 { zero[x] += c[k][x] * d } } } }
+    let dirs = [0, 1, 2].filter(k => s.pbc[k])
+    let far = Math.max(1, ...dirs.map(k => Math.hypot(...c[k])))
+    let r = Math.max(0.02, Math.min(0.06, far * 0.004))
+    for k in dirs { let rest = dirs.filter(x => x != k)
+      for m in 0..(1 << rest.length) {
+        let p = zero.slice()
+        for q, x in rest { if ((m >> q) & 1) == 1 { for a in 0..3 { p[a] += c[x][a] } } }
+        let e = [0, 1, 2].map(a => p[a] + c[k][a])
+        let tone = m == 0 ? AXES[k] : gray
+        sticks.push(p[0], p[1], p[2], e[0], e[1], e[2], tone[0], tone[1], tone[2], -r)
+        for a in 0..3 { lo[a] = Math.min(lo[a], p[a], e[a])
+          hi[a] = Math.max(hi[a], p[a], e[a]) }
+      }
+      labels.push({at: [0, 1, 2].map(a => zero[a] + c[k][a] * 1.06), text: ["a", "b", "c"][k], color: css(AXES[k])}) }
+  }
+  if o.labels != nil and o.labels != "none" and n <= 1500 { for i in 0..n { let p = s.atoms[i]
+    labels.push({at: [p[1], p[2], p[3]], text: o.labels == "number" ? str(i + 1) : o.labels == "value" and o.values != nil ? o.values[i].toFixed(2) : p[0]}) } }
+  if lo[0] == inf { for k in 0..3 { lo[k] = -5.0
+    hi[k] = 5.0 } }
+  let center = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2)
+  let radius = Math.max(2.5, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 1)
+  return {balls: Float32Array.from(balls), sticks: Float32Array.from(sticks), labels: labels, index: index, center: center, radius: radius, top: top}
+}
+fn css(c) = "rgb({Math.round(c[0] * 200)},{Math.round(c[1] * 200)},{Math.round(c[2] * 200)})"
+
+# ---------- a solid for 3D printing ----------
+# Binary STL of the balls and sticks, in millimetres: `scale` mm for each angstrom
+pub fn to_stl(scene, scale: float) {
+  let tri = []
+  let rings = 14
+  let B = scene.balls
+  var i = 0
+  while i < B.length {
+    let r = Math.max(B[i + 3], 0.3)
+    let at = (a, b) => { let th = Math.PI * a / (rings / 2)
+      let ph = 2 * Math.PI * b / rings
+      return [B[i] + r * Math.sin(th) * Math.cos(ph), B[i + 1] + r * Math.sin(th) * Math.sin(ph), B[i + 2] + r * Math.cos(th)] }
+    for a in 0..rings // 2 { for b in 0..rings {
+      if a > 0 { tri.push([at(a, b), at(a + 1, b), at(a, b + 1)]) }
+      if a < rings // 2 - 1 { tri.push([at(a, b + 1), at(a + 1, b), at(a + 1, b + 1)]) }
+    } }
+    i += 8
+  }
+  let S = scene.sticks
+  i = 0
+  while i < S.length {
+    if S[i + 9] > 0 {
+      let a = [S[i], S[i + 1], S[i + 2]]
+      let b = [S[i + 3], S[i + 4], S[i + 5]]
+      let r = Math.max(S[i + 9], 0.2)
+      let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+      let n = Math.hypot(...u)
+      if n > 1e-6 {
+        let d = u.map(x => x / n)
+        let k = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]
+        let s = [d[1] * k[2] - d[2] * k[1], d[2] * k[0] - d[0] * k[2], d[0] * k[1] - d[1] * k[0]]
+        let m = Math.hypot(...s)
+        let p = s.map(x => x / m)
+        let q = [d[1] * p[2] - d[2] * p[1], d[2] * p[0] - d[0] * p[2], d[0] * p[1] - d[1] * p[0]]
+        let ring = (o, g) => { let f = 2 * Math.PI * g / 10
+          return [0, 1, 2].map(x => o[x] + r * (p[x] * Math.cos(f) + q[x] * Math.sin(f))) }
+        for g in 0..10 { tri.push([ring(a, g), ring(b, g + 1), ring(b, g)], [ring(a, g), ring(a, g + 1), ring(b, g + 1)], [a, ring(a, g + 1), ring(a, g)], [b, ring(b, g), ring(b, g + 1)]) }
+      }
+    }
+    i += 10
+  }
+  let out = DataView(ArrayBuffer(84 + 50 * tri.length))
+  out.setUint32(80, tri.length, true)
+  for k, f in tri { var o = 84 + 50 * k + 12
+    for p in f { for x in p { out.setFloat32(o, x * scale, true)
+      o += 4 } } }
+  return out.buffer
+}

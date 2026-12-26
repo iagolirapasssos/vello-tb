@@ -1,0 +1,350 @@
+# viewer.velo - the 3D view, written from scratch: WebGL 2 when the browser has it, a painter on a plain canvas when not.
+#
+# Atoms are drawn as true spheres: each one is a square whose pixels find where the ray meets the sphere, so a hundred
+# thousand of them stay round and fast. Bonds are cylinders with the color of each end.
+
+let SPHERE_V = """#version 300 es
+in vec2 corner; in vec4 ball; in vec4 tint;
+uniform mat3 rot; uniform vec3 target; uniform vec4 frame; uniform float eye;
+out vec3 at; out vec3 mid; out float size; out vec4 color;
+vec4 place(vec3 p) \{ float w = eye > 0.0 ? (eye - p.z) / eye : 1.0; return vec4((p.xy + frame.zw * w) * frame.xy, -p.z / 4000.0 * w, w); \}
+void main() \{ mid = rot * (ball.xyz - target); size = ball.w; color = tint; float grow = eye > 0.0 ? 1.25 : 1.0; at = mid + vec3(corner * size * grow, eye > 0.0 ? size : 0.0); gl_Position = place(at); \}"""
+let SPHERE_F = """#version 300 es
+precision highp float;
+in vec3 at; in vec3 mid; in float size; in vec4 color;
+uniform vec4 frame; uniform float eye; uniform vec3 back; uniform vec2 fog; uniform vec3 mark;
+out vec4 pixel;
+vec3 lit(vec3 c, vec3 n) \{ float d = max(dot(n, normalize(vec3(-0.45, 0.65, 0.75))), 0.0); float s = pow(max(dot(n, normalize(vec3(-0.25, 0.4, 0.95))), 0.0), 48.0); return c * (0.42 + 0.22 * n.y + 0.55 * d) + 0.28 * s; \}
+void main() \{
+  vec3 o = eye > 0.0 ? vec3(0.0, 0.0, eye) : vec3(at.xy, mid.z + size * 2.0);
+  vec3 d = eye > 0.0 ? normalize(at - o) : vec3(0.0, 0.0, -1.0);
+  vec3 m = o - mid; float b = dot(m, d); float c = dot(m, m) - size * size; float h = b * b - c;
+  if (h < 0.0) discard;
+  vec3 p = o + d * (-b - sqrt(h)); vec3 n = (p - mid) / size;
+  float w = eye > 0.0 ? (eye - p.z) / eye : 1.0;
+  gl_FragDepth = clamp((-p.z / 4000.0) * 0.5 + 0.5, 0.0, 1.0);
+  vec3 col = lit(color.rgb, n);
+  if (color.a > 1.5) \{ float r = 1.0 - abs(n.z); col = mix(col, mark, smoothstep(0.35, 0.6, r)); \}
+  float f = clamp((fog.x - p.z) / fog.y, 0.0, 1.0) * 0.55;
+  if (color.a < 0.9) f = max(f, 0.45);
+  pixel = vec4(mix(col, back, f), 1.0);
+\}"""
+let STICK_V = """#version 300 es
+in vec3 shape; in vec3 from; in vec3 to; in vec4 tint;
+uniform mat3 rot; uniform vec3 target; uniform vec4 frame; uniform float eye;
+out vec3 normal; out vec3 at; out vec4 color;
+vec4 place(vec3 p) \{ float w = eye > 0.0 ? (eye - p.z) / eye : 1.0; return vec4((p.xy + frame.zw * w) * frame.xy, -p.z / 4000.0 * w, w); \}
+void main() \{
+  vec3 a = rot * (from - target); vec3 b = rot * (to - target); vec3 u = normalize(b - a);
+  vec3 s = normalize(cross(u, abs(u.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))); vec3 t = cross(u, s);
+  normal = s * shape.x + t * shape.y; at = mix(a, b, shape.z) + normal * abs(tint.a); color = tint; gl_Position = place(at);
+\}"""
+let STICK_F = """#version 300 es
+precision highp float;
+in vec3 normal; in vec3 at; in vec4 color; uniform vec3 back; uniform vec2 fog; uniform float eye;
+out vec4 pixel;
+void main() \{
+  vec3 n = normalize(normal); float d = max(dot(n, normalize(vec3(-0.45, 0.65, 0.75))), 0.0);
+  vec3 col = color.a < 0.0 ? color.rgb : color.rgb * (0.42 + 0.22 * n.y + 0.55 * d) + 0.12 * pow(max(n.z, 0.0), 24.0);
+  gl_FragDepth = clamp((-at.z / 4000.0) * 0.5 + 0.5, 0.0, 1.0);
+  float f = clamp((fog.x - at.z) / fog.y, 0.0, 1.0) * 0.55;
+  pixel = vec4(mix(col, back, f), 1.0);
+\}"""
+
+pub fn hex_rgb(h: str) = [1, 3, 5].map(i => Number("0x" + h.slice(i, i + 2)) / 255)
+fn mul(A, B) = [0, 1, 2].map(i => [0, 1, 2].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]))
+fn turn(axis, angle: float) {
+  let c = Math.cos(angle)
+  let s = Math.sin(angle)
+  if axis == "x" { return [[1, 0, 0], [0, c, -s], [0, s, c]] }
+  if axis == "y" { return [[c, 0, s], [0, 1, 0], [-s, 0, c]] }
+  return [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+}
+let FACES = 14
+
+pub fn viewer(canvas, over) {
+  let gl = canvas.getContext("webgl2", {antialias: true, alpha: false, preserveDrawingBuffer: true})
+  let flat = gl == nil ? canvas.getContext("2d") : nil
+  let top = over.getContext("2d")
+  var rot = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+  var target = [0.0, 0.0, 0.0]
+  var pan = [0.0, 0.0]
+  var half = 10.0                  # angstrom from the middle to the top edge
+  var perspective = true
+  var back = [1.0, 1.0, 1.0]
+  var ink = "#000"
+  var mark = [0.9, 0.4, 0.1]
+  var depth = [0.0, 40.0]
+  # what is drawn: balls [x, y, z, r, red, green, blue, flag] and sticks [a, b, color, radius]
+  var balls = Float32Array(0)
+  var sticks = Float32Array(0)
+  var labels = []
+  var paint = nil
+  var asked = false
+  let g = {}
+
+  if gl != nil {
+    let make = (v, f) => {
+      let p = gl.createProgram()
+      for s in [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] { let q = gl.createShader(s[0])
+        gl.shaderSource(q, s[1])
+        gl.compileShader(q)
+        if not gl.getShaderParameter(q, gl.COMPILE_STATUS) { throw Error(gl.getShaderInfoLog(q)) }
+        gl.attachShader(p, q) }
+      gl.linkProgram(p)
+      return p
+    }
+    g.ball = make(SPHERE_V, SPHERE_F)
+    g.stick = make(STICK_V, STICK_F)
+    let array = (program, parts, data, stride) => {
+      let vao = gl.createVertexArray()
+      gl.bindVertexArray(vao)
+      let shape = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, shape)
+      gl.bufferData(gl.ARRAY_BUFFER, Float32Array(data), gl.STATIC_DRAW)
+      let a = gl.getAttribLocation(program, parts[0][0])
+      gl.enableVertexAttribArray(a)
+      gl.vertexAttribPointer(a, parts[0][1], gl.FLOAT, false, 0, 0)
+      let many = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, many)
+      var at = 0
+      for p in parts.slice(1) { let q = gl.getAttribLocation(program, p[0])
+        gl.enableVertexAttribArray(q)
+        gl.vertexAttribPointer(q, p[1], gl.FLOAT, false, stride * 4, at * 4)
+        gl.vertexAttribDivisor(q, 1)
+        at += p[1] }
+      gl.bindVertexArray(nil)
+      return {vao: vao, many: many}
+    }
+    g.balls = array(g.ball, [["corner", 2], ["ball", 4], ["tint", 4]], [-1, -1, 1, -1, -1, 1, 1, 1], 8)
+    let tube = []
+    for i in 0..=FACES { let t = 2 * Math.PI * i / FACES
+      tube.push(Math.cos(t), Math.sin(t), 0, Math.cos(t), Math.sin(t), 1) }
+    g.sticks = array(g.stick, [["shape", 3], ["from", 3], ["to", 3], ["tint", 4]], tube, 10)
+    g.at = {}
+    for name in ["ball", "stick"] { g.at[name] = {}
+      for u in ["rot", "target", "frame", "eye", "back", "fog", "mark"] { g.at[name][u] = gl.getUniformLocation(g[name], u) } }
+  }
+  let size = () => {
+    let r = canvas.getBoundingClientRect()
+    let d = Math.min(2, window.devicePixelRatio ?? 1)
+    let [w, h] = [Math.max(1, Math.round(r.width * d)), Math.max(1, Math.round(r.height * d))]
+    if canvas.width != w or canvas.height != h { canvas.width = w
+      canvas.height = h
+      over.width = w
+      over.height = h }
+    return {w: w, h: h, d: d}
+  }
+  let eye = () => perspective ? half * 5.5 : 0.0
+  # from the world to the screen, in pixels of the canvas
+  let view = p => { let q = [p[0] - target[0], p[1] - target[1], p[2] - target[2]]
+    return rot.map(r => r[0] * q[0] + r[1] * q[1] + r[2] * q[2]) }
+  let project = (p, s) => {
+    let v = view(p)
+    let e = eye()
+    let w = e > 0 ? Math.max(0.05, (e - v[2]) / e) : 1.0
+    let k = s.h / 2 / half
+    return [s.w / 2 + (v[0] / w + pan[0]) * k, s.h / 2 - (v[1] / w + pan[1]) * k, v[2], k / w]
+  }
+  let draw_gl = s => {
+    gl.viewport(0, 0, s.w, s.h)
+    gl.clearColor(back[0], back[1], back[2], 1)
+    gl.enable(gl.DEPTH_TEST)
+    gl.clear(gl.COLOR_BUFFER_BIT + gl.DEPTH_BUFFER_BIT)
+    let m = Float32Array([rot[0][0], rot[1][0], rot[2][0], rot[0][1], rot[1][1], rot[2][1], rot[0][2], rot[1][2], rot[2][2]])
+    for name in ["stick", "ball"] {
+      let data = name == "ball" ? balls : sticks
+      let stride = name == "ball" ? 8 : 10
+      if data.length == 0 { continue }
+      gl.useProgram(g[name])
+      let u = g.at[name]
+      gl.uniformMatrix3fv(u.rot, false, m)
+      gl.uniform3f(u.target, target[0], target[1], target[2])
+      gl.uniform4f(u.frame, s.h / s.w / half, 1 / half, pan[0], pan[1])
+      gl.uniform1f(u.eye, eye())
+      gl.uniform3f(u.back, back[0], back[1], back[2])
+      gl.uniform2f(u.fog, depth[0], depth[1])
+      if u.mark != nil { gl.uniform3f(u.mark, mark[0], mark[1], mark[2]) }
+      gl.bindVertexArray(g[name + "s"].vao)
+      if name == "ball" { gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.length / stride) } else { gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (FACES + 1), data.length / stride) }
+    }
+    gl.bindVertexArray(nil)
+  }
+  let draw_flat = s => {
+    let c = flat
+    c.fillStyle = css(back)
+    c.fillRect(0, 0, s.w, s.h)
+    let list = []
+    var i = 0
+    while i < balls.length { list.push([view([balls[i], balls[i + 1], balls[i + 2]])[2], 0, i])
+      i += 8 }
+    i = 0
+    while i < sticks.length { let a = view([sticks[i], sticks[i + 1], sticks[i + 2]])[2]
+      let b = view([sticks[i + 3], sticks[i + 4], sticks[i + 5]])[2]
+      list.push([(a + b) / 2, 1, i])
+      i += 10 }
+    list.sort((a, b) => a[0] - b[0])
+    c.lineCap = "round"
+    for x in list {
+      let q = x[2]
+      let f = Math.max(0, Math.min(1, (depth[0] - x[0]) / depth[1])) * 0.55
+      let shade = (o, k) => css([0, 1, 2].map(a => Math.min(1, (x[1] == 0 ? balls[q + o + a] : sticks[q + o + a]) * k) * (1 - f) + back[a] * f))
+      if x[1] == 0 {
+        let p = project([balls[q], balls[q + 1], balls[q + 2]], s)
+        let r = Math.max(0.6, balls[q + 3] * p[3])
+        if r > 3 { let grad = c.createRadialGradient(p[0] - r * 0.35, p[1] - r * 0.4, r * 0.1, p[0], p[1], r)
+          grad.addColorStop(0, shade(4, 1.35))
+          grad.addColorStop(0.55, shade(4, 0.95))
+          grad.addColorStop(1, shade(4, 0.5))
+          c.fillStyle = grad } else { c.fillStyle = shade(4, 0.9) }
+        c.beginPath()
+        c.arc(p[0], p[1], r, 0, 2 * Math.PI)
+        c.fill()
+        if balls[q + 7] > 1.5 { c.strokeStyle = css(mark)
+          c.lineWidth = Math.max(2, r * 0.22)
+          c.stroke() }
+      } else {
+        let a = project([sticks[q], sticks[q + 1], sticks[q + 2]], s)
+        let b = project([sticks[q + 3], sticks[q + 4], sticks[q + 5]], s)
+        c.strokeStyle = shade(6, sticks[q + 9] < 0 ? 1.0 : 0.8)
+        c.lineWidth = Math.max(1, 2 * Math.abs(sticks[q + 9]) * (a[3] + b[3]) / 2)
+        c.beginPath()
+        c.moveTo(a[0], a[1])
+        c.lineTo(b[0], b[1])
+        c.stroke()
+      }
+    }
+  }
+  let render = () => {
+    asked = false
+    let s = size()
+    if gl != nil { draw_gl(s) } else { draw_flat(s) }
+    top.clearRect(0, 0, s.w, s.h)
+    if labels.length > 0 {
+      top.font = "500 {Math.round(11 * s.d)}px 'IBM Plex Sans', sans-serif"
+      top.textAlign = "center"
+      top.textBaseline = "middle"
+      for l in labels { let p = project(l.at, s)
+        top.lineWidth = 3 * s.d
+        top.strokeStyle = css(back)
+        top.strokeText(l.text, p[0], p[1])
+        top.fillStyle = l.color ?? ink
+        top.fillText(l.text, p[0], p[1]) }
+    }
+    if paint != nil { paint(top, p => project(p, s), s) }
+  }
+  let ask = () => { if not asked { asked = true
+    requestAnimationFrame(render) } }
+  let me = {
+    fast: gl != nil, canvas: canvas, ask: ask, render: render,
+    theme: o => { back = hex_rgb(o.back)
+      ink = o.ink
+      mark = hex_rgb(o.mark)
+      ask() },
+    # new things to draw; keep the camera
+    scene: o => {
+      balls = o.balls
+      sticks = o.sticks
+      labels = o.labels ?? []
+      paint = o.paint
+      if gl != nil {
+        gl.bindBuffer(gl.ARRAY_BUFFER, g.balls.many)
+        gl.bufferData(gl.ARRAY_BUFFER, balls, gl.DYNAMIC_DRAW)
+        gl.bindBuffer(gl.ARRAY_BUFFER, g.sticks.many)
+        gl.bufferData(gl.ARRAY_BUFFER, sticks, gl.DYNAMIC_DRAW)
+      }
+      let far = o.radius ?? 10.0
+      depth = [far * 0.15, far * 2.4]
+      ask()
+    },
+    # the whole structure in the window
+    fit: (center, radius) => { target = center.slice()
+      pan = [0.0, 0.0]
+      let s = size()
+      half = Math.max(1.5, radius * 1.12) * Math.max(1, s.h / s.w)
+      ask() },
+    look: name => {
+      rot = match name {
+        "x" => [[0, 1, 0], [0, 0, 1], [1, 0, 0]], "y" => [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], "z" => [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        _ => mul(turn("x", -0.95), turn("z", 0.35))
+      }
+      ask()
+    },
+    rotate: (dx, dy) => { rot = mul(mul(turn("y", dx), turn("x", dy)), rot)
+      ask() },
+    roll: a => { rot = mul(turn("z", a), rot)
+      ask() },
+    move: (dx, dy) => { let k = 2 * half / canvas.getBoundingClientRect().height
+      pan = [pan[0] + dx * k, pan[1] - dy * k]
+      ask() },
+    zoom: f => { half = Math.min(4000, Math.max(0.5, half * f))
+      ask() },
+    set_perspective: on => { perspective = on
+      ask() },
+    is_perspective: () => perspective,
+    # the ball under a point of the window: the number of the instance, or -1
+    pick: (x, y) => {
+      let r = canvas.getBoundingClientRect()
+      let s = size()
+      let [px, py] = [(x - r.left) * s.d, (y - r.top) * s.d]
+      var best = -1
+      var near = -inf
+      var i = 0
+      while i < balls.length {
+        let p = project([balls[i], balls[i + 1], balls[i + 2]], s)
+        let q = Math.max(balls[i + 3] * p[3], 5 * s.d)
+        if (p[0] - px) ** 2 + (p[1] - py) ** 2 <= q * q and p[2] > near { near = p[2]
+          best = i // 8 }
+        i += 8
+      }
+      return best
+    },
+    # the balls inside a rectangle of the window
+    inside: (x0, y0, x1, y1) => {
+      let r = canvas.getBoundingClientRect()
+      let s = size()
+      let out = []
+      let q = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)].map((v, k) => (v - (k % 2 == 0 ? r.left : r.top)) * s.d)
+      var i = 0
+      while i < balls.length { let p = project([balls[i], balls[i + 1], balls[i + 2]], s)
+        if p[0] >= q[0] and p[0] <= q[2] and p[1] >= q[1] and p[1] <= q[3] { out.push(i // 8) }
+        i += 8 }
+      return out
+    },
+    # the point of the world under the mouse, as deep as another point
+    under: (x, y, like = nil) => {
+      let r = canvas.getBoundingClientRect()
+      let z = like == nil ? 0.0 : view(like)[2]
+      let e = eye()
+      let w = e > 0 ? (e - z) / e : 1.0
+      let k = 2 * half / r.height
+      let v = [((x - r.left - r.width / 2) * k - pan[0]) * w, (-(y - r.top - r.height / 2) * k - pan[1]) * w, z]
+      return [0, 1, 2].map(a => target[a] + rot[0][a] * v[0] + rot[1][a] * v[1] + rot[2][a] * v[2])
+    },
+    axes: () => rot.map(r => r.slice()),
+    # a picture of any size
+    picture: (w: int, h: int, color, done) => {
+      let old = [canvas.width, canvas.height]
+      let was = back
+      if color != nil { back = hex_rgb(color) }
+      canvas.width = w
+      canvas.height = h
+      over.width = w
+      over.height = h
+      let s = {w: w, h: h, d: h / 700}
+      if gl != nil { draw_gl(s) } else { draw_flat(s) }
+      canvas.toBlob(b => { back = was
+        canvas.width = old[0]
+        canvas.height = old[1]
+        over.width = old[0]
+        over.height = old[1]
+        done(b)
+        ask() }, "image/png")
+    }
+  }
+  if window.ResizeObserver != nil { let ro = extern js { (f) => new ResizeObserver(f) }
+    ro(() => ask()).observe(canvas) }
+  me.look("free")
+  return me
+}
+fn css(c) = "rgb({Math.round(Math.min(1, c[0]) * 255)},{Math.round(Math.min(1, c[1]) * 255)},{Math.round(Math.min(1, c[2]) * 255)})"

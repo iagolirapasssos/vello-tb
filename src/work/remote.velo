@@ -1,0 +1,66 @@
+# remote.velo - a cluster seen from the page: the same pool as the local cores, behind HTTP.
+# Only numbers and names travel: the structure, the model and the k-points. Results come back one line at a time.
+use "../tb/tightbinding" as tb
+
+pub fn address(text: str) {
+  var t = text.trim().replace(RegExp("/+$"), "")
+  if t != "" and not RegExp("^https?://").test(t) { t = "http://" + t }
+  return t
+}
+fn head(token) = {"Authorization": "Bearer " + token, "Content-Type": "application/json"}
+pub async fn hello(url: str, token: str) {
+  let stop = AbortController()
+  let timer = setTimeout(() => stop.abort(), 6000)
+  try {
+    let r = await fetch(address(url) + "/hello", {headers: head(token), signal: stop.signal})
+    if r.status == 401 { throw Error("token") }
+    if not r.ok { throw Error("status {r.status}") }
+    let o = await r.json()
+    if o.name != "vellotb-cluster" { throw Error("other") }
+    return o
+  } finally { clearTimeout(timer) }
+}
+pub async fn cluster_pool(url: str, token: str) {
+  let base = address(url)
+  let info = await hello(url, token)
+  let send = async (path, body) => {
+    let r = await fetch(base + path, {method: "POST", headers: head(token), body: JSON.stringify(tb.pack(body))})
+    if r.status == 401 { throw Error("the cluster refused the token") }
+    if not r.ok { throw Error("the cluster answered with status {r.status}: {(await r.text()).slice(0, 200)}") }
+    return r
+  }
+  return {
+    size: Math.max(1, info.cores), name: info.host, info: info,
+    waits: [],
+    put: async (id, context) => { await send("/put", {id: id, context: context}) },
+    map: async (task, id, args, on_done = nil, on_step = nil) => {
+      let out = Array.from({length: args.length}, () => nil)
+      if args.length == 0 { return out }
+      var finished = 0
+      let r = await send("/map", {task: task, id: id, args: args})
+      let reader = r.body.getReader()
+      let text = TextDecoder()
+      var rest = ""
+      loop {
+        let part = await reader.read()
+        if part.done { break }
+        rest += text.decode(part.value, {stream: true})
+        let lines = rest.split("\n")
+        rest = lines.pop()
+        for line in lines {
+          if line == "" { continue }
+          let m = tb.unpack(JSON.parse(line))
+          if m.error != nil { throw Error(m.error) }
+          if m.step != nil { if on_step != nil { on_step(m.step[0], m.step[1], m.step[2]) }
+            continue }
+          if m.i == nil { continue }
+          out[m.i] = m.value
+          finished += 1
+          if on_done != nil { on_done(finished, args.length) }
+        }
+      }
+      if finished < args.length { throw Error("the connection to the cluster was lost") }
+      return out
+    }
+  }
+}

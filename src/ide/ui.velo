@@ -1,0 +1,211 @@
+# ui.velo - the small pieces every panel is made of. Text goes in as text, never as HTML.
+use dom
+
+var lang = "en"
+pub fn set_lang(l) { lang = l }
+pub fn get_lang() = lang
+# a sentence in the language of the person: English, Portuguese, Spanish
+pub fn t(en, pt, es) = lang == "pt" ? pt : lang == "es" ? es : en
+
+pub fn h(tag, props = {}, ...kids) = dom.create(tag, props, ...kids.flat().filter(k => k != nil))
+pub fn icon(name, extra = "") = dom.create("span", {class: "ic " + extra, "aria-hidden": "true"}, name)
+pub fn button(label, glyph, f, o = {}) {
+  let b = h("button", {type: "button", class: "btn " + (o.class ?? ""), title: o.title ?? (label == "" ? "" : ""), "data-key": o.key ?? ""}, glyph == nil ? nil : icon(glyph), label == "" ? nil : h("span", {}, label))
+  if label == "" { b.setAttribute("aria-label", o.title ?? glyph) }
+  if o.disabled == true { b.disabled = true }
+  if o.id != nil { b.id = o.id }
+  b.addEventListener("click", e => f(e))
+  return b
+}
+pub fn tool(glyph, title, f, on = false) {
+  let b = button("", glyph, f, {title: title, class: "tool" + (on ? " on" : "")})
+  b.setAttribute("aria-pressed", on ? "true" : "false")
+  return b
+}
+# ---------- fields ----------
+var count = 0
+fn labelled(label, control, o) {
+  count += 1
+  let id = "f{count}"
+  control.id = id
+  return h("div", {class: "field" + (o.wide == true ? " wide" : "")}, h("label", {"for": id, title: o.help ?? ""}, label, o.unit == nil ? nil : h("small", {}, " " + o.unit)), control)
+}
+pub fn read_number(text) {
+  let v = Number(text.trim().replace(",", "."))
+  return text.trim() == "" or not Number.isFinite(v) ? nil : v
+}
+# on(value) is called when the person leaves the field or presses Enter
+pub fn num(label, value, on, o = {}) {
+  let i = h("input", {type: "text", inputmode: "decimal", value: value == nil ? "" : str(value), class: "in num", "data-key": o.key ?? label, placeholder: o.placeholder ?? "", autocomplete: "off"})
+  let commit = () => {
+    var v = read_number(i.value)
+    if v == nil and o.empty != true { i.value = value == nil ? "" : str(value)
+      return nil }
+    if v != nil { if o.min != nil { v = Math.max(o.min, v) }
+      if o.max != nil { v = Math.min(o.max, v) }
+      if o.whole == true { v = Math.round(v) } }
+    if v != value { on(v) } else { i.value = value == nil ? "" : str(value) }
+  }
+  i.addEventListener("change", _ => commit())
+  i.addEventListener("keydown", e => {
+    if e.key == "ArrowUp" or e.key == "ArrowDown" { let v = read_number(i.value)
+      if v == nil { return nil }
+      e.preventDefault()
+      let step = o.step ?? (o.whole == true ? 1 : 0.1)
+      i.value = str(Number((v + (e.key == "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1)).toFixed(8)))
+      commit() }
+  })
+  return labelled(label, i, o)
+}
+pub fn text(label, value, on, o = {}) {
+  let i = h(o.lines == nil ? "input" : "textarea", {class: "in", "data-key": o.key ?? label, placeholder: o.placeholder ?? "", autocomplete: "off", spellcheck: o.spell == true ? "true" : "false"})
+  if o.lines != nil { i.rows = o.lines } else { i.type = o.type ?? "text" }
+  i.value = value ?? ""
+  i.addEventListener("change", _ => on(i.value))
+  return labelled(label, i, o + {wide: o.wide ?? true})
+}
+# options: [[value, label], ...]
+pub fn choice(label, value, options, on, o = {}) {
+  let s = h("select", {class: "in", "data-key": o.key ?? label})
+  for x in options {
+    if x[2] is list { let g = h("optgroup", {label: x[1]})
+      for y in x[2] { g.append(option(y, value)) }
+      s.append(g) } else { s.append(option(x, value)) }
+  }
+  s.addEventListener("change", _ => { let i = s.selectedOptions[0]
+    on(i.__value) })
+  return labelled(label, s, o)
+}
+fn option(x, value) {
+  let e = h("option", {}, x[1])
+  e.__value = x[0]
+  if x[0] == value { e.selected = true }
+  return e
+}
+pub fn check(label, value, on, o = {}) {
+  let i = h("input", {type: "checkbox", role: "switch", "data-key": o.key ?? label})
+  i.checked = value == true
+  i.addEventListener("change", _ => on(i.checked))
+  return h("label", {class: "check", title: o.help ?? ""}, i, h("span", {class: "track"}), h("span", {class: "lab"}, label, o.note == nil ? nil : h("small", {}, o.note)))
+}
+pub fn seg(value, options, on, o = {}) {
+  return h("div", {class: "seg", role: "group", "aria-label": o.label ?? ""}, options.map(x => {
+    let b = h("button", {type: "button", class: x[0] == value ? "on" : "", "aria-pressed": x[0] == value ? "true" : "false", "data-key": "seg-{x[1]}"}, x[2] == nil ? nil : nil, x[1])
+    b.addEventListener("click", _ => { if x[0] != value { on(x[0]) } })
+    return b
+  }))
+}
+pub fn grid(...kids) = h("div", {class: "grid"}, ...kids)
+pub fn note(words, kind = "") = h("p", {class: "note " + kind}, words)
+pub fn heading(words, extra = nil) = h("h2", {class: "head"}, h("span", {}, words), extra)
+# groups remember whether they are open
+let opened = {}
+pub fn group(id, title, kids, o = {}) {
+  let d = h("details", {class: "group"}, h("summary", {}, h("span", {}, title), o.badge == nil ? nil : h("small", {class: "badge"}, o.badge)), h("div", {class: "body"}, kids))
+  d.open = opened[id] ?? o.open ?? false
+  d.addEventListener("toggle", _ => { opened[id] = d.open })
+  return d
+}
+pub fn open_group(id) { opened[id] = true }
+
+# ---------- redrawing without losing the place ----------
+pub fn redraw(box, make) {
+  let a = document.activeElement
+  let key = a != nil and box.contains(a) ? a.dataset?.key : nil
+  let sel = key != nil and a.selectionStart != nil and a.tagName != "SELECT" and a.type != "checkbox" ? [a.selectionStart, a.selectionEnd] : nil
+  let scroll = box.scrollTop
+  box.replaceChildren(...[make()].flat().filter(x => x != nil))
+  box.scrollTop = scroll
+  if key != nil and key != "" {
+    let again = Array.from(box.querySelectorAll("[data-key]")).find(x => x.dataset.key == key)
+    if again != nil { again.focus({preventScroll: true})
+      if sel != nil { try { again.setSelectionRange(sel[0], sel[1]) } catch e { nil } } }
+  }
+}
+
+# ---------- messages, dialogs, files ----------
+pub fn toast(words, kind = "") {
+  let box = dom.get("#toasts")
+  let e = h("div", {class: "toast " + kind, role: kind == "bad" ? "alert" : "status"}, icon(kind == "bad" ? "error" : kind == "good" ? "check_circle" : "info"), h("span", {}, words))
+  box.append(e)
+  setTimeout(() => { e.classList.add("gone")
+    setTimeout(() => { e.remove() }, 300) }, kind == "bad" ? 9000 : 4200)
+}
+pub fn dialog(title, make, o = {}) {
+  let d = h("dialog", {class: "dialog " + (o.class ?? ""), "aria-label": title})
+  let close = () => { d.close() }
+  let body = h("div", {class: "dialog-body"})
+  d.append(h("header", {}, h("h2", {}, title), button("", "close", _ => close(), {title: t("Close", "Fechar", "Cerrar"), class: "tool"})), body)
+  let kids = make(close, body)
+  if kids != nil { body.append(...[kids].flat().filter(x => x != nil)) }
+  d.addEventListener("close", _ => { d.remove()
+    if o.closed != nil { o.closed() } })
+  d.addEventListener("click", e => { if e.target == d { close() } })
+  document.body.append(d)
+  d.showModal()
+  return d
+}
+pub fn save_file(name, data, kind = "text/plain") {
+  let b = data is Blob ? data : Blob([data], {type: kind})
+  let a = h("a", {download: name})
+  a.href = URL.createObjectURL(b)
+  document.body.append(a)
+  a.click()
+  setTimeout(() => { URL.revokeObjectURL(a.href)
+    a.remove() }, 1000)
+}
+# picked(list of {name, text})
+pub fn pick_files(accept, many, picked) {
+  let i = h("input", {type: "file", accept: accept})
+  i.multiple = many
+  i.style.display = "none"
+  document.body.append(i)
+  i.addEventListener("change", async _ => {
+    let out = []
+    for f in Array.from(i.files) { out.push({name: f.name, text: await f.text()}) }
+    i.remove()
+    if out.length > 0 { picked(out) }
+  })
+  i.click()
+}
+# A menu under a button: [[icon, label, action], ...] with nil for a line
+pub fn menu(anchor, items) {
+  let old = document.querySelector(".menu")
+  if old != nil { old.remove()
+    if old.__from == anchor { return nil } }
+  let m = h("div", {class: "menu", role: "menu"})
+  m.__from = anchor
+  let close = () => { m.remove()
+    document.removeEventListener("pointerdown", away, true)
+    document.removeEventListener("keydown", key, true) }
+  let away = e => { if not m.contains(e.target) and not anchor.contains(e.target) { close() } }
+  let key = e => { if e.key == "Escape" { close()
+    anchor.focus() } }
+  for x in items { if x == nil { m.append(h("hr"))
+      continue }
+    if x is str { m.append(h("div", {class: "menu-title"}, x))
+      continue }
+    let b = h("button", {type: "button", role: "menuitem"}, icon(x[0]), h("span", {}, x[1]))
+    b.addEventListener("click", _ => { close()
+      x[2]() })
+    m.append(b) }
+  document.body.append(m)
+  let r = anchor.getBoundingClientRect()
+  let w = m.getBoundingClientRect()
+  m.style.left = "{Math.max(8, Math.min(window.innerWidth - w.width - 8, r.left))}px"
+  m.style.top = "{Math.min(window.innerHeight - w.height - 8, r.bottom + 6)}px"
+  document.addEventListener("pointerdown", away, true)
+  document.addEventListener("keydown", key, true)
+  let first = m.querySelector("button")
+  if first != nil { first.focus() }
+}
+pub fn link(words, url, glyph = nil) {
+  return h("a", {href: url, target: "_blank", rel: "noopener"}, glyph == nil ? nil : icon(glyph), words)
+}
+pub fn show(x, digits = 3) {
+  if x == nil or not Number.isFinite(x) { return "-" }
+  let a = Math.abs(x)
+  if a < 1e-12 { return "0" }
+  if a < 1e-3 or a >= 1e6 { return x.toExponential(2) }
+  return str(Number(x.toFixed(a >= 100 ? Math.min(digits, 1) : digits)))
+}

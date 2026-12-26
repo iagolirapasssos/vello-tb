@@ -1,0 +1,301 @@
+# plots.velo - charts as plain descriptions, drawn as SVG. The same description makes the chart on the screen, the
+# figure of the paper and the file to download.
+use "./ui" { h, t, button, icon, save_file, show, menu }
+use "../tb/tb_io" { to_csv }
+
+pub let SERIES = {light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"], dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]}
+let PAPER = {ink: "#111", soft: "#555", line: "#c9ced1", face: "none", series: SERIES.light, font: "'Times New Roman',Times,serif"}
+let SCREEN = {ink: "var(--ink)", soft: "var(--soft)", line: "var(--rule)", face: "none", series: ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)", "var(--s8)"], font: "inherit"}
+
+fn esc(s) = str(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+pub fn ticks(a: float, b: float, many = 6) {
+  let raw = (b - a) / many
+  if not (raw > 0) { return [a] }
+  let p = Math.pow(10, Math.floor(Math.log10(raw)))
+  let step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw * 0.999)
+  let out = []
+  var x = Math.ceil(a / step - 1e-9) * step
+  while x <= b + step * 1e-9 { out.push(Math.abs(x) < step * 1e-9 ? 0.0 : Number(x.toPrecision(12)))
+    x += step }
+  return out
+}
+fn written(v) {
+  let a = Math.abs(v)
+  return a != 0 and (a >= 1e5 or a < 1e-3) ? v.toExponential(1).replace("e+", "e") : str(v).replace("-", "−")
+}
+# spec: {x: [from, to], y: [from, to], xlabel, ylabel, lines: [{x, y, series, dash, wide, name}], dots: [{x, y, r, series}],
+#        marks: [{x, name}], levels: [{y, name}], area: true, bars, note}
+pub fn svg_of(spec, o = {}) {
+  let c = o.paper == true ? PAPER : SCREEN
+  let w: float = o.w ?? 560
+  let H: float = o.h ?? 340
+  let size: float = o.size ?? 12
+  let left = 58
+  let bottom = 42
+  let right = 14
+  let top = 12
+  let [x0, x1] = spec.x
+  let [y0, y1] = spec.y
+  let sx = v => left + (v - x0) / (x1 - x0 == 0 ? 1 : x1 - x0) * (w - left - right)
+  let sy = v => H - bottom - (v - y0) / (y1 - y0 == 0 ? 1 : y1 - y0) * (H - top - bottom)
+  let out = []
+  let clip = "c{Math.floor(Math.random() * 1e9)}"
+  out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {H}\" role=\"img\" aria-label=\"{esc(spec.title ?? "")}\" font-size=\"{size}\" style=\"font-family:{c.font}\"><clipPath id=\"{clip}\"><rect x=\"{left}\" y=\"{top}\" width=\"{w - left - right}\" height=\"{H - top - bottom}\"/></clipPath>")
+  # axes and the light grid
+  for v in ticks(y0, y1, 6) { let y = sy(v).toFixed(1)
+    out.push("<line x1=\"{left}\" x2=\"{w - right}\" y1=\"{y}\" y2=\"{y}\" stroke=\"{c.line}\" stroke-width=\"{v == 0 and y0 < 0 ? 0 : 0.6}\" opacity=\".7\"/><text x=\"{left - 7}\" y=\"{y}\" dy=\".32em\" text-anchor=\"end\" fill=\"{c.soft}\">{written(v)}</text>") }
+  if spec.marks != nil {
+    for m in spec.marks { let x = sx(m.x).toFixed(1)
+      out.push("<line x1=\"{x}\" x2=\"{x}\" y1=\"{top}\" y2=\"{H - bottom}\" stroke=\"{c.line}\"/><text x=\"{x}\" y=\"{H - bottom + 17}\" text-anchor=\"middle\" fill=\"{c.ink}\">{esc(m.name).replaceAll("G", "Γ")}</text>") }
+  } else { for v in ticks(x0, x1, w < 420 ? 5 : 8) { let x = sx(v).toFixed(1)
+    out.push("<line x1=\"{x}\" x2=\"{x}\" y1=\"{H - bottom}\" y2=\"{H - bottom + 4}\" stroke=\"{c.soft}\"/><text x=\"{x}\" y=\"{H - bottom + 17}\" text-anchor=\"middle\" fill=\"{c.soft}\">{written(v)}</text>") } }
+  out.push("<path d=\"M{left} {top}V{H - bottom}H{w - right}\" fill=\"none\" stroke=\"{c.soft}\" stroke-width=\".8\"/>")
+  for l in (spec.levels ?? []) { if l.y >= y0 and l.y <= y1 { let y = sy(l.y).toFixed(1)
+    out.push("<line x1=\"{left}\" x2=\"{w - right}\" y1=\"{y}\" y2=\"{y}\" stroke=\"{c.soft}\" stroke-dasharray=\"5 4\"/>" + (l.name == nil ? "" : "<text x=\"{w - right - 3}\" y=\"{Number(y) - 5}\" text-anchor=\"end\" fill=\"{c.soft}\">{esc(l.name)}</text>")) } }
+  for l in (spec.verticals ?? []) { if l.x >= x0 and l.x <= x1 { let x = sx(l.x).toFixed(1)
+    out.push("<line x1=\"{x}\" x2=\"{x}\" y1=\"{top}\" y2=\"{H - bottom}\" stroke=\"{c.soft}\" stroke-dasharray=\"5 4\"/>") } }
+  out.push("<g clip-path=\"url(#{clip})\">")
+  for l in spec.lines ?? [] {
+    var d = ""
+    var pen = false
+    let n = l.x.length
+    # points outside the window are kept only next to it
+    for i in 0..n { let y = l.y[i]
+      let near = y != nil and Number.isFinite(y) and ((y >= y0 and y <= y1) or (i > 0 and l.y[i - 1] >= y0 and l.y[i - 1] <= y1) or (i + 1 < n and l.y[i + 1] >= y0 and l.y[i + 1] <= y1) or (i + 1 < n and (y - y0) * (l.y[i + 1] - y0) < 0) or (i > 0 and (y - y0) * (l.y[i - 1] - y0) < 0))
+      if not near { pen = false
+        continue }
+      d += "{pen ? "L" : "M"}{sx(l.x[i]).toFixed(1)} {sy(y).toFixed(1)}"
+      pen = true }
+    if d == "" { continue }
+    let color = l.series == nil ? c.ink : c.series[l.series % 8]
+    if spec.area == true and l.dash != true and l == spec.lines[0] { out.push("<path d=\"{d}V{sy(Math.max(0, y0)).toFixed(1)}H{sx(l.x[0]).toFixed(1)}Z\" fill=\"{color}\" opacity=\".12\"/>") }
+    out.push("<path d=\"{d}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"{l.wide ?? 1.8}\" stroke-linejoin=\"round\"{l.dash == true ? " stroke-dasharray=\"4 3\"" : ""}/>")
+  }
+  for p in spec.dots ?? [] {
+    let color = p.series == nil ? c.ink : c.series[p.series % 8]
+    let list = []
+    for i in 0..p.x.length { let y = p.y[i]
+      if y < y0 or y > y1 or not Number.isFinite(y) { continue }
+      let r = p.r is num ? p.r : p.r[i]
+      if r < 0.35 { continue }
+      # circles as arcs of one path: far fewer elements
+      let a = r.toFixed(1)
+      list.push("M{(sx(p.x[i]) - r).toFixed(1)} {sy(y).toFixed(1)}a{a} {a} 0 1 0 {(2 * r).toFixed(1)} 0a{a} {a} 0 1 0 -{(2 * r).toFixed(1)} 0") }
+    if list.length > 0 { out.push("<path d=\"{list.join("")}\" fill=\"{color}\" opacity=\"{p.opacity ?? 1}\"/>") }
+  }
+  out.push("</g>")
+  if spec.xlabel != nil { out.push("<text x=\"{(left + w - right) / 2}\" y=\"{H - 6}\" text-anchor=\"middle\" fill=\"{c.ink}\">{esc(spec.xlabel)}</text>") }
+  if spec.ylabel != nil { out.push("<text transform=\"translate(13 {(top + H - bottom) / 2}) rotate(-90)\" text-anchor=\"middle\" fill=\"{c.ink}\">{esc(spec.ylabel)}</text>") }
+  # a paper has no page around it to hold the legend
+  if o.paper == true { let named = names_of(spec)
+    if named.length > 1 { for i, q in named { let y = top + 12 + i * (size + 4)
+      out.push("<rect x=\"{w - right - 12}\" y=\"{y - 8}\" width=\"9\" height=\"9\" fill=\"{c.series[q[1] % 8]}\"/><text x=\"{w - right - 17}\" y=\"{y}\" text-anchor=\"end\" fill=\"{c.ink}\">{esc(q[0])}</text>") } } }
+  out.push("</svg>")
+  return out.join("")
+}
+fn names_of(spec) {
+  let out = []
+  for l in (spec.lines ?? []) + (spec.dots ?? []) { if l.name != nil and l.series != nil and not out.some(x => x[0] == l.name) { out.push([l.name, l.series]) } }
+  return out
+}
+# The chart on the screen: title, legend, readout under the mouse, and downloads
+pub fn chart(spec, o = {}) {
+  let paper = h("div", {class: "plot"})
+  let tip = h("div", {class: "tip", hidden: "hidden"})
+  let cross = h("div", {class: "cross", hidden: "hidden"})
+  let holder = h("div", {class: "holder"}, paper, cross, tip)
+  let W = o.w ?? 560
+  let H = o.h ?? 340
+  let draw = () => { paper.innerHTML = svg_of(spec, {w: W, h: H}) }
+  draw()
+  let named = names_of(spec)
+  let more = button("", "download", e => menu(e.currentTarget, [
+    ["image", "SVG", () => { save_file("{spec.file ?? "chart"}.svg", svg_of(spec, {paper: true, w: W, h: H}), "image/svg+xml") }],
+    ["photo", "PNG", () => { to_png(svg_of(spec, {paper: true, w: W, h: H}), W, H, 3, b => { save_file("{spec.file ?? "chart"}.png", b) }) }],
+    ["table", "CSV", () => { save_file("{spec.file ?? "chart"}.csv", to_csv(table_of(spec)), "text/csv") }]
+  ]), {title: t("Download this chart", "Baixar este gráfico", "Descargar este gráfico"), class: "tool"})
+  let hide = () => { tip.hidden = true
+    cross.hidden = true }
+  holder.addEventListener("pointerleave", _ => hide())
+  holder.addEventListener("pointermove", e => {
+    let r = paper.getBoundingClientRect()
+    let k = W / r.width
+    let mx = (e.clientX - r.left) * k
+    let my = (e.clientY - r.top) * k
+    if mx < 58 or mx > W - 14 or my < 12 or my > H - 42 { return hide() }
+    let x = spec.x[0] + (mx - 58) / (W - 72) * (spec.x[1] - spec.x[0])
+    let y = spec.y[1] - (my - 12) / (H - 54) * (spec.y[1] - spec.y[0])
+    let rows = readout(spec, x, y)
+    if rows == nil { return hide() }
+    cross.hidden = false
+    cross.style.left = "{(58 + (rows.x - spec.x[0]) / (spec.x[1] - spec.x[0]) * (W - 72)) / k}px"
+    cross.style.top = "{12 / k}px"
+    cross.style.height = "{(H - 54) / k}px"
+    tip.hidden = false
+    tip.replaceChildren(h("b", {}, rows.title), ...rows.list.map(q => h("div", {}, q[1] == nil ? nil : dot_of(q[1]), h("span", {}, q[0]), h("em", {}, q[2]))))
+    let half = mx > W / 2
+    tip.style.left = half ? "" : "{mx / k + 14}px"
+    tip.style.right = half ? "{(W - mx) / k + 14}px" : ""
+    tip.style.top = "{Math.max(4, my / k - 20)}px"
+  })
+  return h("figure", {class: "chart"}, h("figcaption", {}, h("h3", {}, spec.title ?? ""), more), named.length > 1 ? h("div", {class: "legend"}, named.map(n => h("span", {}, dot_of(n[1]), n[0]))) : nil, holder, spec.note == nil ? nil : h("p", {class: "note"}, spec.note))
+}
+pub fn dot_of(series) { let d = h("i", {class: "sw"})
+  d.style.background = "var(--s{series % 8 + 1})"
+  return d }
+fn readout(spec, x, y) {
+  let lines = spec.lines ?? []
+  if spec.nearest == true {
+    # many lines: only the one under the mouse
+    var best = nil
+    let ky = spec.y[1] - spec.y[0]
+    for l in lines { let i = index_at(l.x, x)
+      let d = Math.abs(l.y[i] - y)
+      if best == nil or d < best.d { best = {d: d, l: l, i: i} } }
+    if best == nil or best.d > ky * 0.08 { return nil }
+    let list = [[spec.ylabel ?? "y", nil, show(best.l.y[best.i], 3)]]
+    for q in (best.l.parts ?? []) { list.push([q.name, q.series, "{Math.round(q.y[best.i] * 100)}%"]) }
+    return {x: best.l.x[best.i], title: best.l.label ?? "", list: list}
+  }
+  let main = lines[0] ?? (spec.dots ?? [])[0]
+  if main == nil { return nil }
+  let i = index_at(main.x, x)
+  let at = main.x[i]
+  let list = []
+  for l in lines { if list.length < 9 { list.push([l.name ?? spec.ylabel ?? "y", l.series, show(l.y[Math.min(l.y.length - 1, index_at(l.x, at))], 4)]) } }
+  if lines.length == 0 { list.push([spec.ylabel ?? "y", main.series, show(main.y[i], 5)]) }
+  return {x: at, title: "{spec.xshort ?? spec.xlabel ?? "x"} {show(at, 4)}", list: list}
+}
+fn index_at(xs, x) {
+  var a = 0
+  var b = xs.length - 1
+  if b < 0 { return 0 }
+  while b - a > 1 { let m = (a + b) // 2
+    if xs[m] <= x { a = m } else { b = m } }
+  return Math.abs(xs[a] - x) <= Math.abs(xs[b] - x) ? a : b
+}
+fn table_of(spec) {
+  let out = {}
+  for i, l in (spec.lines ?? []) + (spec.dots ?? []) {
+    let name = l.name ?? l.label ?? "y{i + 1}"
+    if i == 0 { out[spec.xlabel ?? "x"] = Array.from(l.x) } else if l.x.length != out[spec.xlabel ?? "x"].length { out[name + " x"] = Array.from(l.x) }
+    out[name in out ? "{name} {i + 1}" : name] = Array.from(l.y)
+  }
+  return out
+}
+pub fn to_png(svg, w, h_, scale, done) {
+  let img = Image()
+  img.onload = () => {
+    let c = document.createElement("canvas")
+    c.width = w * scale
+    c.height = h_ * scale
+    let g = c.getContext("2d")
+    g.fillStyle = "#fff"
+    g.fillRect(0, 0, c.width, c.height)
+    g.drawImage(img, 0, 0, c.width, c.height)
+    c.toBlob(b => done(b), "image/png")
+  }
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", "<svg width=\"{w}\" height=\"{h_}\" "))
+}
+
+# ---------- what the results look like ----------
+fn eV(a, fermi) = Array.from(a).map(e => e - fermi)
+pub fn bands_spec(R, o = {}) {
+  let b = R.bands
+  let window = o.window ?? natural_window(R)
+  let lines = []
+  let dots = []
+  let fat = o.fat != false and b.groups.length > 1
+  let two = b.channels.length > 1
+  let ymin = window[0]
+  let ymax = window[1]
+  let shown = b.channels.map((c, s) => c.bands.map((e, i) => ({y: eV(e, R.fermi), i: i, s: s, c: c})).filter(l => Math.min(...l.y) < ymax and Math.max(...l.y) > ymin)).flat()
+  let skip = Math.max(1, Math.ceil(shown.length * b.x.length * b.groups.length / 14000))
+  for l in shown {
+    let parts = l.c.shares == nil ? [] : b.groups.map((g, q) => ({name: g, series: q, y: l.c.shares[q][l.i]}))
+    lines.push({x: b.x, y: l.y, series: two ? (l.s == 0 ? 0 : 7) : fat ? nil : 0, wide: fat ? 0.7 : 1.5, dash: two and l.s == 1, name: two ? (l.s == 0 ? t("Spin up", "Spin para cima", "Espín arriba") : t("Spin down", "Spin para baixo", "Espín abajo")) : nil, label: t("Band {l.i + 1}", "Banda {l.i + 1}", "Banda {l.i + 1}"), parts: parts})
+    if fat { for q, p in parts { let keep = []
+      for i in 0..b.x.length { if (i + l.i) % skip == 0 { keep.push(i) } }
+      dots.push({x: keep.map(i => b.x[i]), y: keep.map(i => l.y[i]), r: keep.map(i => 3.4 * Math.sqrt(p.y[i])), series: q, name: b.groups[q], opacity: 0.55}) } }
+  }
+  if o.reference != nil { for e in o.reference.bands { dots.push({x: o.reference.x, y: e, r: 1.5, series: 1, name: "DFT", opacity: 0.9}) } }
+  return {title: t("Bands", "Bandas", "Bandas"), file: "bands", x: b.x.length > 1 ? [b.x[0], b.x[b.x.length - 1]] : [-0.5, 0.5], y: window, marks: b.marks, ylabel: "E − E_F (eV)".replace("_F", "ꜰ"), lines: lines, dots: dots, levels: [{y: 0.0}], nearest: true}
+}
+pub fn natural_window(R) {
+  # enough to see the gap and the bands around it
+  let e = R.bands != nil ? R.bands.channels[0].bands.flatMap(b => [Math.min(...b), Math.max(...b)]) : [-5.0 + R.fermi, 5.0 + R.fermi]
+  let lo = Math.max(-12, Math.min(...e) - R.fermi)
+  let hi = Math.min(8, Math.max(...e) - R.fermi)
+  let pad = (hi - lo) * 0.05 + 0.1
+  return [Math.floor((lo - pad) * 2) / 2, Math.ceil((hi + pad) * 2) / 2]
+}
+pub fn levels_spec(R) {
+  let e = Array.from(R.levels.e).map(x => x - R.fermi)
+  let near = e.filter(x => Math.abs(x) < 8)
+  let lines = near.map(x => ({x: [0.25, 0.75], y: [x, x], series: x <= 0 ? 0 : 1, wide: 1.6, name: x <= 0 ? t("Filled", "Ocupados", "Ocupados") : t("Empty", "Vazios", "Vacíos"), label: ""}))
+  return {title: t("Levels", "Níveis", "Niveles"), file: "levels", x: [0, 1], y: near.length == 0 ? [-1, 1] : [Math.min(...near) - 0.5, Math.max(...near) + 0.5], marks: [], ylabel: "E − Eꜰ (eV)", lines: lines, levels: [{y: 0.0}], nearest: true}
+}
+pub fn dos_spec(R, o = {}) {
+  let d = R.dos
+  let window = o.window ?? natural_window(R)
+  let x = eV(d.energies, R.fermi)
+  let lines = [{x: x, y: d.total, series: nil, wide: 1.4, name: t("Total", "Total", "Total")}]
+  if d.down != nil { lines.push({x: x, y: Array.from(d.down).map(v => -v), series: nil, wide: 1.4, name: t("Total, spin down", "Total, spin para baixo", "Total, espín abajo")}) }
+  let names = keys(d.parts ?? {})
+  if names.length > 1 or R.solver == "kpm" { for i, g in names { if i < 8 { lines.push({x: x, y: d.parts[g], series: i, name: g})
+    if d.parts_down != nil { lines.push({x: x, y: Array.from(d.parts_down[g]).map(v => -v), series: i, name: g}) } } } }
+  var top = 0.0
+  for l in lines { for i in 0..x.length { if x[i] >= window[0] and x[i] <= window[1] { top = Math.max(top, Math.abs(l.y[i])) } } }
+  return {title: t("Density of states", "Densidade de estados", "Densidad de estados"), file: "dos", x: window, y: [d.down != nil ? -top * 1.08 : 0.0, top * 1.08 + 1e-9], xlabel: "E − Eꜰ (eV)", xshort: "E − Eꜰ", ylabel: t("States / eV", "Estados / eV", "Estados / eV"), lines: lines, verticals: [{x: 0.0}], area: true}
+}
+pub fn optics_spec(R) {
+  let a = R.optics.axes
+  let absorb = a[0].absorption != nil
+  let lines = a.map((q, i) => ({x: q.omegas, y: q.sigma, series: i, name: "σ" + ["xx", "yy", "zz"][q.axis]}))
+  let top = Math.max(...lines.flatMap(l => Array.from(l.y).slice(3)))
+  return {title: t("Optical conductivity", "Condutividade óptica", "Conductividad óptica"), file: "optics", x: [0, a[0].omegas[a[0].omegas.length - 1]], y: [0, top * 1.08 + 1e-9], xlabel: t("Photon energy (eV)", "Energia do fóton (eV)", "Energía del fotón (eV)"), xshort: "ħω", ylabel: "σ ({a[0].unit})", lines: lines, area: true, note: absorb ? t("1 on this scale means {(100 * Math.PI / 137.036).toFixed(1)}% of the light absorbed.", "1 nesta escala equivale a {(100 * Math.PI / 137.036).toFixed(1)}% da luz absorvida.", "1 en esta escala equivale al {(100 * Math.PI / 137.036).toFixed(1)}% de la luz absorbida.") : nil}
+}
+pub fn transport_spec(R) {
+  let q = R.transport
+  let x = eV(q.energies, R.fermi)
+  let lines = [{x: x, y: q.total, series: 0, name: "G"}]
+  if q.channels.length > 1 { for i, c in q.channels { lines.push({x: x, y: Array.from(c.T).map(v => v / 2), series: i + 1, name: i == 0 ? t("Spin up", "Spin para cima", "Espín arriba") : t("Spin down", "Spin para baixo", "Espín abajo"), wide: 1.2}) } }
+  return {title: t("Conductance", "Condutância", "Conductancia"), file: "transport", x: [x[0], x[x.length - 1]], y: [0, Math.max(...q.total) * 1.1 + 0.2], xlabel: "E − Eꜰ (eV)", xshort: "E − Eꜰ", ylabel: "G (2e²/h)", lines: lines, verticals: [{x: 0.0}]}
+}
+pub fn thermo_spec(R) {
+  let p = R.transport.thermo.points
+  let y = p.map(x => x.S * 1e6)
+  return {title: t("Thermopower at {R.transport.thermo.temperature} K", "Termopotência a {R.transport.thermo.temperature} K", "Termopotencia a {R.transport.thermo.temperature} K"), file: "thermopower", x: [p[0].mu - R.fermi, p[p.length - 1].mu - R.fermi], y: [Math.min(0, ...y) * 1.1 - 1, Math.max(0, ...y) * 1.1 + 1], xlabel: "μ − Eꜰ (eV)", xshort: "μ − Eꜰ", ylabel: "S (µV/K)", lines: [{x: p.map(q => q.mu - R.fermi), y: y, series: 6, name: "S"}], levels: [{y: 0.0}]}
+}
+pub fn phonon_spec(R) {
+  let p = R.phonons
+  let top = Math.max(...p.bands.map(b => Math.max(...b)))
+  return {title: t("Phonons", "Fônons", "Fonones"), file: "phonons", x: [p.x[0], p.x[p.x.length - 1]], y: [Math.min(0, p.lowest) * 1.05, top * 1.05 + 0.5], marks: p.marks, ylabel: t("Frequency (THz)", "Frequência (THz)", "Frecuencia (THz)"), lines: p.bands.map((b, i) => ({x: p.x, y: b, series: 2, wide: 1.5, label: t("Mode {i + 1}", "Modo {i + 1}", "Modo {i + 1}")})), nearest: true}
+}
+pub fn phonon_dos_spec(R) {
+  let d = R.phonons.dos
+  return {title: t("Density of vibrations", "Densidade de vibrações", "Densidad de vibraciones"), file: "phonon-dos", x: [d.f[0], d.f[d.f.length - 1]], y: [0, Math.max(...d.d) * 1.08], xlabel: t("Frequency (THz)", "Frequência (THz)", "Frecuencia (THz)"), xshort: "f", ylabel: t("Modes / THz", "Modos / THz", "Modos / THz"), lines: [{x: d.f, y: d.d, series: 2, name: t("Modes", "Modos", "Modos")}], area: true}
+}
+pub fn heat_spec(R) {
+  let c = R.phonons.thermal
+  return {title: t("Heat capacity of the lattice", "Capacidade térmica da rede", "Capacidad calorífica de la red"), file: "heat-capacity", x: [0, c[c.length - 1].T], y: [0, Math.max(...c.map(x => x.heat)) * 1.1], xlabel: "T (K)", xshort: "T", ylabel: "C (k_B)".replace("_B", "ʙ"), lines: [{x: c.map(x => x.T), y: c.map(x => x.heat), series: 1, name: "C"}]}
+}
+pub fn eos_spec(R) {
+  let e = R.eos
+  let ys = e.points.map(p => p.e)
+  let lo = Math.min(...ys)
+  let hi = Math.max(...ys)
+  let xs = e.points.map(p => p.v)
+  let unit_ = e.fit?.unit == "GPa" ? t("Volume (Å³)", "Volume (Å³)", "Volumen (Å³)") : e.fit?.unit == "N/m" ? t("Area (Å²)", "Área (Å²)", "Área (Å²)") : t("Length (Å)", "Comprimento (Å)", "Longitud (Å)")
+  return {title: t("Energy and size", "Energia e tamanho", "Energía y tamaño"), file: "equation-of-state", x: [xs[0] - (xs[xs.length - 1] - xs[0]) * 0.03, xs[xs.length - 1] + (xs[xs.length - 1] - xs[0]) * 0.03], y: [lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.05], xlabel: unit_, ylabel: t("Energy (eV)", "Energia (eV)", "Energía (eV)"), lines: e.curve == nil ? [] : [{x: e.curve.map(q => q[0]), y: e.curve.map(q => q[1]), series: 0, name: t("Fit", "Ajuste", "Ajuste")}], dots: [{x: xs, y: ys, r: 4, series: 1, name: t("Calculated", "Calculado", "Calculado")}]}
+}
+pub fn relax_spec(R) {
+  let q = R.relax.track
+  let y = q.map(p => p.e)
+  return {title: t("Relaxation", "Relaxação", "Relajación"), file: "relaxation", x: [0, Math.max(1, q.length - 1)], y: [Math.min(...y) - 0.02 * (Math.max(...y) - Math.min(...y)) - 1e-4, Math.max(...y) + 1e-4], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("Energy (eV)", "Energia (eV)", "Energía (eV)"), lines: [{x: q.map((_, i) => i), y: y, series: 0, name: t("Energy", "Energia", "Energía")}]}
+}
+pub fn scf_spec(R) {
+  let y = R.scf.history.map(v => Math.log10(Math.max(1e-16, v)))
+  return {title: t("Self-consistency", "Autoconsistência", "Autoconsistencia"), file: "scf", x: [1, Math.max(2, y.length)], y: [Math.floor(Math.min(...y)), Math.ceil(Math.max(...y))], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("log₁₀ of the change (e)", "log₁₀ da variação (e)", "log₁₀ del cambio (e)"), lines: [{x: y.map((_, i) => i + 1), y: y, series: 6, name: "log₁₀"}]}
+}
+pub fn dos_compare_spec(c) = {title: t("Densities of states: this model and DFT", "Densidades de estados: este modelo e DFT", "Densidades de estados: este modelo y DFT"), file: "dos-comparison", x: c.window, y: [0, Math.max(...c.ours, ...c.theirs) * 1.08], xlabel: "E (eV)", xshort: "E", ylabel: t("States / eV", "Estados / eV", "Estados / eV"), lines: [{x: c.e, y: c.ours, series: 0, name: t("This model", "Este modelo", "Este modelo")}, {x: c.e, y: c.theirs, series: 1, name: "DFT"}]}

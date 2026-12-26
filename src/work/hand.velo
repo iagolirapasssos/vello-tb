@@ -1,0 +1,119 @@
+# hand.velo - one core. It keeps the systems it was told about, does jobs in the order they come, and says how it went.
+# The same code runs in a worker of the page, in a thread of the cluster, and on a computer that joined a cluster.
+use "../tb/tightbinding" as tb
+
+# a MessagePort of a page or of Node, or anything alike
+pub fn listen(port, f) {
+  if port.on != nil { port.on("message", f) } else { port.onmessage = e => f(e.data) }
+}
+pub fn hand(port) {
+  var hooks = nil
+  var last = Promise.resolve()
+  let work = async m => {
+    if m.t == "put" { tb.remember(m.id, m.context)
+      return nil }
+    if m.t == "hooks" { hooks = m.code == "" ? nil : make_hooks(m.code)
+      return nil }
+    if m.t != "run" { return nil }
+    if not tb.knows(m.id) { port.postMessage({n: m.n, need: true})
+      return nil }
+    try {
+      var told = 0
+      let value = await tb.run_task(m.task, m.id, m.args, hooks, (step, a, b) => {
+        # a few messages a second are enough
+        let now = Date.now()
+        if now - told > 120 { told = now
+          port.postMessage({n: m.n, step: [step, a, b]}) }
+      })
+      port.postMessage({n: m.n, ok: true, value: value})
+    } catch e { port.postMessage({n: m.n, ok: false, error: str(e?.message ?? e)}) }
+  }
+  listen(port, m => { last = last.then(() => work(m)) })
+}
+# The functions `structure` and `hamiltonian` of the user's program, already compiled to JavaScript. Only the page of
+# the person who wrote it does this: a cluster never receives code.
+pub fn make_hooks(code: str) {
+  globalThis.tb = tb
+  let run = extern js { (code) => new Function(code + "\nreturn {structure: typeof structure === 'function' ? structure : null, hamiltonian: typeof hamiltonian === 'function' ? hamiltonian : null}")() }
+  let h = run(code)
+  return h.structure == nil and h.hamiltonian == nil ? nil : h
+}
+
+# Several hands behind one pool, the kind `study` asks for. Jobs go to whoever is free.
+pub fn team(name: str) {
+  let hands = []
+  let queue = []
+  let contexts = Map()
+  var next = 1
+  var hooks = nil
+  let give = () => {
+    for h in hands {
+      if h.job != nil or queue.length == 0 { continue }
+      let job = queue.shift()
+      h.job = job
+      h.port.postMessage({t: "run", n: job.n, task: job.task, id: job.id, args: job.args})
+    }
+  }
+  let answer = (h, m) => {
+    let job = h.job
+    if job == nil or m.n != job.n { return nil }
+    if m.step != nil { if job.on_step != nil { job.on_step(m.step[0], m.step[1], m.step[2]) }
+      return nil }
+    if m.need == true {
+      h.port.postMessage({t: "put", id: job.id, context: contexts.get(job.id)})
+      h.port.postMessage({t: "run", n: job.n, task: job.task, id: job.id, args: job.args})
+      return nil
+    }
+    h.job = nil
+    if m.ok { job.done(m.value) } else { job.fail(Error(m.error)) }
+    give()
+  }
+  let me = {
+    size: 0, name: name, hands: hands,
+    add: (port, label = "") => {
+      let h = {port: port, job: nil, label: label}
+      hands.push(h)
+      me.size = hands.length
+      listen(port, m => { answer(h, m) })
+      if hooks != nil { port.postMessage({t: "hooks", code: hooks}) }
+      give()
+      return h
+    },
+    # a computer that left: what it was doing goes back to the head of the line
+    drop: h => {
+      let i = hands.indexOf(h)
+      if i < 0 { return nil }
+      hands.splice(i, 1)
+      me.size = hands.length
+      if h.job != nil { queue.unshift(h.job)
+        h.job = nil }
+      give()
+    },
+    hooks: code => { hooks = code
+      for h in hands { h.port.postMessage({t: "hooks", code: code}) } },
+    put: (id, context) => { contexts.set(id, context)
+      while contexts.size > 40 { contexts.delete(contexts.keys().next().value) } },
+    has: id => contexts.has(id),
+    busy: () => hands.filter(h => h.job != nil).length,
+    waiting: () => queue.length,
+    # owner lets a whole request be cancelled
+    run: (task, id, args, on_step = nil, owner = nil) => Promise((done, fail) => {
+      queue.push({n: next, task: task, id: id, args: args, done: done, fail: fail, on_step: on_step, owner: owner})
+      next += 1
+      give()
+    }),
+    forget: owner => { var i = queue.length - 1
+      while i >= 0 { if queue[i].owner == owner { queue.splice(i, 1) }
+        i -= 1 } },
+    map: async (task, id, args, on_done = nil, on_step = nil) => {
+      var finished = 0
+      return await Promise.all(args.map(async a => {
+        let r = await me.run(task, id, a, on_step)
+        finished += 1
+        if on_done != nil { on_done(finished, args.length) }
+        return r
+      }))
+    }
+  }
+  return me
+}
