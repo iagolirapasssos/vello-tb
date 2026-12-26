@@ -192,7 +192,7 @@ pub let OPS = ["supercell", "recell", "substitute", "vacancy", "adatom", "stone-
 pub fn apply(s, o) {
   if s.count() == 0 and o.op != "adatom" { return s }
   let out = match o.op {
-    "supercell" => supercell(s, o.n[0], o.n[1] ?? 1, o.n[2] ?? 1),
+    "supercell" => supercell(s, o.n[0], o.n.length > 1 ? o.n[1] : 1, o.n.length > 2 ? o.n[2] : 1),
     "recell" => recell(s, o.matrix),
     "substitute" => substitute(s, o),
     "vacancy" => vacancy(s, o),

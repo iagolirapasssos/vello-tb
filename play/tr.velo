@@ -1,0 +1,68 @@
+use "../src/tb/tb_build" as b
+use "../src/tb/tb_lattice" as l
+use "../src/tb/tb_defects" as d
+use "../src/tb/tb_hamiltonian" as h
+use "../src/tb/tb_kspace" as ks
+use "../src/tb/tb_scf" as scf
+use "../src/tb/tb_transport" as t
+use "../src/tb/tb_analysis" as an
+use "../src/tb/tb_kpm" as kpm
+use "../src/tb/tb_linalg" as la
+use time
+let pz = {species: {C: {basis: "pz", onsite: {p: 0.0}, hubbard: {p: 2.7}}}, pairs: {"C-C": {values: {pp_pi: -2.7}}}, range: {shells: 1}}
+let gr = b.build({prototype: "honeycomb", a: 2.46, elements: ["C"]})
+fn wire(o, m = pz) { return h.assemble(b.build(o), m) }
+let z = wire({kind: "ribbon", edge: "zigzag", width: 8})
+let zb = t.wire_blocks(z)
+print("ZGNR8 T", [0.1,0.5,1.0,1.5,2.0].map(e => t.transmission(zb, e).T))
+let cnt = wire({kind: "nanotube", n: 5, m: 5})
+print("(5,5) T", [0.05,0.5,1.5].map(e => t.transmission(t.wire_blocks(cnt), e).T))
+let lead = b.build({kind: "ribbon", edge: "zigzag", width: 8})
+let dev = l.supercell(lead, 5)
+let cut = d.apply(dev, {op: "vacancy", atoms: [40]})
+for s in [dev, cut] { let dv = t.device_of(s, lead, pz, {}, {}, 0)
+  print("dev", [0.3, 1.0].map(e => t.transmission(zb, e, dv).T)) }
+# optics
+let sys = h.assemble(gr, pz)
+let mk = ks.mesh(gr, [120,120,1], [1,1,0])
+let om = Float64Array.from({length: 7}, (_, i) => 0.6 + 0.4*i)
+let sum = la.zeros(7)
+for q, k in mk.k { let x = an.optical_at(sys, k, mk.w[q], 0, 0, om, 0.0, {kind: "fermi", width: 0.025}, 0.06)
+ for i in 0..7 { sum[i] += x[i] } }
+print("sigma", an.optical_result(gr, om, sum).sigma)
+print("vF", an.fermi_velocity(sys, [2/3,1/3,0], 1), "expect", 3*2.7*1.42028/2/an.HBAR*1e-10)
+# masses
+let xx = 1.715
+let xy = 4.575
+# haldane
+let hal = {species: {C: {basis: "pz", onsite: {p: 0.0}}}, pairs: {"C-C": {values: {pp_pi: -1.0}}}, hoppings: []}
+let a1 = [[1,0,0],[-1,1,0],[0,-1,0]]
+for R in a1 { hal.hoppings.push({i:1,j:1,R:R,t:0.0,ti:0.1})
+ hal.hoppings.push({i:2,j:2,R:R,t:0.0,ti:-0.1}) }
+print("chern", an.chern(h.assemble(gr, hal), 1, 12).chern)
+# hubbard zigzag
+let hub = await scf.ground(z, {mesh: ks.mesh(lead, [1,1,1]), smearing: {kind:"fermi", width: 0.01}})
+let zu = h.assemble(lead, pz, {hubbard: {on: true}})
+let g = await scf.ground(zu, {mesh: ks.mesh(lead, [48,1,1]), smearing: {kind:"fermi", width: 0.005}, terms: {hubbard: {on: true}}})
+print("U", g.converged, g.steps, g.gap.value, g.gap.direct_value, g.moment, g.energy.electronic)
+let hy = {hubbard: {on: true, start: "ferro"}}
+# kpm
+let big = b.build({kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]})
+let S = l.supercell(big, 100, 100)
+var t0 = time.perf()
+let bs = h.assemble(S, pz)
+print("assemble 20000", time.perf()-t0)
+t0 = time.perf()
+let sp = h.sparse_at(bs)
+let sc = kpm.scaling(sp.H)
+print(sc, time.perf()-t0)
+t0 = time.perf()
+let mu = kpm.trace_moments(sp.H, sc, 256, [1,2])
+print("kpm", time.perf()-t0, kpm.density(mu.map(x=>x/2), sc, [0.0, 1.0, 2.7, 5.0]))
+let lv = ks.mesh(gr, [200,200,1]).k.map((k, i) => { let r = scf.levels_at(sys, k)
+ r.weight = 1/20001
+ return r })
+let mm = ks.mesh(gr, [200,200,1])
+for i, r in lv { r.weight = mm.w[i] }
+print("exact", an.dos(sys, lv, [0.0, 1.0, 2.0, 2.7, 4.0, 5.0], 0.05).total.map(x => x/4))
+print(kpm.filling(mu.map(x=>x/2), sc, 1.0, 2, {kind:"fermi", width:0.02}))

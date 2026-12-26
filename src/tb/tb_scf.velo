@@ -304,7 +304,7 @@ pub async fn ground(sys, opt) {
       let color = how == "antiferro" ? two_colors(s) : nil
       for a in 0..n { if u[a] != 0 {
         let i = sys.site[a]
-        let m = how is list ? how[i] ?? 0.0 : how == "none" ? 0.0 : (hub.moment ?? 0.3) * (color == nil or color[i] == 0 ? 1 : -1)
+        let m = how is list ? (i < how.length ? how[i] : 0.0) : how == "none" ? 0.0 : (hub.moment ?? 0.3) * (color == nil or color[i] == 0 ? 1 : -1)
         up[a] += m / 2
         down[a] -= m / 2
       } }

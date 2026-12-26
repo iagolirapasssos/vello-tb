@@ -14,7 +14,7 @@
 use "./tb_linalg" { eigh, zeros, dense }
 use "./tb_elements" { element }
 use "./tb_lattice" { Structure, neighbors, supercell, strain, norm3, dot3, cross3, unit3, add3, inverse3, proper_cell, frac_to_xyz }
-use "./tb_hamiltonian" { assemble, at_k, phases, radial, smooth_cut, potential }
+use "./tb_hamiltonian" { assemble, at_k, phases, radial, smooth_cut, ending, potential, local_density, onsite_shift }
 use "./tb_kspace" { mesh, occupation }
 use "./tb_scf" { ground, gamma_matrix, levels_at }
 
@@ -29,6 +29,16 @@ fn rep_law(rep, a, b) = rep.pairs["{a}-{b}"] ?? rep.pairs["{b}-{a}"] ?? rep.pair
 fn rep_value(p, r: float) -> float {
   let rc = p.cutoff ?? 1e9
   if r >= rc { return 0.0 }
+  if p.type == "spline" {
+    # as DFTB+ writes it: an exponential near the nucleus, then cubic pieces, the last one of fifth degree
+    let first = p.parts[0]
+    if r < first.from { return Math.exp(-p.exp[0] * r + p.exp[1]) * p.exp_scale + p.exp[2] }
+    let part = p.parts.find(q => r < q.to) ?? p.parts[p.parts.length - 1]
+    return poly(part.c, r - part.from)[0]
+  }
+  if p.type == "power" { var v = 0.0
+    for i, c in p.c { v += c * Math.pow(rc - r, i + 2) }
+    return v }
   # a tail of the gsp law is already the value in eV, like the ones of polynomial, nrl and table
   let own = p.type == "polynomial" or p.type == "nrl" or p.type == "table" or (p.tail != nil and r > p.tail.r1)
   return (own ? 1.0 : p.v ?? 1.0) * radial(p, r) * smooth_cut(r, rc, p.smooth ?? 0.0)
@@ -180,7 +190,8 @@ fn add_levels(P: [float], Qx, re: [float], im: [float], two: bool, f: [float], n
 }
 fn band_forces(sys, model, levels, g, sm, F, virial) {
   let s = sys.s
-  if (model.environment ?? {}).onsite != nil or (model.environment ?? {}).screening != nil or (model.environment ?? {}).crystal_field != nil { throw Error("forces are not ready for on-site energies or hoppings that depend on the environment: turn those corrections off for this study") }
+  let env = model.environment ?? {}
+  if env.screening != nil or env.crystal_field != nil { throw Error("forces are not ready for screened hoppings and crystal fields: turn those corrections off for this study") }
   let h = 1e-4
   # the blocks of slightly longer and shorter bonds, once for all k-points
   let count = sys.count
@@ -189,9 +200,11 @@ fn band_forces(sys, model, levels, g, sm, F, virial) {
   let full = sys.weight()
   let total = sys.size()
   let n = sys.n
+  let own = zeros(n)          # the diagonal of the density matrix, for on-site energies that follow the neighbours
   for r in levels {
     let f = Float64Array.from(r.e, e => occupation(e - g.mu, sm) * r.weight * full)
     let [P, Q] = density_matrix(r, f, total)
+    for a in 0..total { own[a % n] += P[a * total + a] }
     var W = nil
     var WQ = nil
     if sys.o != nil { let fe = Float64Array.from(r.e, (e, i) => f[i] * e)
@@ -236,6 +249,32 @@ fn band_forces(sys, model, levels, g, sm, F, virial) {
         }
       }
     }
+  }
+  if env.onsite != nil { environment_forces(s, sys, env.onsite, own, F, virial) }
+}
+fn environment_forces(s, sys, o, own, F, virial) {
+  # e_a(x_i) with x_i = sum_j g(r_ij): dE = sum_a P_aa de_a/dx dg/dr
+  let rc: float = o.cutoff ?? 0.0
+  if rc == 0.0 { return nil }          # a plain count of neighbours has no slope
+  let nl = neighbors(s, rc)
+  let x = local_density(s, nl, o)
+  let g = r => (o.kind == "density" ? Math.exp(-(o.lambda ?? 1.0) ** 2 * r) : 1.0) * ending(r, rc, o.smooth ?? 0.3, o.fermi)
+  let slope = zeros(s.count())
+  for a in 0..sys.n {
+    let i = sys.site[a]
+    let h = 1e-5 * Math.max(1e-3, x[i])
+    slope[i] += own[a] * (onsite_shift(o, s.el[i], sys.orbs[a], x[i] + h) - onsite_shift(o, s.el[i], sys.orbs[a], x[i] - h)) / (2 * h)
+  }
+  for q in 0..nl.size() {
+    let i = nl.i[q]
+    let j = nl.j[q]
+    if slope[i] == 0.0 or (s.el[j] == "H" and o.hydrogen != true) { continue }
+    let r = nl.d[4 * q + 3]
+    let f = slope[i] * (g(r + 1e-5) - g(r - 1e-5)) / 2e-5 / r
+    for a in 0..3 { let e = f * nl.d[4 * q + a]
+      F[3 * i + a] += e
+      F[3 * j + a] -= e
+      for b in 0..3 { virial[3 * a + b] += e * nl.d[4 * q + b] } }
   }
 }
 fn moved_blocks(sys, model, axis, h) {

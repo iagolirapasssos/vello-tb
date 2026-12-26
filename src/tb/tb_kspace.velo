@@ -143,7 +143,7 @@ pub fn path(s, text = nil, per_segment = 60, own = nil) {
 # A regular mesh. k and -k have the same levels when nothing breaks time reversal, so only one of each pair is kept,
 # with twice the weight. shift moves the mesh by half a step.
 pub fn mesh(s, size, shift = nil, reversal = true) {
-  let n = [0, 1, 2].map(a => s.pbc[a] ? Math.max(1, Math.round(size[a] ?? 1)) : 1)
+  let n = [0, 1, 2].map(a => s.pbc[a] ? Math.max(1, Math.round(a < size.length ? size[a] : 1)) : 1)
   let off = (shift ?? [0, 0, 0]).map((x, a) => s.pbc[a] and x ? 0.5 : 0.0)
   let out = []
   let w = []

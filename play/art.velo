@@ -1,0 +1,21 @@
+use "../src/tb/tightbinding" as tb
+use js "node:fs" as fs
+let G = {kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]}
+let conf = {name: "graphene", structure: {build: G}, study: {phonons: false}}
+let r = await tb.study(conf, tb.local_pool())
+# a fake DFT: our 3nn model, written as QE does
+let q = await tb.study({structure: {build: G}, model: "graphene-pz-3nn", study: {elastic: false, eos: false, phonons: false, optics: false, dos: false, energy: false}}, tb.local_pool())
+let b = q.bands
+let dat = " &plot nbnd=   2, nks=  {b.k.length} /\n" + b.k.map((k, i) => "   " + k.map(x => x.toFixed(6)).join("  ") + "\n " + b.channels[0].bands.map(e => (e[i] - 1.3).toFixed(3).padStart(9)).join("") + "\n").join("")
+let ref = tb.read_reference(dat, "bands.dat")
+ref.fermi = q.fermi - 1.3
+let c = tb.compare_bands(r.bands, r.fermi, ref, {align: "fermi", window: [-3, 3]})
+print(c.rmse, c.mae, c.offset, c.points, c.missing, c.gap)
+let same = tb.compare_bands(q.bands, q.fermi, ref, {align: "fermi", window: [-8, 8]})
+print("same", same.rmse, same.worst)
+c.source = ref.source
+for l in ["en", "pt", "es"] {
+  let a = tb.draft(conf, r, {lang: l, comparison: c, authors: "Prof. A", affiliation: "School"})
+  fs.writeFileSync("/tmp/a_{l}.tex", tb.to_tex(a, tb.tex_figures(r, c)))
+  fs.writeFileSync("/tmp/a_{l}.md", tb.to_markdown(a))
+  fs.writeFileSync("/tmp/a_{l}.html", tb.to_html(a)) }

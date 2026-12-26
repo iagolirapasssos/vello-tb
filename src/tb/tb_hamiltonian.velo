@@ -14,7 +14,7 @@
 #   Peierls, Z. Phys. 80, 763 (1933): magnetic field as a phase of the hoppings
 use "./tb_elements" { element }
 use "./tb_orbitals" { make_orbitals, species_of, sk_block, read_key, key_of, swap_sign, angular_momentum, rotations }
-use "./tb_lattice" { neighbors, shells_of, shell_index, pi_normals, dot3, norm3, unit3, cross3, inverse3, xyz_to_frac, proper_cell, bonds }
+use "./tb_lattice" { Neighbors, neighbors, shells_of, shell_index, pi_normals, dot3, norm3, unit3, cross3, inverse3, xyz_to_frac, proper_cell, bonds }
 use "./tb_linalg" { Dense, dense, zeros, Sparse }
 
 let E_OVER_HBAR = 1.519267447e-5    # e / hbar in 1 / (T angstrom^2)
@@ -28,6 +28,11 @@ pub fn smooth_cut(r: float, rc: float, width: float) -> float {
   if width <= 0 or r <= rc - width { return 1.0 }
   let x = (r - rc + width) / width
   return 1 - x * x * x * (10 - 15 * x + 6 * x * x)
+}
+# The same with a choice: `fermi` ends the interactions like 1 / (1 + exp((r - rc) / l)), as the NRL models do
+pub fn ending(r: float, rc: float, smooth: float, fermi) -> float {
+  if fermi == nil { return smooth_cut(r, rc, smooth) }
+  return r >= rc ? 0.0 : 1 / (1 + Math.exp((r - rc) / fermi))
 }
 # The factor (or, for polynomial, nrl and table, the value itself) at distance r
 pub fn radial(p, r: float) -> float {
@@ -44,7 +49,7 @@ pub fn radial(p, r: float) -> float {
       return Math.pow(p.r0 / r, n) * Math.exp((p.scale ?? n) * (Math.pow(p.r0 / p.rc, p.nc) - Math.pow(r / p.rc, p.nc)))
     }
     "polynomial" => { return horner(p.c, r) }
-    "nrl" => { return (p.e + (p.f ?? 0) * r + (p.g ?? 0) * r * r) * Math.exp(-p.h * p.h * r) }
+    "nrl" => { return (p.e + r * ((p.f ?? 0) + r * ((p.g ?? 0) + r * (p.d ?? 0)))) * Math.exp(-p.h * p.h * r) }
     "table" => { return in_table(p, r) }
     _ => { throw Error("a hopping cannot depend on distance as '{p.type}'. The ways are constant, harrison, exponential, gsp, polynomial, nrl and table") }
   }
@@ -214,7 +219,8 @@ pub fn assemble(s, model, terms = {}, fields = {}, hooks = nil) {
       sys.shells = found.centers
     }
   }
-  let nl = neighbors(s, Math.max(cutoff, 0.1))
+  # Wannier functions may share a place, and all their hoppings are listed
+  let nl = model.wannier == true ? Neighbors(s.count(), Int32Array(s.count() + 1), [], [], [], []) : neighbors(s, Math.max(cutoff, 0.1))
   let smooth: float = range.cutoff != nil ? range.smooth ?? 0.0 : 0.0
   let shell_of = r => {
     if range.distances != nil {
@@ -290,7 +296,7 @@ pub fn assemble(s, model, terms = {}, fields = {}, hooks = nil) {
         if spec == nil { continue }
         let table = compile_values(spec.values, spec.radial ?? {type: "constant"}, false)
         let r = nl.d[4 * q + 3]
-        let c = smooth_cut(r, cutoff, smooth)
+        let c = ending(r, cutoff, smooth, range.fermi)
         sk_block(k, k, nl.d[4 * q] / r, nl.d[4 * q + 1] / r, nl.d[4 * q + 2] / r, (x, y, z) => c * ask(table, x, y, z, r, shell_of(r), true), frames == nil ? nil : frames[i], frames == nil ? nil : frames[i], h, p)
       }
     }
@@ -307,7 +313,7 @@ pub fn assemble(s, model, terms = {}, fields = {}, hooks = nil) {
     let list = law_of(s.el[i], s.el[j])
     for law in list {
       if law.cutoff != nil and r > law.cutoff { continue }
-      let f = smooth_cut(r, law.cutoff ?? cutoff, smooth) / list.length
+      let f = ending(r, law.cutoff ?? cutoff, smooth, range.fermi) / list.length
       if f == 0.0 { continue }
       if scalar {
         for x, oa in a.orbs { for y, ob in b.orbs {
@@ -445,7 +451,7 @@ fn normal_frame(v) {
 
 # ---------- local environment ----------
 # coordination: Z = sum f(r). density: rho = sum exp(-lambda^2 r) f(r)
-fn local_density(s, nl, o) {
+pub fn local_density(s, nl, o) {
   let rc = o.cutoff ?? 2.0
   let w = o.smooth ?? 0.3
   let far = o.kind == "density" ? neighbors(s, rc) : (o.cutoff == nil ? nl : neighbors(s, rc))
@@ -453,18 +459,18 @@ fn local_density(s, nl, o) {
   for q in 0..far.size() {
     if s.el[far.j[q]] == "H" and o.hydrogen != true { continue }
     let r = far.d[4 * q + 3]
-    let f = o.cutoff == nil and o.kind != "density" ? 1.0 : smooth_cut(r, rc, w)
+    let f = o.cutoff == nil and o.kind != "density" ? 1.0 : ending(r, rc, w, o.fermi)
     out[far.i[q]] += o.kind == "density" ? Math.exp(-(o.lambda ?? 1.0) ** 2 * r) * f : f
   }
   return out
 }
-fn onsite_shift(o, name, orb, x: float) -> float {
+pub fn onsite_shift(o, name, orb, x: float) -> float {
   let own = (o.shift ?? {})[name] ?? o.shift
   let a = own is num ? own : own == nil ? 0.0 : own[orb.shell] ?? 0.0
   if o.kind == "density" {
     # e = b rho^(2/3) + c rho^(4/3) + d rho^2
     let c = a is list ? a : [a, 0.0, 0.0]
-    return c[0] * Math.pow(x, 2 / 3) + (c[1] ?? 0) * Math.pow(x, 4 / 3) + (c[2] ?? 0) * x * x
+    return c[0] * Math.pow(x, 2 / 3) + (c.length > 1 ? c[1] : 0.0) * Math.pow(x, 4 / 3) + (c.length > 2 ? c[2] : 0.0) * x * x
   }
   return a * (x - (o.reference ?? 3))
 }

@@ -1,0 +1,43 @@
+use "../src/tb/tb_models" { MODELS }
+use "../src/tb/tb_build" as b
+use "../src/tb/tb_lattice" as l
+use "../src/tb/tb_mechanics" as m
+let si = MODELS["silicon-nrl"]
+fn o(n) = {mesh: [n,n,n], shift: [1,1,1], smearing: {kind: "fermi", width: 0.05}}
+let e0 = await m.energy(b.build(si.structure + {a: 5.427}), si, o(6))
+print("free", e0.total/2)
+let pts = []
+for a in [5.30,5.36,5.42,5.48,5.54] { let s = b.build(si.structure + {a: a})
+  let e = await m.energy(s, si, o(6))
+  pts.push({v: s.measure(), e: e.total}) }
+let f = m.birch_fit(pts, 3)
+print(f, (f.v0*4)**(1/3))
+for w in [["sc",2.6,10],["fcc",3.95,10],["bcc",3.2,10]] {
+  var best = 1e9
+  for d in [-0.15,-0.1,-0.05,0,0.05] { let s = b.build({kind:"crystal",prototype:w[0],a:w[1]*(1+d),elements:["Si"]})
+   let e = await m.energy(s, si, o(w[2]))
+   if e.total < best { best = e.total } }
+  print(w[0], best - f.e0/2) }
+# finite difference force
+let s = b.build(si.structure + {a: 5.427})
+s.xyz[3] += 0.1
+s.xyz[4] -= 0.05
+let e = await m.energy(s, si, o(3))
+
+print(e.forces)
+for h in [1e-3] { s.xyz[3] += h
+ let p = (await m.energy(s, si, o(3))).total
+ s.xyz[3] -= 2*h
+ let q = (await m.energy(s, si, o(3))).total
+ print("fd", -(p-q)/(2*h)) }
+
+let di = b.build(si.structure)
+let el_ = []
+for p in m.elastic_plan(di) { el_.push(await m.elastic_point(di, si, o(5), p[0], p[1])) }
+let el = m.elastic_result(di, el_)
+print(el.C[0][0], el.C[0][1], el.C[3][3], el.bulk)
+let pp = []
+let po = o(3) + {supercell: [2,2,2]}
+for x in m.phonon_plan(di) { pp.push(await m.phonon_point(di, si, po, x)) }
+let ph = m.phonon_matrix(di, [2,2,2], pp)
+print("G", m.phonons_at(ph, [0,0,0]).f.map(x=>x*m.CM1))

@@ -49,7 +49,7 @@ pub fn make_orbitals(spec, name: str) {
       list.push({shell: o.shell ?? LETTERS[l], l: l, m: m, e: o.e ?? 0.0, e_up: o.e_up, e_down: o.e_down, u: o.u, occ: o.occ})
     }
   } else {
-    let base = BASES[spec.basis ?? "s"]
+    let base = spec.shells != nil ? spec.shells.map(x => [x, l_of(x), nil]) : BASES[spec.basis ?? "s"]
     if base == nil { throw Error("{name}: there is no basis called '{spec.basis}'. The ready ones are {join(keys(BASES), ", ")}; or write the list `orbitals`") }
     for row in base {
       let [shell, l, ms] = row
@@ -57,7 +57,7 @@ pub fn make_orbitals(spec, name: str) {
       # onsite can also give one energy to one orbital: {"dz2": -1.0}
       for m in (ms == nil ? Array.from({length: 2 * l + 1}, (_, i) => i - l) : ms) {
         let own = l == 0 ? nil : (spec.onsite ?? {})[orbital_name({shell: shell, l: l, m: m})]
-        list.push({shell: shell, l: l, m: m, e: own ?? e, e_up: nil, e_down: nil, u: (spec.hubbard ?? {})[shell], occ: nil})
+        list.push({shell: shell, l: l, m: m, e: own ?? e, e_up: nil, e_down: nil, u: (spec.hubbard ?? {})[shell], occ: spec.occupations == nil ? nil : (spec.occupations[shell] ?? 0.0) / (ms == nil ? 2 * l + 1 : ms.length)})
       }
     }
   }
