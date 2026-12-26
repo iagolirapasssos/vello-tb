@@ -1014,6 +1014,97 @@ fn dot(a: [float], b: [float], n: int) -> float {
 }
 fn axpy(f: float, x: [float], y: [float], n: int) { for i in 0..n { y[i] += f * x[i] } }
 
+# ---------- counting levels ----------
+# How many eigenvalues lie below each of the given energies, exactly, for a large sparse Hermitian matrix. By
+# Sylvester's law of inertia they are as many as the negative pivots of L D L^H = H - sigma (B. N. Parlett, The
+# Symmetric Eigenvalue Problem, chapter 3).
+pub class Slicer {
+  n: int = 0
+  kl: int = 0
+  re = nil
+  im = nil
+  work = nil
+  worki = nil
+  fn below(sigma: float) -> int {
+    self.work.set(self.re)
+    if self.im != nil { self.worki.set(self.im) }
+    let w = self.kl + 1
+    for i in 0..self.n { self.work[i * w] -= sigma }
+    return self.im == nil ? inertia_real(self.work, self.n, self.kl) : inertia_complex(self.work, self.worki, self.n, self.kl)
+  }
+}
+# The lower half band, column by column, in an order that keeps it narrow. nil when it would be too much work.
+pub fn slicer(H, most = 4e9) {
+  let n: int = H.n
+  let perm = rcm(H)
+  let place = Int32Array(n)
+  for k, i in perm { place[i] = k }
+  var kl = 0
+  for i in 0..n { for k in H.ptr[i]..H.ptr[i + 1] {
+    let far = Math.abs(place[i] - place[H.col[k]])
+    if far > kl { kl = far }
+  } }
+  if n * kl * kl > most or n * (kl + 1) > 120000000 { return nil }
+  let s = Slicer(n, kl, zeros(n * (kl + 1)), H.im == nil ? nil : zeros(n * (kl + 1)), zeros(n * (kl + 1)), H.im == nil ? nil : zeros(n * (kl + 1)))
+  for i in 0..n { for k in H.ptr[i]..H.ptr[i + 1] {
+    let r = place[i]
+    let c = place[H.col[k]]
+    if r >= c { let q = c * (kl + 1) + r - c
+      s.re[q] += H.re[k]
+      if H.im != nil { s.im[q] += H.im[k] } }
+  } }
+  return s
+}
+fn inertia_real(a: [float], n: int, kl: int) -> int {
+  let w = kl + 1
+  var count = 0
+  for j in 0..n {
+    let p = j * w
+    var d = a[p]
+    if d < 0 { count += 1 }
+    if Math.abs(d) < 1e-13 { d = 1e-13 }
+    let last = Math.min(kl, n - 1 - j)
+    for r in 1..=last {
+      let x = a[p + r]
+      if x == 0 { continue }
+      let f = x / d
+      let q = (j + r) * w - r
+      for t in r..=last { let z = q + t
+        let v = a[z] - f * a[p + t]
+        a[z] = v }
+    }
+  }
+  return count
+}
+fn inertia_complex(a: [float], b: [float], n: int, kl: int) -> int {
+  let w = kl + 1
+  var count = 0
+  for j in 0..n {
+    let p = j * w
+    var d = a[p]
+    if d < 0 { count += 1 }
+    if Math.abs(d) < 1e-13 { d = 1e-13 }
+    let last = Math.min(kl, n - 1 - j)
+    for r in 1..=last {
+      let x = a[p + r]
+      let y = b[p + r]
+      if x == 0 and y == 0 { continue }
+      let f = x / d
+      let g = -y / d
+      let q = (j + r) * w - r
+      for t in r..=last { let z = q + t
+        let s = p + t
+        let u = a[s]
+        let v = b[s]
+        let na = a[z] - (u * f - v * g)
+        let nb = b[z] - (u * g + v * f)
+        a[z] = na
+        b[z] = nb }
+    }
+  }
+  return count
+}
+
 # The `count` levels nearest to sigma of a sparse Hermitian matrix, with their vectors.
 # Lanczos on (H - sigma S)^-1 S, whose largest eigenvalues are the levels next to sigma: it converges in a few
 # dozen steps where plain Lanczos would need thousands. Every new vector is made orthogonal to all the others.

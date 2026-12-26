@@ -13,7 +13,7 @@ use "./tb_hamiltonian" { assemble, sparse_at }
 use "./tb_kspace" { path, mesh, special_points, occupation, fermi_level, broad_delta }
 use "./tb_scf" { levels_at, ground, gap_of }
 use "./tb_analysis" { dos, groups_by, shares, effective_mass, fermi_velocity, optical_at, optical_result, chern }
-use "./tb_linalg" { eigs_near, zeros }
+use "./tb_linalg" { eigs_near, slicer, zeros }
 use "./tb_kpm" { scaling, trace_moments, local_moments, density, filling, resolution }
 use "./tb_mechanics" { energy, relax, elastic_plan, elastic_point, elastic_result, birch_fit, phonon_plan, phonon_point, phonon_matrix, phonons_at, thermal, stress_of, GPA, CM1 }
 use "./tb_transport" { wire_blocks, lead_copies, transmission, device_of, thermoelectric }
@@ -96,6 +96,16 @@ pub async fn run_task(task: str, id: str, a, hooks = nil, on_step = nil) {
       if a.orbitals != nil { return local_moments(H, a.scaling, a.count, a.orbitals) }
       if a.scaling == nil { return scaling(H) }
       return trace_moments(H, a.scaling, a.count, a.seeds)
+    }
+    "count" => {
+      # levels below each energy, at k = 0; nil when the system is too wide for it
+      let sys = system_of(entry, hooks)
+      set_v(sys, a.v)
+      if entry.built.slicers == nil { entry.built.slicers = {} }
+      let key = "{a.channel}"
+      if not (key in entry.built.slicers) { entry.built.slicers[key] = slicer(sparse_at(sys, [0.0, 0.0, 0.0], a.channel).H) }
+      let s = entry.built.slicers[key]
+      return s == nil ? nil : a.energies.map(e => s.below(e))
     }
     "transmission" => {
       if entry.built.wire == nil { entry.built.wire = {} }
@@ -340,10 +350,15 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
       }
       let sc = total[0].sc
       let full = sys.weight()
-      # with two spins the Fermi level is found on their mean, exact when they are alike
+      # a first guess, on the mean of the two spins
       let mean = total.length == 1 ? total[0].mu : total[0].mu.map((x, i) => (x + total[1].mu[i]) / 2)
       let f = filling(mean, sc, sys.electrons / sys.size() / (total.length == 1 ? 1 : 1), total.length == 1 ? full : 2, sm)
       R.fermi = f.mu
+      # random vectors blur the Fermi level where states are few, so the levels around it are counted exactly
+      let edge = await by_counting(pool, id, sys, v, f.mu, (sc.hi - sc.lo) / 2)
+      if edge != nil { R.fermi = edge.whole ? (edge.top + edge.bottom) / 2 : edge.top
+        let d = edge.whole ? Math.max(0.0, edge.bottom - edge.top) : 0.0
+        R.gap = {value: d, top: edge.top, bottom: edge.whole ? edge.bottom : edge.top, k_top: [0.0, 0.0, 0.0], k_bottom: [0.0, 0.0, 0.0], direct_value: d, direct: true, metal: d < 1e-3, at_gamma: s.dims() > 0} }
       let g = {from: sc.lo, to: sc.hi, n: Math.max(400, c.study.dos.points)}
       if c.study.dos.range is list { g.from = f.mu + c.study.dos.range[0]
         g.to = f.mu + c.study.dos.range[1] }
@@ -382,7 +397,7 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
           bands: Array.from({length: nb}, (_, b) => Float64Array.from(r, x => x.e[b])),
           shares: names.length == 0 ? nil : names.map((_, g) => Array.from({length: nb}, (_, b) => Float64Array.from(r, x => x.shares[g][b])))
         })
-        R.edges.push(...r.map((x, q) => ({k: route.k[q], channel: ch, e: x.e})))
+        for q, x in r { R.edges.push({k: route.k[q], channel: ch, e: x.e}) }
       }
       R.bands = {k: route.k, x: route.x, marks: route.marks, route: route.route, kind: route.kind, groups: names, channels: channels}
       # the path often passes through the edges of the bands, which a mesh misses
@@ -421,7 +436,7 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
       R.dos = {energies: grid(g), total: total, down: down, parts: named(split), parts_down: two ? named(split_down) : nil, width: d.width, mesh: mk.size, points: mk.k.length}
       # a finer mesh also knows the Fermi level better
       let fine = parts.flatMap(p => p.edges)
-      R.edges.push(...fine)
+      for x in fine { R.edges.push(x) }
       if R.scf == nil and s.dims() > 0 {
         let w = jobs.map(j => j[2])
         R.fermi = fermi_level(fine.map((l, q) => ({e: l.e, w: w[q]})), sys.electrons, sys.weight(), sm)
@@ -429,7 +444,7 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
       R.gap = gap_of(R.edges, R.fermi, sys.electrons, sys.weight())
     })
   }
-  if R.gap != nil and s.dims() == 0 { R.levels = {e: R.edges[0].e, channels: sys.channels().map(ch => R.edges.find(l => l.channel == ch).e)} }
+  if R.gap != nil and R.edges != nil and s.dims() == 0 { R.levels = {e: R.edges[0].e, channels: sys.channels().map(ch => R.edges.find(l => l.channel == ch).e)} }
 
   # ---------- edges of the bands: where exactly, how heavy ----------
   set_v(sys, v)
@@ -574,6 +589,47 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
   times.total = (Date.now() - started) / 1000
   R.finished = Date.now()
   return R
+}
+# The last filled level and the first empty one, by counting: each round tries one energy for each core
+async fn by_counting(pool, id, sys, v, guess: float, far: float) {
+  let channels = sys.channels()
+  let want = sys.electrons / sys.weight()
+  let many = Math.max(3, pool.size)
+  let seen = []
+  let ask = async round => {
+    # a hair away from round numbers: an energy that is exactly a pivot stops the elimination
+    let list = round.map(e => e + 3.70129e-7)
+    let r = await pool.map("count", id, list.flatMap(e => channels.map(ch => ({channel: ch, energies: [e], v: v}))))
+    if r.some(x => x == nil) { return false }
+    for i, e in list { seen.push([e, channels.reduce((n, _, q) => n + r[i * channels.length + q][0], 0)]) }
+    seen.sort((a, b) => a[0] - b[0])
+    return true
+  }
+  if not await ask(Array.from({length: many}, (_, i) => guess - 0.4 + 0.8 * i / (many - 1))) { return nil }
+  # the energy of level number m, counted from 1
+  let level = async m => {
+    var step = 1.0
+    while seen[0][1] >= m or seen[seen.length - 1][1] < m {
+      if step > 2 * far + 2 { return nil }
+      if seen[0][1] >= m { await ask([seen[0][0] - step]) } else { await ask([seen[seen.length - 1][0] + step]) }
+      step *= 2
+    }
+    loop {
+      let i = seen.findIndex(x => x[1] >= m)
+      if i < 1 { return nil }
+      let [a, b] = [seen[i - 1][0], seen[i][0]]
+      if b - a < 2e-6 { return (a + b) / 2 }
+      await ask(Array.from({length: many}, (_, q) => a + (b - a) * (q + 1) / (many + 1)))
+    }
+  }
+  let m = Math.ceil(want - 1e-9)
+  let whole = Math.abs(want - Math.round(want)) < 1e-9
+  if m < 1 or m > sys.size() * channels.length { return nil }
+  let top = await level(m)
+  if top == nil { return nil }
+  if not whole or m == sys.size() * channels.length { return {top: top, bottom: top, whole: false} }
+  let bottom = await level(m + 1)
+  return bottom == nil ? nil : {top: top, bottom: bottom, whole: true}
 }
 fn add(to: [float], from: [float]) { for i in 0..to.length { to[i] += from[i] } }
 fn farthest(a, b) -> float {

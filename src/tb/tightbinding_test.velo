@@ -227,6 +227,8 @@ await timed("large systems: Chebyshev and shift-invert against exact levels", fn
   let near = Array.from(tb.eigs_near(H, 1.0, 8).values)
   let want = exact.slice().sort((a, b) => Math.abs(a - 1.0) - Math.abs(b - 1.0)).slice(0, 8).sort((a, b) => a - b)
   for i in 0..near.length { close("level {i}", near[i], want[i], 1e-8) }
+  let slices = tb.slicer(H)
+  for e in [-5.03, -1.21, 0.31, 2.93] { close("levels below {e}", slices.below(e), exact.filter(x => x < e).length, 0.1) }
   let sc = tb.scaling(H)
   test.ok(sc.lo < -8.09 and sc.hi > 8.09, "the spectrum must fit")
   let mu = tb.trace_moments(H, sc, 64, Array.from({length: 24}, (_, i) => i))

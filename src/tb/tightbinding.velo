@@ -144,6 +144,7 @@ pub let spmv = lin.spmv
 pub let to_dense = lin.to_dense
 pub let gershgorin = lin.gershgorin
 pub let eigs_near = lin.eigs_near
+pub let slicer = lin.slicer
 pub let KB = ks.KB
 pub let lattice_type = ks.lattice_type
 pub let special_points = ks.special_points

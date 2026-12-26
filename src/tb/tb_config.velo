@@ -122,7 +122,7 @@ pub fn fine_factor(config, s, want, width: float, size: float, cost = 1.0) -> fl
   for a in 0..3 { if s.pbc[a] { need = Math.max(need, Math.hypot(...g[a]) / step / base[a]) } }
   let each = (4e-9 * size ** 3 + 2e-8 * size * size + 6e-5) * cost
   let points = base.reduce((x, y) => x * y, 1) / 2
-  let able = Math.pow(8.0 / each / points, 1 / d)
+  let able = Math.pow(3.0 / each / points, 1 / d)
   return Math.max(3.0, Math.min(need, able))
 }
 
