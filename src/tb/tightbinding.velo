@@ -174,6 +174,7 @@ pub let HBAR = ana.HBAR
 pub let dos = ana.dos
 pub let groups_by = ana.groups_by
 pub let shares = ana.shares
+pub let mass_along = ana.mass_along
 pub let effective_mass = ana.effective_mass
 pub let fermi_velocity = ana.fermi_velocity
 pub let optical_at = ana.optical_at

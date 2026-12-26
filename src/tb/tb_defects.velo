@@ -25,7 +25,8 @@ pub fn chosen(s, o) {
     for i in list { if i < 0 or i >= n { throw Error("atom {i + 1} does not exist: this structure has {n} atoms") } }
     return list
   }
-  var pool = Array.from({length: n}, (_, i) => i)
+  # `among`: the atoms that a random choice may take
+  var pool = o.among != nil ? o.among.map(x => x - 1).filter(i => i >= 0 and i < n) : Array.from({length: n}, (_, i) => i)
   if o.element != nil { pool = pool.filter(i => s.el[i] == o.element) }
   if o.sublattice != nil {
     let side = two_colors(s)

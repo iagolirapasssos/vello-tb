@@ -261,8 +261,8 @@ fn results(f, R, t, cite, name) {
   if R.dos != nil { out.push("![" + t("Total and projected density of states.", "Densidade de estados total e projetada.", "Densidad de estados total y proyectada.") + "](fig:dos)") }
   if R.masses != nil {
     let rows = ["| {t("Band edge", "Borda de banda", "Borde de banda")} | {t("Band", "Banda", "Banda")} | {t("Effective masses ($m_e$)", "Massas efetivas ($m_e$)", "Masas efectivas ($m_e$)")} |", "|---|---|---|"]
-    for x in R.masses.valence { rows.push("| {t("valence", "valência", "valencia")} | {x.index} | {x.masses.map(m => "${num_(m, 3)}$").join(", ")} |") }
-    for x in R.masses.conduction { rows.push("| {t("conduction", "condução", "conducción")} | {x.index} | {x.masses.map(m => "${num_(m, 3)}$").join(", ")} |") }
+    for x in R.masses.valence { rows.push("| {t("valence", "valência", "valencia")} | {x.index} | {x.masses.map((m, i) => "${num_(m, 3)}$" + (x.directions == nil ? "" : " [{x.directions[i]}]")).join(", ")} |") }
+    for x in R.masses.conduction { rows.push("| {t("conduction", "condução", "conducción")} | {x.index} | {x.masses.map((m, i) => "${num_(m, 3)}$" + (x.directions == nil ? "" : " [{x.directions[i]}]")).join(", ")} |") }
     out.push(rows.join("\n"))
   }
   if R.charge != nil and Array.from(R.charge).some(q => Math.abs(q) > 5e-4) { let q = Array.from(R.charge)

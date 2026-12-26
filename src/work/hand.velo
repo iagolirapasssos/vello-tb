@@ -38,7 +38,7 @@ pub fn make_hooks(code: str) {
   page.structure = nil
   page.hamiltonian = nil
   # top-level functions of a program are kept as globals
-  let run = extern js { (code) => { new Function(code)(); return {structure: globalThis.structure, hamiltonian: globalThis.hamiltonian}; } }
+  let run = extern js { return (code) => { new Function(code)(); return {structure: globalThis.structure, hamiltonian: globalThis.hamiltonian}; } }
   let h = run(code)
   let one = f => typeof_(f) ? f : nil
   let out = {structure: one(h.structure), hamiltonian: one(h.hamiltonian)}

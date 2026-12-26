@@ -108,6 +108,14 @@ pub fn effective_mass(sys, k, index: int, channel = 0, step = 0.004) {
   let r = eigh(T)
   return {k: k, energy: e0, masses: Array.from(r.values, x => HBAR2_ME / x), axes: Array.from({length: m}, (_, i) => [0, 1, 2].map(q => axes.reduce((t, u, j) => t + r.re[i * m + j] * u[q], 0)))}
 }
+# The mass along one direction of space. Where several bands meet, as at the top of the valence of silicon, each one
+# has a different curvature in each direction, and no tensor describes it.
+pub fn mass_along(sys, k, index: int, dir, channel = 0, step = 0.004) -> float {
+  let s = sys.s
+  let u = unit3(dir)
+  let at = x => level(sys, add3(k, [0, 1, 2].map(a => s.pbc[a] ? x * step * dot3(u, s.cell[a]) / (2 * Math.PI) : 0.0)), index, channel)
+  return HBAR2_ME * 12 * step * step / (-at(2) + 16 * at(1) - 30 * at(0) + 16 * at(-1) - at(-2))
+}
 # The largest slope of the bands next to an energy, as a velocity in m/s
 pub fn fermi_velocity(sys, k, index: int, channel = 0, step = 0.002) {
   let s = sys.s

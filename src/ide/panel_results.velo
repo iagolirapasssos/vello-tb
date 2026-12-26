@@ -24,7 +24,7 @@ pub fn numbers(R) {
   if R.fermi != nil { out.push(fact(t("Fermi level", "Nível de Fermi", "Nivel de Fermi"), "{show(R.fermi, 4)} eV")) }
   if R.velocity != nil { out.push(fact(t("Fermi velocity", "Velocidade de Fermi", "Velocidad de Fermi"), "{(R.velocity.value / 1e6).toFixed(3)} × 10⁶ m/s")) }
   if R.masses != nil { for k in ["conduction", "valence"] { let m = R.masses[k]
-    if m.length > 0 { out.push(fact(k == "conduction" ? t("Electron mass", "Massa do elétron", "Masa del electrón") : t("Hole mass", "Massa do buraco", "Masa del hueco"), m[0].masses.map(mass).join(" / "), t("in electron masses", "em massas do elétron", "en masas del electrón"))) } } }
+    if m.length > 0 { out.push(fact(k == "conduction" ? t("Electron mass", "Massa do elétron", "Masa del electrón") : t("Hole mass", "Massa do buraco", "Masa del hueco"), m[0].directions != nil ? m.map(q => mass(q.masses[0])).join(" / ") : m[0].masses.map(mass).join(" / "), m[0].directions != nil ? t("bands that meet, along [100]", "bandas que se tocam, em [100]", "bandas que se tocan, en [100]") : t("in electron masses", "em massas do elétron", "en masas del electrón"))) } } }
   if R.moment != nil { let q = R.moment.reduce((a, b) => a + b, 0)
     let a = R.moment.reduce((x, y) => x + Math.abs(y), 0)
     out.push(fact(t("Magnetic moment", "Momento magnético", "Momento magnético"), "{show(q, 3)} μB", t("absolute sum {show(a, 3)}", "soma dos módulos {show(a, 3)}", "suma absoluta {show(a, 3)}"))) }

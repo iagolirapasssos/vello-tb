@@ -12,12 +12,12 @@ use "./tb_lattice" { from_json, supercell, recell, norm3, add3, dot3, neighbors,
 use "./tb_hamiltonian" { assemble, sparse_at }
 use "./tb_kspace" { path, mesh, special_points, occupation, fermi_level, broad_delta }
 use "./tb_scf" { levels_at, ground, gap_of }
-use "./tb_analysis" { dos, groups_by, shares, effective_mass, fermi_velocity, optical_at, optical_result, chern }
+use "./tb_analysis" { dos, groups_by, shares, effective_mass, mass_along, fermi_velocity, optical_at, optical_result, chern }
 use "./tb_linalg" { eigs_near, slicer, zeros }
 use "./tb_kpm" { scaling, trace_moments, local_moments, density, filling, resolution }
 use "./tb_mechanics" { energy, relax, elastic_plan, elastic_point, elastic_result, birch_fit, phonon_plan, phonon_point, phonon_matrix, phonons_at, thermal, stress_of, GPA, CM1 }
 use "./tb_transport" { wire_blocks, lead_copies, transmission, device_of, thermoelectric }
-use "./tb_defects" { apply_all }
+use "./tb_defects" { apply, apply_all }
 
 # ---------- the side that works ----------
 let KNOWN = Map()
@@ -495,7 +495,11 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
       var device = nil
       if t.device != nil {
         device = supercell(lead, ...many(Math.max(3, t.device.cells ?? 5)))
-        device = apply_all(device, t.device.steps)
+        # random defects stay away from the two cells that join the leads
+        let ends = Array.from({length: lead.count()}, (_, i) => [device.at(i), device.at(device.count() - 1 - i)]).flat()
+        for step in (t.device.steps ?? []) { if step.off == true { continue }
+          let free = Array.from({length: device.count()}, (_, i) => i + 1).filter(i => not ends.some(p => norm3(add3(device.at(i - 1), p, -1.0)) < 1e-6))
+          device = apply(device, step.atoms != nil ? step : step + {among: free}) }
       }
       if R.scf != nil and (device != nil or copies > 1) { notes.push("Transport uses the hoppings without the self-consistent potentials.") }
       pool.put(tag + "t", {lead: lead.to_json(), device: device?.to_json(), model: model, terms: c.terms, fields: c.fields})
@@ -714,8 +718,13 @@ fn band_edges(R, sys, s) {
     let here = levels_at(sys, x[1].k, x[1].channel, false).e
     var i = x[1].index
     while i >= 0 and i < here.length and Math.abs(here[i] - x[1].e) < 1e-5 and edges[x[0]].length < 4 {
-      let m = effective_mass(sys, x[1].k, i, x[1].channel)
-      edges[x[0]].push({index: i + 1, masses: m.masses.map(z => x[2] * z), axes: m.axes})
+      let twin = sys.spin == "spinor" ? 2 : 1
+      let meets = here.filter(e => Math.abs(e - x[1].e) < 1e-5).length > twin
+      if meets and s.dims() == 3 {
+        # one of each pair of spins
+        if edges[x[0]].length == 0 or Math.abs(i - (edges[x[0]][edges[x[0]].length - 1].index - 1)) >= twin { edges[x[0]].push({index: i + 1, directions: ["100", "110", "111"], masses: [[1, 0, 0], [1, 1, 0], [1, 1, 1]].map(d => x[2] * mass_along(sys, x[1].k, i, d, x[1].channel))}) }
+      } else { let m = effective_mass(sys, x[1].k, i, x[1].channel)
+        edges[x[0]].push({index: i + 1, masses: m.masses.map(z => x[2] * z), axes: m.axes}) }
       i += x[2]
     }
   }
