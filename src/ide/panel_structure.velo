@@ -113,11 +113,11 @@ fn step_words(o) {
     "supercell" => [t("Multiply the cell", "Multiplicar a célula", "Multiplicar la celda"), o.n.join(" × "), "grid_view"],
     "recell" => [t("New cell", "Nova célula", "Nueva celda"), o.matrix.map(r => r.join(" ")).join(" / "), "crop"],
     "substitute" => [t("Dope with {o.with}", "Dopar com {o.with}", "Dopar con {o.with}"), many + (o.sublattice != nil ? ", {t("sublattice", "sub-rede", "subred")} {o.sublattice}" : ""), "bubble_chart"],
-    "vacancy" => [t("Remove atoms", "Remover átomos", "Quitar átomos"), many, "remove_circle"],
+    "vacancy" => [t("Remove atoms", "Remover átomos", "Quitar átomos"), many, "do_not_disturb_on"],
     "adatom" => [t("Add {o.with}", "Adicionar {o.with}", "Añadir {o.with}"), o.pos != nil ? o.pos.map(x => x.toFixed(2)).join(" ") : o.site ?? "top", "add_circle"],
     "stone-wales" => ["Stone-Wales", many, "cached"], "passivate" => [t("Close cut bonds", "Fechar ligações cortadas", "Cerrar enlaces cortados"), o.with ?? "H", "water_drop"],
     "strain" => [t("Strain", "Deformação", "Deformación"), o.e.map(x => show(x * 100, 2)).join(" ") + " %", "open_in_full"], "rotate" => [t("Rotate", "Girar", "Girar"), "{o.angle}°", "rotate_right"],
-    "shake" => [t("Shake atoms", "Agitar átomos", "Agitar átomos"), "± {o.by ?? 0.05} Å", "vibration"], "move" => [t("Move atoms", "Mover átomos", "Mover átomos"), "{many}: {o.by.map(x => x.toFixed(2)).join(" ")} Å", "open_with"],
+    "shake" => [t("Shake atoms", "Agitar átomos", "Agitar átomos"), "± {o.by ?? 0.05} Å", "earthquake"], "move" => [t("Move atoms", "Mover átomos", "Mover átomos"), "{many}: {o.by.map(x => x.toFixed(2)).join(" ")} Å", "open_with"],
     "periodic" => [t("Repeats along", "Repete em", "Se repite en"), ["a", "b", "c"].filter((_, i) => o.pbc[i]).join(" ") + (o.pbc.some(p => p) ? "" : "-"), "repeat"], "box" => [t("New box", "Nova caixa", "Nueva caja"), "{o.pad ?? 10} Å", "crop"],
     _ => [o.op, "", "tune"]
   }
@@ -217,9 +217,9 @@ fn change_buttons() {
   let who = picked.length > 0 ? {atoms: picked} : {fraction: 0.05, seed: 1}
   let one = picked.length > 0 ? {atoms: picked} : {count: 1, seed: 1}
   let list = [
-    ["grid_view", t("Multiply", "Multiplicar", "Multiplicar"), {op: "supercell", n: [2, 2, 1]}], ["bubble_chart", t("Dope", "Dopar", "Dopar"), {op: "substitute", with: "N"} + who], ["remove_circle", t("Vacancies", "Vacâncias", "Vacantes"), {op: "vacancy"} + who],
+    ["grid_view", t("Multiply", "Multiplicar", "Multiplicar"), {op: "supercell", n: [2, 2, 1]}], ["bubble_chart", t("Dope", "Dopar", "Dopar"), {op: "substitute", with: "N"} + who], ["do_not_disturb_on", t("Vacancies", "Vacâncias", "Vacantes"), {op: "vacancy"} + who],
     ["add_circle", t("Adatom", "Adátomo", "Adátomo"), {op: "adatom", with: "H", site: "top"} + one], ["cached", "Stone-Wales", {op: "stone-wales"} + one], ["open_in_full", t("Strain", "Deformar", "Deformar"), {op: "strain", e: [0.01, 0, 0, 0, 0, 0]}],
-    ["water_drop", t("Close bonds", "Fechar ligações", "Cerrar enlaces"), {op: "passivate", with: "H"}], ["vibration", t("Shake", "Agitar", "Agitar"), {op: "shake", by: 0.05, seed: 1}], ["repeat", t("Periodicity", "Periodicidade", "Periodicidad"), {op: "periodic", pbc: S.open?.structure?.pbc ?? [true, true, false]}],
+    ["water_drop", t("Close bonds", "Fechar ligações", "Cerrar enlaces"), {op: "passivate", with: "H"}], ["earthquake", t("Shake", "Agitar", "Agitar"), {op: "shake", by: 0.05, seed: 1}], ["repeat", t("Periodicity", "Periodicidade", "Periodicidad"), {op: "periodic", pbc: S.open?.structure?.pbc ?? [true, true, false]}],
     ["rotate_right", t("Rotate", "Girar", "Girar"), {op: "rotate", angle: 90, axis: [0, 0, 1]}], ["crop", t("New cell", "Nova célula", "Nueva celda"), {op: "recell", matrix: [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}], ["open_with", t("Move", "Mover", "Mover"), {op: "move", by: [0, 0, 0]} + one]
   ]
   return h("div", {class: "tiles"}, list.map(x => button(x[1], x[0], _ => new_step(x[2]), {class: "tile"})))

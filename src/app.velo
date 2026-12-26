@@ -85,6 +85,15 @@ fn color_values() {
   if R == nil or stale() or R.structure.atoms.length != atoms_().length { return nil }
   return S.view.color == "charge" ? R.charge : S.view.color == "moment" ? R.moment : nil
 }
+# A small cell says little by itself: until somebody chooses, a few copies are drawn around it
+fn shown_copies() {
+  if S.view.copies != nil { return S.view.copies.slice() }
+  let s = S.open.structure
+  let d = s.pbc.filter(p => p).length
+  if d == 0 or s.atoms.length == 0 { return [1, 1, 1] }
+  let n = Math.max(1, Math.min([3, 5, 2][d - 1], Math.floor(Math.pow(70 / s.atoms.length, 1 / d) + 0.2)))
+  return s.pbc.map(p => p ? n : 1)
+}
 fn draw_scene() {
   let o = S.open
   if o?.structure == nil { return nil }
@@ -92,7 +101,7 @@ fn draw_scene() {
   let big = o.structure.atoms.length
   # copies on the screen only: fewer when the cell is already large
   let room = Math.max(1, Math.floor(60000 / Math.max(1, big)))
-  let copies = v.copies.slice()
+  let copies = shown_copies()
   while copies[0] * copies[1] * copies[2] > room { let k = copies.indexOf(Math.max(...copies))
     copies[k] -= 1 }
   scene = make_scene(o.structure, o.bonds, {style: v.style, copies: copies, color: v.color, values: color_values(), selected: S.selected, box: v.box, labels: v.labels, elements: S.config.elements, dark: is_dark()})
@@ -138,7 +147,7 @@ fn paint(c, project, s) {
       c.stroke() }
   }
 }
-fn tool_list() = [["look", "3d_rotation", t("Turn: drag. Shift + drag moves, the wheel zooms", "Girar: arraste. Shift + arrastar move, a roda aproxima", "Girar: arrastre. Shift + arrastrar mueve, la rueda acerca")], ["select", "select_all", t("Select: click or draw a box. Shift adds", "Selecionar: clique ou desenhe uma caixa. Shift soma", "Seleccionar: clic o dibuje una caja. Shift suma")],
+fn tool_list() = [["look", "orbit", t("Turn: drag. Shift + drag moves, the wheel zooms", "Girar: arraste. Shift + arrastar move, a roda aproxima", "Girar: arrastre. Shift + arrastrar mueve, la rueda acerca")], ["select", "select_all", t("Select: click or draw a box. Shift adds", "Selecionar: clique ou desenhe uma caixa. Shift soma", "Seleccionar: clic o dibuje una caja. Shift suma")],
   ["add", "add_circle", t("Draw atoms: click on empty space, or drag from an atom to bond a new one", "Desenhar átomos: clique no vazio, ou arraste de um átomo para ligar um novo", "Dibujar átomos: clic en el vacío, o arrastre desde un átomo para enlazar uno nuevo")], ["swap", "format_paint", t("Dope: click or drag over the atoms to replace", "Dopar: clique ou arraste sobre os átomos a trocar", "Dopar: clic o arrastre sobre los átomos a cambiar")],
   ["erase", "ink_eraser", t("Erase: click an atom to remove it", "Apagar: clique em um átomo para removê-lo", "Borrar: clic en un átomo para quitarlo")], ["move", "open_with", t("Move: drag an atom, or the selected ones together", "Mover: arraste um átomo, ou os selecionados juntos", "Mover: arrastre un átomo, o los seleccionados juntos")]]
 fn draw_tools() { redraw(box.tools, () => {
@@ -160,20 +169,22 @@ fn draw_views() { redraw(box.views, () => {
   let has = S.results != nil and not stale() and S.results.structure.atoms.length == atoms_().length
   return [
     tool("fit_screen", t("See everything", "Ver tudo", "Ver todo"), _ => V.fit(scene.center, scene.radius)),
-    tool("view_in_ar", t("Point of view", "Ponto de vista", "Punto de vista"), e => menu(e.currentTarget, [["flip_to_front", t("From the top (z)", "De cima (z)", "Desde arriba (z)"), () => V.look("z")], ["flip_to_front", t("From the side (x)", "De lado (x)", "De lado (x)"), () => V.look("x")], ["flip_to_front", t("From the front (y)", "De frente (y)", "De frente (y)"), () => V.look("y")], ["3d_rotation", t("Three quarters", "Em perspectiva livre", "Vista libre"), () => V.look("free")], nil, [V.is_perspective() ? "check" : "deployed_code", t("Perspective", "Perspectiva", "Perspectiva"), () => V.set_perspective(not V.is_perspective())]])),
+    tool("view_in_ar", t("Point of view", "Ponto de vista", "Punto de vista"), e => menu(e.currentTarget, [["flip_to_front", t("From the top (z)", "De cima (z)", "Desde arriba (z)"), () => V.look("z")], ["flip_to_front", t("From the side (x)", "De lado (x)", "De lado (x)"), () => V.look("x")], ["flip_to_front", t("From the front (y)", "De frente (y)", "De frente (y)"), () => V.look("y")], ["orbit", t("Three quarters", "Em perspectiva livre", "Vista libre"), () => V.look("free")], nil, [V.is_perspective() ? "check" : "deployed_code", t("Perspective", "Perspectiva", "Perspectiva"), () => V.set_perspective(not V.is_perspective())]])),
     tool("grain", t("Look of the atoms", "Aparência dos átomos", "Aspecto de los átomos"), e => menu(e.currentTarget, STYLES.map(s => [v.style == s ? "check" : "circle", s == "ball" ? t("Balls and sticks", "Bolas e varetas", "Bolas y varillas") : s == "stick" ? t("Sticks", "Varetas", "Varillas") : s == "fill" ? t("Space filling", "Preenchimento de espaço", "Espacio lleno") : t("Lines", "Linhas", "Líneas"), () => set_("style", s)]) + [t("Labels", "Rótulos", "Etiquetas")] + [["none", t("None", "Nenhum", "Ninguna")], ["element", t("Elements", "Elementos", "Elementos")], ["number", t("Numbers", "Números", "Números")]].map(x => [v.labels == x[0] ? "check" : "label", x[1], () => set_("labels", x[0])]) + [t("Colors", "Cores", "Colores"), [v.color == "element" ? "check" : "palette", t("Elements", "Elementos", "Elementos"), () => set_("color", "element")]] + (has and S.results.charge != nil ? [[v.color == "charge" ? "check" : "palette", t("Charge", "Carga", "Carga"), () => set_("color", "charge")]] : []) + (has and S.results.moment != nil ? [[v.color == "moment" ? "check" : "palette", t("Magnetic moment", "Momento magnético", "Momento magnético"), () => set_("color", "moment")]] : []) + [nil, [v.box ? "check" : "crop_free", t("Frame of the cell", "Contorno da célula", "Marco de la celda"), () => set_("box", not v.box)]])),
-    (S.open?.structure?.pbc ?? []).some(p => p) ? tool("view_module", t("Repeat on the screen", "Repetir na tela", "Repetir en pantalla"), _ => repeat_dialog(), v.copies.some(c => c > 1)) : nil,
+    (S.open?.structure?.pbc ?? []).some(p => p) ? tool("view_module", t("Repeat on the screen", "Repetir na tela", "Repetir en pantalla"), _ => repeat_dialog(), v.copies != nil) : nil,
     tool("photo_camera", t("Render: picture or 3D print", "Renderizar: imagem ou impressão 3D", "Renderizar: imagen o impresión 3D"), _ => render_dialog())
   ]
 }) }
 fn repeat_dialog() {
   dialog(t("Repeat on the screen", "Repetir na tela", "Repetir en pantalla"), close => [note(t("Shows copies of the cell around it. The study does not change: to make the cell itself larger, use Multiply the cell.", "Mostra cópias da célula em volta. O estudo não muda: para aumentar a célula de verdade, use Multiplicar a célula.", "Muestra copias de la celda alrededor. El estudio no cambia: para agrandar la celda misma, use Multiplicar la celda.")),
-    grid(...["a", "b", "c"].map((k, i) => S.open.structure.pbc[i] ? num([t("Horizontal (a)", "Horizontal (a)", "Horizontal (a)"), t("Vertical (b)", "Vertical (b)", "Vertical (b)"), t("Depth (c)", "Profundidade (c)", "Profundidad (c)")][i], S.view.copies[i], v => { S.view.copies[i] = v
+    grid(...["a", "b", "c"].map((k, i) => S.open.structure.pbc[i] ? num([t("Horizontal (a)", "Horizontal (a)", "Horizontal (a)"), t("Vertical (b)", "Vertical (b)", "Vertical (b)"), t("Depth (c)", "Profundidade (c)", "Profundidad (c)")][i], shown_copies()[i], v => { let n = shown_copies()
+      n[i] = v
+      S.view.copies = n
       fit_next = true
       draw_scene()
       draw_views() }, {whole: true, min: 1, max: 12}) : nil)),
-    h("footer", {}, button(t("Make it the real cell", "Tornar a célula real", "Hacerla la celda real"), "grid_view", _ => { let n = S.view.copies.slice()
-      S.view.copies = [1, 1, 1]
+    h("footer", {}, button(t("Make it the real cell", "Tornar a célula real", "Hacerla la celda real"), "grid_view", _ => { let n = shown_copies()
+      S.view.copies = nil
       close()
       fit_next = true
       if n.some(c => c > 1) { add_step({op: "supercell", n: n}) } }, {class: "quiet"}), button(t("Done", "Pronto", "Listo"), "check", _ => close(), {class: "main"}))])
@@ -200,7 +211,7 @@ fn render_dialog() {
       preview() }), num(t("Longer side", "Lado maior", "Lado mayor"), o.size, v => { o.size = v }, {whole: true, unit: "px", min: 200, max: 8000, step: 100}), choice(t("Background", "Fundo", "Fondo"), o.back, [["white", t("White", "Branco", "Blanco")], ["black", t("Black", "Preto", "Negro")], ["stage", t("As on the screen", "Como na tela", "Como en pantalla")]], v => { o.back = v
       preview() })),
       h("footer", {}, button(t("Save PNG", "Salvar PNG", "Guardar PNG"), "photo_camera", _ => { make(o.size, b => { save_file(structure_panel.file_name() + ".png", b) }) }, {class: "main"})),
-      h("h3", {class: "sub"}, t("For a 3D printer", "Para impressora 3D", "Para impresora 3D")), h("div", {class: "row"}, num(t("Scale", "Escala", "Escala"), o.scale, v => { o.scale = v }, {unit: "mm/Å", min: 0.1}), button(t("Save STL", "Salvar STL", "Guardar STL"), "print", _ => { let b = to_stl(make_scene(S.open.structure, S.open.bonds, {style: S.view.style == "wire" ? "stick" : S.view.style, copies: S.view.copies, box: false}), o.scale)
+      h("h3", {class: "sub"}, t("For a 3D printer", "Para impressora 3D", "Para impresora 3D")), h("div", {class: "row"}, num(t("Scale", "Escala", "Escala"), o.scale, v => { o.scale = v }, {unit: "mm/Å", min: 0.1}), button(t("Save STL", "Salvar STL", "Guardar STL"), "print", _ => { let b = to_stl(make_scene(S.open.structure, S.open.bonds, {style: S.view.style == "wire" ? "stick" : S.view.style, copies: shown_copies(), box: false}), o.scale)
         save_file(structure_panel.file_name() + ".stl", Blob([b]), "model/stl") }))]
   }, {class: "wide"})
 }
@@ -389,7 +400,7 @@ fn start_dialog() {
   ], {class: "wide"})
 }
 fn open_project(config) {
-  S.view.copies = [1, 1, 1]
+  S.view.copies = nil
   S.selected = set([])
   S.hooks = ""
   set_project(copy_of(config), {fit: true})

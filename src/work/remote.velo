@@ -31,7 +31,6 @@ pub async fn cluster_pool(url: str, token: str) {
   }
   return {
     size: Math.max(1, info.cores), name: info.host, info: info,
-    waits: [],
     put: async (id, context) => { await send("/put", {id: id, context: context}) },
     map: async (task, id, args, on_done = nil, on_step = nil) => {
       let out = Array.from({length: args.length}, () => nil)

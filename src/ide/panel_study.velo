@@ -69,7 +69,7 @@ fn transport_options() {
     d == nil ? nil : grid(num(t("Cells in it", "Células nela", "Celdas en ella"), d.cells ?? 5, v => set_(d + {cells: v}), {whole: true, min: 3, max: 60}), num(t("Atoms removed", "Átomos retirados", "Átomos quitados"), i < 0 ? 0 : steps[i].count, v => put("vacancy", v == 0 ? nil : {op: "vacancy", count: v, seed: 1}), {whole: true, min: 0}), num(t("Atoms replaced", "Átomos trocados", "Átomos reemplazados"), j < 0 ? 0 : steps[j].count, v => put("substitute", v == 0 ? nil : {op: "substitute", count: v, "with": j < 0 ? "N" : steps[j]["with"], seed: 2}), {whole: true, min: 0}), j < 0 ? nil : text(t("By", "Por", "Por"), steps[j]["with"], v => put("substitute", steps[j] + {"with": v.trim()}), {wide: false}))
   ]
 }
-fn mesh_factor(name) = num(t("Mesh, times the main one", "Malha, vezes a principal", "Malla, veces la principal"), read("study.{name}.mesh_factor"), v => change("study.{name}.mesh_factor", v), {min: 1, max: 20, step: 1, key: "mf-" + name})
+fn mesh_factor(name) = auto_num(t("Mesh, times the main one", "Malha, vezes a principal", "Malla, veces la principal"), "study.{name}.mesh_factor", {min: 1, max: 60, step: 1})
 fn from_file() {
   pick_files(".json,.yaml,.yml,.txt", false, async files => {
     try { let c = await ask("config", {text: files[0].text})

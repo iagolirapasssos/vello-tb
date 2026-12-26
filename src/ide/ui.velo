@@ -68,7 +68,7 @@ pub fn text(label, value, on, o = {}) {
 pub fn choice(label, value, options, on, o = {}) {
   let s = h("select", {class: "in", "data-key": o.key ?? label})
   for x in options {
-    if x[2] is list { let g = h("optgroup", {label: x[1]})
+    if x.length > 2 { let g = h("optgroup", {label: x[1]})
       for y in x[2] { g.append(option(y, value)) }
       s.append(g) } else { s.append(option(x, value)) }
   }
@@ -90,7 +90,7 @@ pub fn check(label, value, on, o = {}) {
 }
 pub fn seg(value, options, on, o = {}) {
   return h("div", {class: "seg", role: "group", "aria-label": o.label ?? ""}, options.map(x => {
-    let b = h("button", {type: "button", class: x[0] == value ? "on" : "", "aria-pressed": x[0] == value ? "true" : "false", "data-key": "seg-{x[1]}"}, x[2] == nil ? nil : nil, x[1])
+    let b = h("button", {type: "button", class: x[0] == value ? "on" : "", "aria-pressed": x[0] == value ? "true" : "false", "data-key": "seg-{x[1]}"}, x[1])
     b.addEventListener("click", _ => { if x[0] != value { on(x[0]) } })
     return b
   }))

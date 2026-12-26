@@ -7,7 +7,7 @@
 #     map(task, id, args, on_done)     does the jobs, gives their results in order
 # `local_pool` does them one after the other, here. The IDE has one made of web workers, and one for a cluster: both
 # call `run_task` on the other side. Contexts, arguments and results are plain data: no code travels.
-use "./tb_config" { complete, model_of, structure_of, mechanics_model, has_energy, mesh_of, check }
+use "./tb_config" { complete, model_of, structure_of, mechanics_model, has_energy, mesh_of, fine_factor, check }
 use "./tb_lattice" { from_json, supercell, recell, norm3, add3, dot3, neighbors, Structure }
 use "./tb_hamiltonian" { assemble, sparse_at }
 use "./tb_kspace" { path, mesh, special_points, occupation, fermi_level, broad_delta }
@@ -394,7 +394,7 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
   if P.solver == "dense" and run.dos {
     await timed("dos", async () => {
       let d = c.study.dos
-      let mk = mesh(s, mesh_of(c, s, s.dims() == 0 ? 1 : d.mesh_factor), c.kspace.shift, both_ways)
+      let mk = mesh(s, mesh_of(c, s, fine_factor(c, s, d.mesh_factor, d.width, sys.size())), c.kspace.shift, both_ways)
       var lo = inf
       var hi = -inf
       for l in R.edges { lo = Math.min(lo, l.e[0])
@@ -441,7 +441,7 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
   if run.optics {
     await timed("optics", async () => {
       let o = c.study.optics
-      let mk = mesh(s, mesh_of(c, s, s.dims() == 0 ? 1 : o.mesh_factor), s.dims() == 0 ? nil : [1, 1, 1], both_ways)
+      let mk = mesh(s, mesh_of(c, s, fine_factor(c, s, o.mesh_factor, o.width, sys.size(), 2.5)), s.dims() == 0 ? nil : [1, 1, 1], both_ways)
       let jobs = []
       for ch in sys.channels() { for q, k in mk.k { jobs.push([k, ch, mk.w[q]]) } }
       let g = {from: 0.0, to: o.max, n: o.points}
@@ -543,7 +543,7 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
     if run.phonons {
       await timed("phonons", async () => {
         let o = c.study.phonons
-        let size = o.supercell == "auto" ? [0, 1, 2].map(a => base.pbc[a] ? Math.max(1, Math.ceil(7.0 / norm3(base.cell[a]))) : 1) : o.supercell
+        let size = o.supercell == "auto" ? [0, 1, 2].map(a => base.pbc[a] ? Math.max(1, Math.ceil((base.dims() == 3 ? 7.0 : 11.0) / norm3(base.cell[a]))) : 1) : o.supercell
         let points = await send("phonon", mid, phonon_plan(base).map(m => ({move: m, opt: mech_opt + {supercell: size, step: o.step}})), "phonons")
         let pid = tag + "p"
         pool.put(pid, {structure: settled.structure, supercell: size, points: points})
@@ -551,7 +551,8 @@ pub async fn study(config, pool, report = nil, hooks = nil) {
         let f = (await pool.map("phonon-modes", pid, chunks(route.k, pool.size * 2).map(q => ({qs: q})))).flat()
         R.phonons = {x: route.x, marks: route.marks, route: route.route, supercell: size, bands: Array.from({length: f[0].length}, (_, b) => Float64Array.from(f, r => r[b])), unit: "THz"}
         R.phonons.lowest = Math.min(...f.map(r => r[0]))
-        if R.phonons.lowest < -0.3 { notes.push("Some vibrations have imaginary frequencies (down to {R.phonons.lowest.toFixed(2)} THz): the structure is not stable in this model, or the phonon supercell is too small.") }
+        if R.phonons.lowest < -0.3 and R.phonons.lowest > -1.5 { notes.push("Some vibrations near q = 0 come out slightly imaginary (down to {R.phonons.lowest.toFixed(2)} THz). That is usually the size of the phonon supercell: make it larger to check.") }
+        if R.phonons.lowest <= -1.5 { notes.push("Some vibrations have imaginary frequencies (down to {R.phonons.lowest.toFixed(2)} THz): the structure is not stable in this model, or the phonon supercell is too small.") }
         if o.dos {
           let mk = mesh(base, [0, 1, 2].map(a => base.pbc[a] ? Math.ceil(24 / Math.cbrt(base.count())) : 1), [1, 1, 1])
           let m = (await pool.map("phonon-modes", pid, chunks(mk.k, pool.size * 4).map(q => ({qs: q})))).flat()

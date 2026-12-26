@@ -26,10 +26,10 @@ pub let DEFAULTS = {
   solver: {kind: "auto", dense_up_to: 700, levels: 24, near: "fermi", moments: 512, vectors: 8, seed: 1},
   study: {
     bands: {on: true, fat: "shell"},
-    dos: {on: true, width: 0.08, points: 900, range: "auto", groups: "shell", mesh_factor: 3},
+    dos: {on: true, width: 0.08, points: 900, range: "auto", groups: "shell", mesh_factor: "auto"},
     masses: {on: "auto"},
     charges: {on: true},
-    optics: {on: "auto", max: 8.0, points: 240, width: 0.08, mesh_factor: 3, axes: [0]},
+    optics: {on: "auto", max: 8.0, points: 240, width: 0.08, mesh_factor: "auto", axes: [0]},
     topology: {on: false, mesh: 18},
     transport: {on: "auto", range: "auto", points: 161, temperature: 300, device: nil},
     energy: {on: "auto"},
@@ -107,6 +107,23 @@ pub fn mesh_of(config, s, factor = 1) {
   let step = k.spacing == nil or k.spacing == "auto" ? (s.dims() == 3 ? 0.25 : s.dims() == 2 ? 0.12 : 0.08) : k.spacing
   let m = k.mesh == nil or k.mesh == "auto" ? auto_mesh(s, step) : k.mesh
   return [0, 1, 2].map(a => s.pbc[a] ? Math.max(1, Math.round(m[a] * factor)) : 1)
+}
+
+# How much finer than the main mesh a spectrum should be: a peak of a given width needs k-points whose energies are
+# closer than that. Small cells reach it in a moment; larger ones stop where the time would grow too much.
+pub fn fine_factor(config, s, want, width: float, size: float, cost = 1.0) -> float {
+  if want is num { return want }
+  let d = s.dims()
+  if d == 0 { return 1.0 }
+  let base = mesh_of(config, s)
+  let step = 0.17 * width                       # 1/angstrom: a band that rises 6 eV per 1/angstrom
+  let g = s.reciprocal()
+  var need = 1.0
+  for a in 0..3 { if s.pbc[a] { need = Math.max(need, Math.hypot(...g[a]) / step / base[a]) } }
+  let each = (4e-9 * size ** 3 + 2e-8 * size * size + 6e-5) * cost
+  let points = base.reduce((x, y) => x * y, 1) / 2
+  let able = Math.pow(8.0 / each / points, 1 / d)
+  return Math.max(3.0, Math.min(need, able))
 }
 
 # ---------- mistakes ----------

@@ -35,10 +35,12 @@ description
 details
 diamond
 dns
+do_not_disturb_on
 done
 donut_large
 download
 draw
+earthquake
 edit
 energy
 error
@@ -88,6 +90,7 @@ note
 notes
 open_in_full
 open_with
+orbit
 output
 pages
 palette

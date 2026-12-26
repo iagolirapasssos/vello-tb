@@ -224,6 +224,7 @@ pub let structure_of = cfg.structure_of
 pub let has_energy = cfg.has_energy
 pub let mechanics_model = cfg.mechanics_model
 pub let mesh_of = cfg.mesh_of
+pub let fine_factor = cfg.fine_factor
 pub let check = cfg.check
 pub let read_config = cfg.read_config
 pub let from_yaml = cfg.from_yaml

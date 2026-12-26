@@ -25,12 +25,17 @@ fn written(v) {
 }
 # spec: {x: [from, to], y: [from, to], xlabel, ylabel, lines: [{x, y, series, dash, wide, name}], dots: [{x, y, r, series}],
 #        marks: [{x, name}], levels: [{y, name}], area: true, bars, note}
+# room on the left for the longest number of the axis
+fn margin(spec, size: float) -> int {
+  let long = Math.max(...ticks(spec.y[0], spec.y[1], 6).map(v => written(v).length))
+  return Math.round(spec.ylabel == nil ? 14 + long * size * 0.58 : Math.max(46, 32 + long * size * 0.58))
+}
 pub fn svg_of(spec, o = {}) {
   let c = o.paper == true ? PAPER : SCREEN
   let w: float = o.w ?? 560
   let H: float = o.h ?? 340
   let size: float = o.size ?? 12
-  let left = 58
+  let left = margin(spec, size)
   let bottom = 42
   let right = 14
   let top = 12
@@ -106,6 +111,7 @@ pub fn chart(spec, o = {}) {
   let holder = h("div", {class: "holder"}, paper, cross, tip)
   let W = o.w ?? 560
   let H = o.h ?? 340
+  let L = margin(spec, 12)
   let draw = () => { paper.innerHTML = svg_of(spec, {w: W, h: H}) }
   draw()
   let named = names_of(spec)
@@ -122,13 +128,13 @@ pub fn chart(spec, o = {}) {
     let k = W / r.width
     let mx = (e.clientX - r.left) * k
     let my = (e.clientY - r.top) * k
-    if mx < 58 or mx > W - 14 or my < 12 or my > H - 42 { return hide() }
-    let x = spec.x[0] + (mx - 58) / (W - 72) * (spec.x[1] - spec.x[0])
+    if mx < L or mx > W - 14 or my < 12 or my > H - 42 { return hide() }
+    let x = spec.x[0] + (mx - L) / (W - 14 - L) * (spec.x[1] - spec.x[0])
     let y = spec.y[1] - (my - 12) / (H - 54) * (spec.y[1] - spec.y[0])
     let rows = readout(spec, x, y)
     if rows == nil { return hide() }
     cross.hidden = false
-    cross.style.left = "{(58 + (rows.x - spec.x[0]) / (spec.x[1] - spec.x[0]) * (W - 72)) / k}px"
+    cross.style.left = "{(L + (rows.x - spec.x[0]) / (spec.x[1] - spec.x[0]) * (W - 14 - L)) / k}px"
     cross.style.top = "{12 / k}px"
     cross.style.height = "{(H - 54) / k}px"
     tip.hidden = false
