@@ -113,6 +113,8 @@ fn pages(name, make) {
 }
 pages("results", results_page)
 fs.mkdir(path.join(OUT, "results/files"))
+# an escape that the language does not have would show as plain letters in the text
+for page in ["results/index.html", "results/pt/index.html", "results/es/index.html"] { if fs.read(path.join(OUT, page)).includes("u00") { throw Error("a broken escape in {page}") } }
 for f in results_files() { fs.write_bytes(path.join(OUT, "results/files", f[0]), f[1]) }
 put("LICENSE.txt", fs.read("LICENSE"))
 print("VelloTB {VERSION}: page {app.count} modules, engine {engine.count}, cluster {cluster.count}. The site is in {OUT}/")
