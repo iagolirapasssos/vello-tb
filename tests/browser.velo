@@ -46,7 +46,12 @@ let set_ = async (g, key, v) => { await g.fill("[data-key={key}]", v)
   await g.press("[data-key={key}]", "Tab")
   await g.waitForTimeout(400) }
 
-await test.run("multiply the cell, dope with the mouse, undo", async fn() {
+# PART=1 or PART=2 runs every second test, so that the two halves can run at the same time
+let which = Number(env.get("PART") ?? 0)
+var turn = 0
+async fn part(name, f) { turn += 1
+  if which == 0 or turn % 2 == which % 2 { await test.run(name, f) } }
+await part("multiply the cell, dope with the mouse, undo", async fn() {
   let g = await fresh()
   await set_(g, "mult-a", "4")
   await set_(g, "mult-b", "4")
@@ -67,7 +72,7 @@ await test.run("multiply the cell, dope with the mouse, undo", async fn() {
   await until(g, "document.querySelector('#status').innerText.includes('C32')", 5000)
   await g.context().close()
 })
-await test.run("every shape builds and every icon exists", async fn() {
+await part("every shape builds and every icon exists", async fn() {
   let g = await fresh()
   let many = await g.locator("#panel .tiles >> nth=0").locator(".tile").count()
   test.ok(many >= 16)
@@ -79,7 +84,7 @@ await test.run("every shape builds and every icon exists", async fn() {
     test.equal(missing, "") }
   await g.context().close()
 })
-await test.run("a whole study while the page keeps answering, then the paper", async fn() {
+await part("a whole study while the page keeps answering, then the paper", async fn() {
   let g = await fresh()
   await g.evaluate("(() => \{ window.__worst = 0; let last = performance.now(); setInterval(() => \{ const n = performance.now(); window.__worst = Math.max(window.__worst, n - last); last = n \}, 20) \})()")
   await g.click("#head .run")
@@ -102,7 +107,7 @@ await test.run("a whole study while the page keeps answering, then the paper", a
   test.ok(fs.read("out/paper.tex").includes("\\begin\{equation\}"))
   await g.context().close()
 })
-await test.run("a sheet from the results page: states, the zone in 2D and 3D, and the page itself", async fn() {
+await part("a sheet from the results page: states, the zone in 2D and 3D, and the page itself", async fn() {
   let g = await fresh()
   await g.goto(URL_ + "results/")
   test.ok((await g.locator("figure svg").count()) > 25)
@@ -122,7 +127,7 @@ await test.run("a sheet from the results page: states, the zone in 2D and 3D, an
   test.ok(await g.evaluate("document.querySelector('canvas.surface').toDataURL()") != before, "the 3D bands do not turn")
   await g.context().close()
 })
-await test.run("files to run in DFT, and a paper after a program was written", async fn() {
+await part("files to run in DFT, and a paper after a program was written", async fn() {
   let g = await fresh()
   await g.locator("#panel summary, #panel button", {hasText: "Files"}).first().click()
   await g.locator("#panel .tile", {hasText: "Files to run in DFT"}).click()
@@ -144,7 +149,22 @@ await test.run("files to run in DFT, and a paper after a program was written", a
   await g.waitForSelector(".katex", {timeout: 15000})
   await g.context().close()
 })
-await test.run("a study can be stopped", async fn() {
+await part("the distance between two layers", async fn() {
+  let g = await fresh()
+  await g.locator("#panel .tile", {hasText: "Stacked layers"}).click()
+  let box = g.locator("#panel .field", {hasText: "Layers 1 and 2"}).locator("input")
+  await box.waitFor({timeout: 10000})
+  test.equal(await box.inputValue(), "3.35")
+  await box.fill("4.1")
+  await box.press("Enter")
+  await g.waitForSelector("#panel .steps >> text=4.1", {timeout: 10000})
+  await box.fill("3.6")
+  await box.press("Enter")
+  await g.waitForSelector("#panel .steps >> text=3.6", {timeout: 10000})
+  test.equal(await g.locator("#panel .steps li").count(), 1)
+  await g.context().close()
+})
+await part("a study can be stopped", async fn() {
   let g = await fresh()
   await g.locator("#head .btn", {hasText: "New"}).click()
   await g.locator(".starts .card", {hasText: "Twisted bilayer"}).click()
@@ -156,7 +176,7 @@ await test.run("a study can be stopped", async fn() {
   test.ok((await g.locator("#head .run").innerText()).includes("Run"))
   await g.context().close()
 })
-await test.run("VelloScript runs in the page: a program, a mistake, a change to the studies", async fn() {
+await part("VelloScript runs in the page: a program, a mistake, a change to the studies", async fn() {
   let g = await fresh()
   await tab(g, "script")
   let run = async code => { await g.fill(".editor textarea", code)
@@ -173,7 +193,7 @@ await test.run("VelloScript runs in the page: a program, a mistake, a change to 
   test.ok((await g.locator("#head").count()) == 1)
   await g.context().close()
 })
-await test.run("the three languages and a phone", async fn() {
+await part("the three languages and a phone", async fn() {
   for lang in ["pt", "es"] { let g = await fresh({viewport: {width: 390, height: 800}})
     await g.evaluate("localStorage.setItem('vellotb.settings', JSON.stringify(\{lang: '{lang}'\}))")
     await g.reload()

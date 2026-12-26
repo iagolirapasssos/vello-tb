@@ -119,6 +119,7 @@ fn step_words(o) {
     "stone-wales" => ["Stone-Wales", many, "cached"], "passivate" => [t("Close cut bonds", "Fechar ligações cortadas", "Cerrar enlaces cortados"), o.with ?? "H", "water_drop"],
     "strain" => [t("Strain", "Deformação", "Deformación"), o.e.map(x => show(x * 100, 2)).join(" ") + " %", "open_in_full"], "rotate" => [t("Rotate", "Girar", "Girar"), "{o.angle}°", "rotate_right"],
     "shake" => [t("Shake atoms", "Agitar átomos", "Agitar átomos"), "± {o.by ?? 0.05} Å", "earthquake"], "move" => [t("Move atoms", "Mover átomos", "Mover átomos"), "{many}: {o.by.map(x => x.toFixed(2)).join(" ")} Å", "open_with"],
+    "layers" => [t("Distance between layers", "Distância entre as camadas", "Distancia entre capas"), (o.gaps ?? [o.gap]).map(x => x == nil ? "-" : show(x, 4)).join(" · ") + " Å", "layers"],
     "periodic" => [t("Repeats along", "Repete em", "Se repite en"), ["a", "b", "c"].filter((_, i) => o.pbc[i]).join(" ") + (o.pbc.some(p => p) ? "" : "-"), "repeat"], "box" => [t("New box", "Nova caixa", "Nueva caja"), "{o.pad ?? 10} Å", "crop"],
     _ => [o.op, "", "tune"]
   }
@@ -203,6 +204,7 @@ fn edit_step(first, done) {
         "shake" => [grid(num(t("Largest move", "Maior deslocamento", "Mayor desplazamiento"), o.by ?? 0.05, v => { o.by = v }, {unit: "Å", min: 0, step: 0.01}), num(t("Random seed", "Semente do sorteio", "Semilla del sorteo"), o.seed ?? 1, v => { o.seed = v }, {whole: true}))],
         "move" => [grid(...["x", "y", "z"].map((k, i) => num(k, o.by[i], v => { o.by[i] = v }, {unit: "Å"})))] + who_fields(o, redo),
         "periodic" => ["a", "b", "c"].map((k, i) => check(t("Repeats along {k}", "Repete em {k}", "Se repite en {k}"), o.pbc[i], v => { o.pbc[i] = v })),
+        "layers" => [grid(...(o.gaps ?? [o.gap]).map((x, i) => num(gap_name(i, (o.gaps ?? [1]).length), x, v => { if o.gaps != nil { o.gaps[i] = v } else { o.gap = v } }, {unit: "Å", min: 0.5, max: 50, step: 0.01})))],
         "box" => [grid(num(t("Empty space around", "Espaço vazio em volta", "Espacio vacío alrededor"), o.pad ?? 10, v => { o.pad = v }, {unit: "Å", min: 1}))],
         _ => []
       }
@@ -237,6 +239,31 @@ fn multiply_fields() {
     if at < 0 { next.unshift({op: "supercell", n: m}) } else if m.every(x => x == 1) { next.splice(at, 1) } else { next[at].n = m }
     change("structure.steps", next, {fit: true}) }
   return grid(...["a", "b", "c"].map((k, i) => num([t("Horizontal (a)", "Horizontal (a)", "Horizontal (a)"), t("Vertical (b)", "Vertical (b)", "Vertical (b)"), t("Depth (c)", "Profundidade (c)", "Profundidad (c)")][i], n[i], v => set_(i, v), {whole: true, min: 1, max: 200, key: "mult-{k}"})))
+}
+
+# The distance between each pair of layers, read from the structure as it is now
+fn gap_name(i, n) { let last = S.open?.layers?.periodic == true and i == n - 1
+  return last ? t("Layer {i + 1} to the next cell", "Camada {i + 1} até a próxima célula", "Capa {i + 1} hasta la celda siguiente") : t("Layers {i + 1} and {i + 2}", "Camadas {i + 1} e {i + 2}", "Capas {i + 1} y {i + 2}") }
+fn layer_fields() {
+  let l = S.open?.layers
+  if l == nil or l.gaps.length == 0 { return nil }
+  let now = l.gaps.map(x => Number(x.toFixed(4)))
+  let save = gaps => { let steps = copy_of(S.config.structure?.steps ?? [])
+    let last = steps.length - 1
+    # one change holds them while it is the last one; after another change it starts a new one
+    if last >= 0 and steps[last].op == "layers" and steps[last].off != true { steps[last] = {op: "layers", gaps: gaps} } else { steps.push({op: "layers", gaps: gaps}) }
+    change("structure.steps", steps) }
+  let same = now.every(x => Math.abs(x - now[0]) < 1e-3)
+  let few = now.slice(0, 40)
+  let carbon = l.list.every(x => x.kinds.join("") == "C")
+  return group("layers", t("Distance between layers", "Distância entre as camadas", "Distancia entre capas"), [
+    now.length > 1 ? grid(num(t("All of them", "Todas", "Todas"), same ? now[0] : nil, v => { if v != nil { save(now.map(_ => v)) } }, {unit: "Å", min: 0.5, max: 50, step: 0.01, empty: true, placeholder: "-", key: "gap-all"})) : nil,
+    grid(...few.map((x, i) => num(gap_name(i, now.length), x, v => { let g = now.slice()
+      g[i] = v
+      save(g) }, {unit: "Å", min: 0.5, max: 50, step: 0.01, key: "gap-{i}"}))),
+    l.coupled == true ? nil : h("p", {class: "note warn"}, t("This model does not reach from one layer to the next, so the distance changes the material and its files, but not the bands.", "Este modelo não alcança de uma camada à outra, então a distância muda o material e os arquivos dele, mas não as bandas.", "Este modelo no alcanza de una capa a otra, así que la distancia cambia el material y sus archivos, pero no las bandas.")),
+    l.coupled != true and carbon ? button(t("Use the model of graphene layers", "Usar o modelo de camadas de grafeno", "Usar el modelo de capas de grafeno"), "layers", _ => { change("model", "graphene-layers") }, {class: "quiet"}) : nil,
+    note(t("Counted from the middle of one layer to the middle of the next, from the bottom up. The empty space beside them stays the same.", "Contada do meio de uma camada ao meio da seguinte, de baixo para cima. O espaço vazio ao lado continua igual.", "Contada desde el medio de una capa hasta el medio de la siguiente, de abajo arriba. El espacio vacío al lado sigue igual."))], {open: true, badge: str(l.list.length)})
 }
 
 # ---------- files ----------
@@ -345,6 +372,7 @@ pub fn panel() {
     group("shape", t("Shape", "Forma", "Forma"), [h("div", {class: "tiles"}, gallery)] + (o.atoms != nil ? [note(t("This structure is a list of atoms. Use the tools over the drawing to add, move and change them.", "Esta estrutura é uma lista de átomos. Use as ferramentas sobre o desenho para adicionar, mover e trocar.", "Esta estructura es una lista de átomos. Use las herramientas sobre el dibujo para añadir, mover y cambiar."))] : build_fields()), {open: true}),
     cell_fields(),
     group("multiply", t("Multiply the cell", "Multiplicar a célula", "Multiplicar la celda"), [multiply_fields()], {open: true}),
+    layer_fields(),
     group("changes", t("Doping, defects and strain", "Dopagem, defeitos e deformação", "Dopaje, defectos y deformación"), [change_buttons(), steps_list()], {open: true, badge: (o.steps ?? []).length == 0 ? nil : str(o.steps.length)}),
     group("files", t("Files", "Arquivos", "Archivos"), [h("div", {class: "tiles two"}, button(t("Open XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR", "Abrir XYZ, CIF, POSCAR"), "upload_file", _ => import_structure(), {class: "tile"}), button(t("Download the coordinates", "Baixar as coordenadas", "Descargar las coordenadas"), "download", e => coordinates_menu(e), {class: "tile"}), button(t("Files to run in DFT", "Arquivos para rodar em DFT", "Archivos para correr en DFT"), "science", _ => dft_dialog(), {class: "tile"})),
       button(t("Turn into a plain list of atoms", "Transformar em lista de átomos", "Convertir en lista de átomos"), "list", _ => { freeze() }, {class: "quiet", title: t("The shape and the changes become fixed positions", "A forma e as mudanças viram posições fixas", "La forma y los cambios pasan a posiciones fijas")})])

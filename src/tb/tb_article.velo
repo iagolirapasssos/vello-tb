@@ -98,6 +98,7 @@ fn step_text(o, t) {
     "stone-wales" => t("a Stone-Wales rotation of a bond", "uma rotação de Stone-Wales de uma ligação", "una rotación de Stone-Wales de un enlace"),
     "strain" => t("a homogeneous strain", "uma deformação homogênea", "una deformación homogénea"),
     "passivate" => t("hydrogen on the cut bonds", "hidrogênio nas ligações cortadas", "hidrógeno en los enlaces cortados"),
+    "layers" => t("layers set {(o.gaps ?? [o.gap]).filter(x => x != nil).map(x => Number(x).toFixed(2)).join(", ")} Å apart", "camadas afastadas de {(o.gaps ?? [o.gap]).filter(x => x != nil).map(x => Number(x).toFixed(2)).join(", ")} Å", "capas separadas {(o.gaps ?? [o.gap]).filter(x => x != nil).map(x => Number(x).toFixed(2)).join(", ")} Å"),
     "shake" => t("random displacements of the atoms", "deslocamentos aleatórios dos átomos", "desplazamientos aleatorios de los átomos"),
     _ => o.op
   }

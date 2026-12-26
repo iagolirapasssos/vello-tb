@@ -51,7 +51,10 @@ let TOOLS = {
     let b = s.count() > 0 ? tb.bonds(s, 1.25, model?.elements) : nil
     let plan = problems.length == 0 and s.count() > 0 ? try_(() => tb.plan(a.config, hooks)) : nil
     let sp = s.dims() > 0 ? try_(() => tb.special_points(s, a.config.kspace?.points)) : nil
-    return {problems: problems, structure: s.to_json(), formula: s.formula(), plan: plan, points: sp, measure: s.measure(), dims: s.dims(), bonds: b == nil ? nil : pairs(s, b)}
+    let layers = s.count() > 4000 ? nil : try_(() => tb.layers_of(s))
+    # does the model reach from one layer to the next?
+    if layers != nil and layers.gaps.length > 0 { layers.coupled = (model?.range?.cutoff ?? 0) >= Math.min(...layers.gaps) }
+    return {problems: problems, structure: s.to_json(), formula: s.formula(), plan: plan, points: sp, measure: s.measure(), dims: s.dims(), layers: layers, bonds: b == nil ? nil : pairs(s, b)}
   },
   "read-structure": a => { let s = tb.read_structure(a.text, a.name)
     return s.to_json() + {title: s.title} },

@@ -37,6 +37,7 @@ fields: {electric: [0, 0.05, 0], magnetic: 0, doping: 0}
 | `stone-wales` | turns bonds by 90° | which atoms |
 | `passivate` | closes cut bonds | `with: H` |
 | `strain` | deforms | `e: [xx, yy, zz, yz, xz, xy]` |
+| `layers` | sets the distances between layers | `gaps: [3.35, 3.5]`, in order (null keeps one), or `gap` for all, in Å |
 | `shake`, `rotate`, `move`, `periodic`, `box` | | `by` and `seed`; `angle` and `axis`; `by`; `pbc`; `pad` |
 
 Which atoms: `atoms: [1, 5]` (numbers from 1), or `fraction`, or `count`, with `seed`; filtered by `element`, `sublattice: A`, `edge: true`, `within: {center, radius}`, and `apart` for the least distance between them. `off: true` keeps a step in the file without using it.

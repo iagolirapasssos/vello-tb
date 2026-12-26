@@ -117,6 +117,7 @@ pub let passivate = def.passivate
 pub let OPS = def.OPS
 pub let apply = def.apply
 pub let apply_all = def.apply_all
+pub let layers_of = def.layers_of
 pub let MU_B = ham.MU_B
 pub let smooth_cut = ham.smooth_cut
 pub let ending = ham.ending
