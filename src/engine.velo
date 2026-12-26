@@ -71,7 +71,24 @@ let TOOLS = {
   "hdf5": a => tb.hdf5_of(a.results), "json": a => tb.json_of(a.results),
   "draft": a => tb.draft(a.config, a.results, a.options),
   "compare": a => a.reference.kind == "dos" ? tb.compare_dos(a.results.dos, a.results.fermi, a.reference, a.options) : tb.compare_bands(a.results.bands, a.results.fermi, a.reference, a.options),
-  "hello": async a => await hello(a.url, a.token)
+  "hello": async a => await hello(a.url, a.token),
+  # VelloScript to JavaScript, with the compiler of the language itself
+  "compile": async a => {
+    let c = await load(str(URL("compiler/index.js", me.location.href)))
+    let known = {tb: "const"}
+    if not a.hooks { for k in ["project", "study", "plot", "table", "open", "show", "pool"] { known[k] = "const" } }
+    try { let r = c.compile(a.code, {target: "web", repl: true, predeclared: known})
+      if a.hooks { make_hooks(r.code) ?? fail_("write a function called structure(s) or hamiltonian(sys)") }
+      return {code: r.code} } catch e { return {error: explain(e, a.code)} }
+  }
+}
+let load = extern js { (url) => import(url) }
+fn fail_(m) { throw Error(m) }
+fn explain(e, code) {
+  if e?.line == nil { return text_of(e) }
+  let rows = code.split("\n")
+  let row = e.line <= rows.length ? rows[e.line - 1] : ""
+  return "{e.message}\n  {e.line} | {row}\n  {" ".repeat(str(e.line).length)}   {" ".repeat(Math.max(0, (e.col ?? 1) - 1))}^"
 }
 fn try_(f) { try { return f() } catch e { return nil } }
 fn join_path(legs) {

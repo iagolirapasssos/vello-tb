@@ -1,0 +1,137 @@
+# panel_study.velo - what to compute, and how finely. Everything starts on automatic.
+use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, toast, show, pick_files, save_file, menu, dialog }
+use "./state" { S, change, read, set_project, copy_of, ask, cores, set_setting, run_study, stop_run, stale }
+use "./panel_structure" { file_name }
+use "../tb/tb_models" { MODELS }
+
+pub fn stage_name(k) = match k {
+  "structure" => t("Structure", "Estrutura", "Estructura"), "relax" => t("Relaxation", "Relaxação", "Relajación"), "ground" => t("Ground state", "Estado fundamental", "Estado fundamental"), "bands" => t("Bands", "Bandas", "Bandas"),
+  "dos" => t("Density of states", "Densidade de estados", "Densidad de estados"), "masses" => t("Gap and masses", "Gap e massas", "Gap y masas"), "optics" => t("Light", "Luz", "Luz"), "topology" => t("Topology", "Topologia", "Topología"),
+  "transport" => t("Conductance", "Condutância", "Conductancia"), "energy" => t("Total energy", "Energia total", "Energía total"), "eos" => t("Energy and size", "Energia e tamanho", "Energía y tamaño"), "elastic" => t("Elastic constants", "Constantes elásticas", "Constantes elásticas"),
+  "phonons" => t("Phonons", "Fônons", "Fonones"), "charges" => t("Charges and moments", "Cargas e momentos", "Cargas y momentos"), "program" => t("Your program", "Seu programa", "Su programa"), _ => k
+}
+fn reason(k, dims) = match k {
+  "large" => t("too large to start by itself: turn it on to run anyway", "grande demais para ligar sozinho: ligue para rodar mesmo assim", "demasiado grande para activarse solo: actívelo para correr igual"), "energies" => t("no model with energies knows these elements", "nenhum modelo com energias conhece estes elementos", "ningún modelo con energías conoce estos elementos"),
+  "molecule" => t("needs something that repeats", "precisa de algo que se repita", "necesita algo que se repita"), "wire" => t("needs a tube, ribbon or wire", "precisa de um tubo, fita ou fio", "necesita un tubo, cinta o hilo"), "sheet" => t("needs a sheet", "precisa de uma folha", "necesita una lámina"),
+  "dense" => t("needs the exact solver", "precisa do solver exato", "necesita el solver exacto"), "wannier" => t("not available for Wannier90 files", "não disponível para arquivos do Wannier90", "no disponible para archivos de Wannier90"), "orthogonal" => t("needs orthogonal orbitals", "precisa de orbitais ortogonais", "necesita orbitales ortogonales"), _ => k ?? ""
+}
+fn part(name, about, options) {
+  let p = S.open?.plan
+  let now = read(["study", name, "on"])
+  let own = (S.config.study ?? {})[name]
+  let runs = (p?.runs ?? {})[name] == true
+  let set_ = v => change(["study", name], (own is bool ? {} : own ?? {}) + {on: v})
+  let off = (p?.why ?? {})[name]
+  return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or name != "topology" and name != "relax"), set_, {label: stage_name(name)})),
+    runs and options != nil and options.length > 0 ? group("opt-" + name, t("Options", "Opções", "Opciones"), options) : nil)
+}
+fn auto_num(label, where, o = {}) { let v = read(where)
+  return num(label, v == "auto" ? nil : v, x => change(where, x ?? "auto"), o + {empty: true, placeholder: "auto", key: where}) }
+fn window_fields(where, usual) { let r = read(where)
+  let on = r is list
+  return [check(t("Choose the energies", "Escolher as energias", "Elegir las energías"), on, v => change(where, v ? usual : "auto"), {key: where + "-on"}), on ? grid(num(t("From", "De", "Desde"), r[0], v => change(where, [v, r[1]]), {unit: "eV", key: where + "0"}), num(t("To", "Até", "Hasta"), r[1], v => change(where, [r[0], v]), {unit: "eV", key: where + "1"})) : nil] }
+fn kspace_fields() {
+  let m = read("kspace.mesh")
+  let dims = S.open?.dims ?? 2
+  if dims == 0 { return [note(t("A molecule needs no k-points.", "Uma molécula não precisa de pontos k.", "Una molécula no necesita puntos k."))] }
+  let now = S.open?.plan?.mesh ?? [1, 1, 1]
+  let on = m is list
+  let pts = S.open?.points
+  let path_text = read("kspace.path")
+  return [
+    check(t("Choose the Monkhorst-Pack mesh", "Escolher a malha Monkhorst-Pack", "Elegir la malla Monkhorst-Pack"), on, v => change("kspace.mesh", v ? now : "auto"), {note: on ? nil : "{now.join(" × ")}"}),
+    on ? grid(...[0, 1, 2].map(i => num("k{i + 1}", m[i], v => { let n = m.slice()
+      n[i] = v
+      change("kspace.mesh", n) }, {whole: true, min: 1, max: 400}))) : grid(auto_num(t("Distance between points", "Distância entre pontos", "Distancia entre puntos"), "kspace.spacing", {unit: "Å⁻¹", min: 0.005, step: 0.01})),
+    text(t("Path of the bands", "Caminho das bandas", "Camino de las bandas"), path_text == "auto" ? "" : path_text, v => change("kspace.path", v.trim() == "" ? "auto" : v.trim()), {placeholder: pts == nil ? "auto" : "auto: {pts.path is list ? pts.path.join("-") : pts.path ?? ""}"}),
+    pts == nil ? nil : note(t("Points of this lattice: {keys(pts.points).join(", ")}.", "Pontos desta rede: {keys(pts.points).join(", ")}.", "Puntos de esta red: {keys(pts.points).join(", ")}.")),
+    grid(num(t("Points on each leg", "Pontos em cada trecho", "Puntos en cada tramo"), read("kspace.points_per_segment"), v => change("kspace.points_per_segment", v), {whole: true, min: 4, max: 1000}), button(t("Add a point", "Adicionar ponto", "Añadir punto"), "add", _ => own_point(), {class: "quiet"}))
+  ]
+}
+fn own_point() {
+  let o = {name: "Q", k: [0.25, 0.0, 0.0]}
+  dialog(t("A point of your own", "Um ponto seu", "Un punto propio"), close => [text(t("Name", "Nome", "Nombre"), o.name, v => { o.name = v.trim() }), grid(...[0, 1, 2].map(i => num("k{i + 1}", o.k[i], v => { o.k[i] = v }, {step: 0.05}))), note(t("In units of the reciprocal vectors.", "Em unidades dos vetores recíprocos.", "En unidades de los vectores recíprocos.")), h("footer", {}, button(t("Add", "Adicionar", "Añadir"), "check", _ => { if RegExp("^[A-Za-z][A-Za-z0-9']*$").test(o.name) { close()
+    change(["kspace", "points", o.name], o.k) } else { toast(t("Start the name with a letter.", "Comece o nome com uma letra.", "Empiece el nombre con una letra."), "bad") } }, {class: "main"}))])
+}
+fn kinds_groups() = [["shell", t("Element and orbital type", "Elemento e tipo de orbital", "Elemento y tipo de orbital")], ["element", t("Element", "Elemento", "Elemento")], ["orbital", t("Each orbital", "Cada orbital", "Cada orbital")], ["atom", t("Each atom", "Cada átomo", "Cada átomo")]]
+fn transport_options() {
+  let d = read("study.transport.device")
+  let steps = d?.steps ?? []
+  let set_ = v => change("study.transport.device", v)
+  let i = steps.findIndex(o => o.op == "vacancy")
+  let j = steps.findIndex(o => o.op == "substitute")
+  let put = (op, v) => { let n = copy_of(d)
+    let q = n.steps.findIndex(o => o.op == op)
+    if v == nil { if q >= 0 { n.steps.splice(q, 1) } } else if q >= 0 { n.steps[q] = v } else { n.steps.push(v) }
+    set_(n) }
+  return [grid(num(t("Temperature", "Temperatura", "Temperatura"), read("study.transport.temperature"), v => change("study.transport.temperature", v), {unit: "K", min: 1, step: 10}), num(t("Energies", "Energias", "Energías"), read("study.transport.points"), v => change("study.transport.points", v), {whole: true, min: 11, max: 4001, key: "tr-points"}))] + window_fields("study.transport.range", [-2.0, 2.0]) + [
+    check(t("Put a scattering region in the middle", "Colocar uma região espalhadora no meio", "Poner una región dispersora en el medio"), d != nil, v => set_(v ? {cells: 5, steps: [{op: "vacancy", count: 1, seed: 1}]} : nil), {note: t("the leads stay perfect", "os contatos ficam perfeitos", "los contactos quedan perfectos")}),
+    d == nil ? nil : grid(num(t("Cells in it", "Células nela", "Celdas en ella"), d.cells ?? 5, v => set_(d + {cells: v}), {whole: true, min: 3, max: 60}), num(t("Atoms removed", "Átomos retirados", "Átomos quitados"), i < 0 ? 0 : steps[i].count, v => put("vacancy", v == 0 ? nil : {op: "vacancy", count: v, seed: 1}), {whole: true, min: 0}), num(t("Atoms replaced", "Átomos trocados", "Átomos reemplazados"), j < 0 ? 0 : steps[j].count, v => put("substitute", v == 0 ? nil : {op: "substitute", count: v, "with": j < 0 ? "N" : steps[j]["with"], seed: 2}), {whole: true, min: 0}), j < 0 ? nil : text(t("By", "Por", "Por"), steps[j]["with"], v => put("substitute", steps[j] + {"with": v.trim()}), {wide: false}))
+  ]
+}
+fn mesh_factor(name) = num(t("Mesh, times the main one", "Malha, vezes a principal", "Malla, veces la principal"), read("study.{name}.mesh_factor"), v => change("study.{name}.mesh_factor", v), {min: 1, max: 20, step: 1, key: "mf-" + name})
+fn from_file() {
+  pick_files(".json,.yaml,.yml,.txt", false, async files => {
+    try { let c = await ask("config", {text: files[0].text})
+      if c.format != nil and str(c.format).startsWith("vellotb-results") { S.results = c
+        return toast(t("These are results; open the project file instead.", "Isto são resultados; abra o arquivo do projeto.", "Esto son resultados; abra el archivo del proyecto."), "bad") }
+      set_project(c, {fit: true})
+      toast(t("Project loaded.", "Projeto carregado.", "Proyecto cargado."), "good") } catch e { toast(e.message, "bad") }
+  })
+}
+pub fn open_project() { from_file() }
+pub async fn save_project(kind) {
+  if kind == "json" { return save_file(file_name() + ".vellotb.json", JSON.stringify({format: "vellotb", version: 1} + S.config, nil, 2), "application/json") }
+  save_file(file_name() + ".vellotb.yaml", await ask("yaml", {config: {format: "vellotb", version: 1} + S.config}), "text/yaml")
+}
+fn edit_text() {
+  dialog(t("The whole configuration", "A configuração inteira", "La configuración completa"), (close, body) => {
+    let area = h("textarea", {class: "in code", rows: 24, spellcheck: "false", "aria-label": "JSON / YAML"})
+    var kind = "yaml"
+    let fill = async () => { area.value = kind == "json" ? JSON.stringify(S.config, nil, 2) : await ask("yaml", {config: S.config}) }
+    let bar = h("div", {})
+    let draw = () => { bar.replaceChildren(seg(kind, [["yaml", "YAML"], ["json", "JSON"]], v => { kind = v
+      fill()
+      draw() })) }
+    draw()
+    fill()
+    return [note(t("Everything the panels set is here. What you leave out uses the default.", "Tudo o que os painéis definem está aqui. O que faltar usa o padrão.", "Todo lo que definen los paneles está aquí. Lo que falte usa el valor predeterminado.")), bar, area, h("footer", {}, button(t("Cancel", "Cancelar", "Cancelar"), nil, _ => close()), button(t("Apply", "Aplicar", "Aplicar"), "check", async _ => { try { let c = await ask("config", {text: area.value})
+      close()
+      set_project(c, {fit: true}) } catch e { toast(e.message, "bad") } }, {class: "main"}))]
+  }, {class: "wide"})
+}
+pub fn panel() {
+  let p = S.open?.plan
+  let problems = S.open?.problems ?? []
+  let models = keys(MODELS).filter(k => MODELS[k].repulsion != nil)
+  let near = read("solver.near")
+  return [
+    heading(t("Study", "Estudo", "Estudio")),
+    problems.length == 0 ? nil : h("div", {class: "problems", role: "alert"}, h("b", {}, t("To fix before running", "Para corrigir antes de rodar", "Para corregir antes de correr")), h("ul", {}, problems.map(x => h("li", {}, h("code", {}, x.where), " " + x.text)))),
+    p == nil ? nil : h("dl", {class: "facts"}, ...[[t("Atoms", "Átomos", "Átomos"), str(p.atoms)], [t("Orbitals", "Orbitais", "Orbitales"), str(p.orbitals)], [t("Matrix", "Matriz", "Matriz"), "{p.size} × {p.size}"], [t("Solver", "Solver", "Solver"), p.solver == "dense" ? t("exact", "exato", "exacto") : p.solver == "kpm" ? "Chebyshev (KPM)" : p.solver]].flatMap(x => [h("dt", {}, x[0]), h("dd", {}, x[1])])),
+    h("h3", {class: "sub"}, t("Electrons", "Elétrons", "Electrones")),
+    part("bands", t("Energies along the lines of the Brillouin zone", "Energias ao longo das linhas da zona de Brillouin", "Energías a lo largo de las líneas de la zona de Brillouin"), [choice(t("Colors of the bands", "Cores das bandas", "Colores de las bandas"), read("study.bands.fat"), kinds_groups() + [["none", t("Plain", "Sem projeção", "Sin proyección")]], v => change("study.bands.fat", v), {wide: true})]),
+    part("dos", t("How many states there are at each energy", "Quantos estados há em cada energia", "Cuántos estados hay en cada energía"), [choice(t("Split by", "Separar por", "Separar por"), read("study.dos.groups"), kinds_groups(), v => change("study.dos.groups", v), {wide: true, key: "dosg"}), grid(num(t("Width", "Largura", "Ancho"), read("study.dos.width"), v => change("study.dos.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "dosw"}), num(t("Points", "Pontos", "Puntos"), read("study.dos.points"), v => change("study.dos.points", v), {whole: true, min: 50, max: 20000, key: "dosp"}), mesh_factor("dos"))] + window_fields("study.dos.range", [-8.0, 8.0])),
+    part("masses", t("Where the band edges are, and how heavy the carriers", "Onde estão as bordas das bandas e a massa dos portadores", "Dónde están los bordes de las bandas y la masa de los portadores"), nil),
+    part("charges", t("Electrons and magnetic moment on each atom", "Elétrons e momento magnético em cada átomo", "Electrones y momento magnético en cada átomo"), nil),
+    part("optics", t("How much light it absorbs", "Quanta luz ele absorve", "Cuánta luz absorbe"), [grid(num(t("Up to", "Até", "Hasta"), read("study.optics.max"), v => change("study.optics.max", v), {unit: "eV", min: 0.5}), num(t("Width", "Largura", "Ancho"), read("study.optics.width"), v => change("study.optics.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "opw"}), num(t("Points", "Pontos", "Puntos"), read("study.optics.points"), v => change("study.optics.points", v), {whole: true, min: 20, key: "opp"}), mesh_factor("optics"))] + ["x", "y", "z"].map((k, i) => check(t("Light polarized along {k}", "Luz polarizada em {k}", "Luz polarizada en {k}"), read("study.optics.axes").includes(i), v => { let a = read("study.optics.axes")
+      let n = v ? (a + [i]).sort() : a.filter(x => x != i)
+      if n.length > 0 { change("study.optics.axes", n) } }))),
+    part("topology", t("Chern number of the filled bands", "Número de Chern das bandas ocupadas", "Número de Chern de las bandas ocupadas"), [grid(num(t("Mesh", "Malha", "Malla"), read("study.topology.mesh"), v => change("study.topology.mesh", v), {whole: true, min: 6, max: 200, key: "topm"}))]),
+    part("transport", t("Conductance and thermopower of a wire", "Condutância e termopotência de um fio", "Conductancia y termopotencia de un hilo"), transport_options()),
+    h("h3", {class: "sub"}, t("Atoms and forces", "Átomos e forças", "Átomos y fuerzas")),
+    choice(t("Model for energies", "Modelo para as energias", "Modelo para las energías"), read("mechanics_model"), [["auto", t("automatic", "automático", "automático") + (p?.mechanics == nil ? "" : ": {MODELS[p.mechanics]?.title ?? p.mechanics}")]] + models.map(k => [k, MODELS[k].title]) + [["none", t("none", "nenhum", "ninguno")]], v => change("mechanics_model", v), {wide: true}),
+    part("relax", t("Move the atoms to where the forces vanish, before the rest", "Leva os átomos aonde as forças se anulam, antes do resto", "Lleva los átomos adonde las fuerzas se anulan, antes del resto"), [grid(num(t("Largest force left", "Maior força restante", "Mayor fuerza restante"), read("study.relax.fmax"), v => change("study.relax.fmax", v), {unit: "eV/Å", min: 0.0005, step: 0.005}), num(t("Most steps", "Máximo de passos", "Máximo de pasos"), read("study.relax.steps"), v => change("study.relax.steps", v), {whole: true, min: 1, key: "rst"})), check(t("The cell changes too", "A célula também muda", "La celda también cambia"), read("study.relax.cell"), v => change("study.relax.cell", v))]),
+    part("energy", t("Total energy, forces and stress", "Energia total, forças e tensões", "Energía total, fuerzas y tensiones"), nil),
+    part("eos", t("Lattice constant and bulk modulus", "Parâmetro de rede e módulo volumétrico", "Parámetro de red y módulo volumétrico"), [grid(num(t("Largest strain", "Maior deformação", "Mayor deformación"), read("study.eos.span") * 100, v => change("study.eos.span", v / 100), {unit: "%", min: 0.5, max: 20}), num(t("Points", "Pontos", "Puntos"), read("study.eos.points"), v => change("study.eos.points", v), {whole: true, min: 5, max: 41, key: "eosp"}))]),
+    part("elastic", t("Stiffness, Young's modulus, Poisson's ratio", "Rigidez, módulo de Young, coeficiente de Poisson", "Rigidez, módulo de Young, coeficiente de Poisson"), [grid(num(t("Strain", "Deformação", "Deformación"), read("study.elastic.strain"), v => change("study.elastic.strain", v), {min: 0.0005, max: 0.05, step: 0.001}), num(t("Thickness of a sheet", "Espessura de uma folha", "Espesor de una lámina"), read("study.elastic.thickness"), v => change("study.elastic.thickness", v), {unit: "Å", min: 0.5}))]),
+    part("phonons", t("Vibrations and heat capacity", "Vibrações e capacidade térmica", "Vibraciones y capacidad calorífica"), [grid(num(t("Displacement", "Deslocamento", "Desplazamiento"), read("study.phonons.step"), v => change("study.phonons.step", v), {unit: "Å", min: 0.001, step: 0.005}), text(t("Supercell", "Supercélula", "Supercelda"), read("study.phonons.supercell") == "auto" ? "" : read("study.phonons.supercell").join(" "), v => { let q = v.trim().split(RegExp("[\\s,x×]+")).map(Number)
+      change("study.phonons.supercell", q.length == 3 and q.every(x => Number.isInteger(x) and x > 0) ? q : "auto") }, {wide: false, placeholder: "auto"})), check(t("Density of vibrations and heat", "Densidade de vibrações e calor", "Densidad de vibraciones y calor"), read("study.phonons.dos"), v => change("study.phonons.dos", v))]),
+    group("kspace", t("k-points", "Pontos k", "Puntos k"), kspace_fields()),
+    group("numerics", t("Numerics", "Numérico", "Numérico"), [grid(choice(t("Smearing", "Alargamento (smearing)", "Ensanchamiento (smearing)"), read("smearing.kind"), [["fermi", "Fermi-Dirac"], ["gaussian", "Gaussian"], ["mp", "Methfessel-Paxton"], ["none", t("none", "nenhum", "ninguno")]], v => change("smearing.kind", v)), num(t("Width", "Largura", "Ancho"), read("smearing.width"), v => change("smearing.width", v), {unit: "eV", min: 0, step: 0.005, key: "smw"})),
+      choice(t("Solver", "Solver", "Solver"), read("solver.kind"), [["auto", t("automatic", "automático", "automático")], ["dense", t("exact (dense matrices)", "exato (matrizes densas)", "exacto (matrices densas)")], ["kpm", t("Chebyshev expansion, for thousands of atoms", "expansão de Chebyshev, para milhares de átomos", "expansión de Chebyshev, para miles de átomos")]], v => change("solver.kind", v), {wide: true}),
+      grid(num(t("Exact up to", "Exato até", "Exacto hasta"), read("solver.dense_up_to"), v => change("solver.dense_up_to", v), {whole: true, min: 10, max: 6000, unit: t("orbitals", "orbitais", "orbitales")}), num(t("Moments", "Momentos", "Momentos"), read("solver.moments"), v => change("solver.moments", v), {whole: true, min: 32, max: 16384}), num(t("Random vectors", "Vetores aleatórios", "Vectores aleatorios"), read("solver.vectors"), v => change("solver.vectors", v), {whole: true, min: 1, max: 1000}), num(t("Levels near E", "Níveis perto de E", "Niveles cerca de E"), read("solver.levels"), v => change("solver.levels", v), {whole: true, min: 2, max: 400}))]),
+    group("machine", t("Cores of this computer", "Núcleos deste computador", "Núcleos de esta computadora"), [note(t("{cores()} in use. One is always left free for the page.", "{cores()} em uso. Um sempre fica livre para a página.", "{cores()} en uso. Uno siempre queda libre para la página.")), grid(num(t("Cores to use", "Núcleos para usar", "Núcleos para usar"), S.settings.cores == 0 ? nil : S.settings.cores, v => set_setting("cores", v ?? 0), {whole: true, min: 1, max: 64, empty: true, placeholder: "auto"}))]),
+    group("config", t("Project file", "Arquivo do projeto", "Archivo del proyecto"), [h("div", {class: "tiles two"}, button(t("Edit as text", "Editar como texto", "Editar como texto"), "data_object", _ => edit_text(), {class: "tile"}), button(t("Open a file", "Abrir arquivo", "Abrir archivo"), "upload_file", _ => from_file(), {class: "tile"}), button("YAML", "download", _ => { save_project("yaml") }, {class: "tile"}), button("JSON", "download", _ => { save_project("json") }, {class: "tile"}))])
+  ]
+}

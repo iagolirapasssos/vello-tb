@@ -544,6 +544,38 @@ pub fn add_hoppings(sys, list) {
   sys.o = ov == nil ? nil : Float64Array.from(ov)
   return sys
 }
+# change(h, value) for every matrix element, once for each pair: h has i, j (atoms from 1), a, b (their orbitals),
+# d (the vector between the atoms), r and R. It gives the new value, a number or [real, imaginary].
+pub fn edit_hoppings(sys, change) {
+  let index = Map()
+  for k in 0..sys.count { index.set("{sys.bi[k]}|{sys.bj[k]}|{sys.bR[3 * k]}|{sys.bR[3 * k + 1]}|{sys.bR[3 * k + 2]}", k) }
+  let hi = sys.hi ?? Float64Array(sys.h.length)
+  var twisted = sys.hi != nil
+  for k in 0..sys.count {
+    let [i, j] = [sys.bi[k], sys.bj[k]]
+    let R = [sys.bR[3 * k], sys.bR[3 * k + 1], sys.bR[3 * k + 2]]
+    let back = index.get("{j}|{i}|{-R[0]}|{-R[1]}|{-R[2]}")
+    if back == nil or back < k { continue }
+    let ni = sys.offset[i + 1] - sys.offset[i]
+    let nj = sys.offset[j + 1] - sys.offset[j]
+    for a in 0..ni { for b in 0..nj {
+      if back == k and b < a { continue }
+      let p = sys.at[k] + a * nj + b
+      let q = sys.at[back] + b * ni + a
+      let v = change({i: i + 1, j: j + 1, a: sys.orbs[sys.offset[i] + a], b: sys.orbs[sys.offset[j] + b], d: [sys.bd[4 * k], sys.bd[4 * k + 1], sys.bd[4 * k + 2]], r: sys.bd[4 * k + 3], R: R}, sys.h[p])
+      let re = v is list ? v[0] : v
+      let im = v is list and p != q ? v[1] : 0.0
+      if not Number.isFinite(re) or not Number.isFinite(im) { throw Error("the new hopping between atoms {i + 1} and {j + 1} is not a number") }
+      sys.h[p] = re
+      sys.h[q] = re
+      if v is list { hi[p] = im
+        hi[q] = p == q ? 0.0 : -im
+        twisted = true }
+    } }
+  }
+  if twisted { sys.hi = hi }
+  return sys
+}
 fn add_electric(sys, E) {
   let s = sys.s
   for a in 0..3 { if s.pbc[a] and Math.abs(dot3(E, unit3(s.cell[a]))) > 1e-9 { throw Error("an electric field along a direction that repeats would make the potential grow without end: use a direction where the material ends") } }

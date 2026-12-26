@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-version="VERSION">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VelloTB: tight-binding workshop</title>
+<meta name="description" content="Draw or build a material, dope it, and calculate its electronic, optical, transport and mechanical properties with the tight-binding method, in the browser or on a cluster. Written in VelloScript.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http: https:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="theme-color" content="#0f7b6c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="velo-runtime.mjs">
+</head>
+<body data-tab="structure">
+<header id="head"></header>
+<nav id="rail" role="tablist" aria-label="VelloTB"></nav>
+<aside id="panel"></aside>
+<main id="page" hidden></main>
+<section id="stage">
+<canvas id="scene"></canvas><canvas id="over"></canvas>
+<div id="tools" class="float" role="toolbar"></div>
+<div id="views" class="float" role="toolbar"></div>
+<p id="hint"></p>
+<div id="run-strip" hidden></div>
+</section>
+<footer id="status"></footer>
+<div id="toasts" aria-live="polite"></div>
+<noscript>VelloTB needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+# panel_article.velo - the study as a paper: written by the calculation, corrected by the person, exported whole.
+use "./ui" { t, get_lang, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, toast, show, save_file, menu, dialog, pick_files, redraw }
+use "./state" { S, on, tell, copy_of, ask, change, run_study, stale }
+use "./panel_results" { specs, comparison, compare_controls, compare_numbers, progress_box }
+use "./panel_structure" { file_name }
+use "./plots" { svg_of }
+use "../tb/tb_article" { SECTIONS, section_title, section_html, order_refs, reference, reference_text, to_tex, tex_figures, to_markdown, to_html, escape_html, html_line }
+use "../tb/tb_models" { REFS }
+
+var katex = nil
+var asked = false
+let load = extern js { (url) => import(url) }
+fn want_katex() {
+  if asked { return nil }
+  asked = true
+  document.head.append(h("link", {rel: "stylesheet", href: "katex/katex.min.css"}))
+  load(str(URL("katex/katex.mjs", document.baseURI))).then(m => { katex = m["default"]
+    tell("article") }).catch(_ => { asked = false })
+}
+fn math(tex, block, output = "htmlAndMathml") = katex == nil ? "<code>" + escape_html(tex) + "</code>" : katex.renderToString(tex, {displayMode: block, throwOnError: false, output: output, strict: "ignore", trust: false})
+
+let drafts = {key: nil, article: nil, busy: false}
+fn own() = S.config.article ?? {}
+fn paper_lang() = own().lang ?? get_lang()
+fn set_own(where, v) { change(["article"] + where, v, {quiet: true})
+  tell("article") }
+# The draft follows the results; what the person wrote stays
+pub async fn refresh_draft() {
+  let R = S.results
+  if R == nil or drafts.busy { return nil }
+  let c = comparison()
+  let key = "{R.finished}|{paper_lang()}|{c == nil ? "" : "{c.rmse}|{c.source}|{c.align}|{c.window}|{c.dos?.relative}"}"
+  if key == drafts.key { return nil }
+  drafts.busy = true
+  try { let a = await ask("draft", {config: R.config, results: R, options: {lang: paper_lang(), comparison: c == nil ? nil : c + {x: [], bands: []}}})
+    drafts.article = a
+    drafts.key = key } catch e { toast(e.message, "bad")
+    drafts.key = key }
+  drafts.busy = false
+  tell("article")
+}
+pub fn whole() {
+  let d = drafts.article
+  if d == nil { return nil }
+  let o = own()
+  return {title: o.title ?? d.title, authors: o.authors ?? "", affiliation: o.affiliation ?? "", lang: paper_lang(), sections: d.sections + (o.sections ?? {})}
+}
+fn figures(paper) {
+  let out = {}
+  let f = specs(S.results)
+  let map = {bands: "bands", levels: "levels", dos: "dos", optics: "optics", transport: "transport", eos: "eos", phonons: "phonons", comparison: "comparison", scf: "scf", thermo: "thermo", relax: "relax", heat: "heat"}
+  for k, name in map { if f[name] != nil { out[k] = svg_of(f[name], {paper: paper, w: 480, h: 320, size: 13}) } }
+  return out
+}
+fn as_tex(a) = to_tex(a, tex_figures(S.results, comparison()), own().refs)
+fn print_paper(a) {
+  let old = document.querySelector("#print-frame")
+  if old != nil { old.remove() }
+  let f = h("iframe", {id: "print-frame", title: t("Paper to print", "Artigo para imprimir", "Artículo para imprimir")})
+  let page = to_html(a, (x, b) => math(x, b), figures(true), "", own().refs).replace("<head>", "<head><base href=\"" + escape_html(str(document.baseURI)) + "\"><link rel=\"stylesheet\" href=\"katex/katex.min.css\">")
+  f.addEventListener("load", _ => { setTimeout(() => { f.contentWindow.focus()
+    f.contentWindow.print() }, 500) })
+  f.srcdoc = page
+  document.body.append(f)
+  toast(t("In the print window, choose “Save as PDF”.", "Na janela de impressão, escolha “Salvar como PDF”.", "En la ventana de impresión, elija “Guardar como PDF”."))
+}
+fn download(kind) {
+  let a = whole()
+  let base = file_name() + "-paper"
+  match kind {
+    "tex" => { save_file(base + ".tex", as_tex(a), "application/x-tex") }
+    "md" => { save_file(base + ".md", to_markdown(a, own().refs), "text/markdown") }
+    "html" => { save_file(base + ".html", to_html(a, (x, b) => math(x, b, "mathml"), figures(true), "", own().refs), "text/html") }
+    _ => { print_paper(a) }
+  }
+}
+fn edit_section(id) {
+  let a = whole()
+  dialog(section_title(id, a.lang), close => {
+    let area = h("textarea", {class: "in code", rows: 18, spellcheck: "true", "aria-label": section_title(id, a.lang)})
+    area.value = a.sections[id] ?? ""
+    let view = h("div", {class: "paper preview"})
+    let refs = order_refs(a)
+    let draw = () => { let all = refs + order_refs({sections: {[id]: area.value}}).filter(k => not refs.includes(k))
+      view.innerHTML = section_html(area.value, all, (x, b) => math(x, b), figures(false)) }
+    draw()
+    var timer = nil
+    area.addEventListener("input", _ => { clearTimeout(timer)
+      timer = setTimeout(draw, 200) })
+    let put = before => { let i = area.selectionStart
+      area.setRangeText(before, i, area.selectionEnd, "end")
+      area.focus()
+      draw() }
+    return [h("div", {class: "row"}, button(t("Formula", "Fórmula", "Fórmula"), "function", _ => put("$E(\\mathbf\{k\})$"), {class: "quiet"}), button(t("Equation", "Equação", "Ecuación"), "calculate", _ => put("\n\n$$H \\psi = E S \\psi$$\n\n"), {class: "quiet"}), button(t("Reference", "Referência", "Referencia"), "format_quote", e => menu(e.currentTarget, keys(REFS + (own().refs ?? {})).map(k => ["format_quote", "{reference(k, own().refs).authors[0]} ({reference(k, own().refs).year})", () => put(" [@{k}]")])), {class: "quiet"}), button(t("Figure", "Figura", "Figura"), "image", e => menu(e.currentTarget, keys(figures(false)).map(k => ["image", k, () => put("\n\n![{k}](fig:{k})\n\n")])), {class: "quiet"})),
+      h("div", {class: "split"}, area, view),
+      note(t("**bold**, *italics*, - lists, | tables |, ### subheadings. Your text stays when the study runs again.", "**negrito**, *itálico*, - listas, | tabelas |, ### subtítulos. Seu texto fica quando o estudo roda de novo.", "**negrita**, *cursiva*, - listas, | tablas |, ### subtítulos. Su texto queda cuando el estudio corre de nuevo.")),
+      h("footer", {}, (own().sections ?? {})[id] == nil ? nil : button(t("Back to the automatic text", "Voltar ao texto automático", "Volver al texto automático"), "restart_alt", _ => { close()
+        set_own(["sections", id], nil) }), button(t("Cancel", "Cancelar", "Cancelar"), nil, _ => close()), button(t("Save", "Salvar", "Guardar"), "check", _ => { close()
+        set_own(["sections", id], area.value) }, {class: "main"}))]
+  }, {class: "wide"})
+}
+fn add_reference() {
+  let o = {key: "", authors: "", title: "", journal: "", volume: "", pages: "", year: "", doi: ""}
+  dialog(t("Add a reference", "Adicionar referência", "Añadir referencia"), close => [text(t("Short name for citing, such as smith2024", "Nome curto para citar, como silva2024", "Nombre corto para citar, como garcia2024"), "", v => { o.key = v.trim() }), text(t("Authors, separated by ;", "Autores, separados por ;", "Autores, separados por ;"), "", v => { o.authors = v }), text(t("Title", "Título", "Título"), "", v => { o.title = v.trim() }), grid(text(t("Journal", "Revista", "Revista"), "", v => { o.journal = v.trim() }, {wide: false}), text(t("Volume", "Volume", "Volumen"), "", v => { o.volume = v.trim() }, {wide: false}), text(t("Pages", "Páginas", "Páginas"), "", v => { o.pages = v.trim() }, {wide: false}), text(t("Year", "Ano", "Año"), "", v => { o.year = v.trim() }, {wide: false})), text("DOI", "", v => { o.doi = v.trim().replace(RegExp("^https?://(dx\\.)?doi\\.org/"), "") }), h("footer", {}, button(t("Add", "Adicionar", "Añadir"), "check", _ => {
+    if not RegExp("^[\\w-]+$").test(o.key) or o.authors.trim() == "" { return toast(t("Write a short name without spaces and at least one author.", "Escreva um nome curto sem espaços e ao menos um autor.", "Escriba un nombre corto sin espacios y al menos un autor."), "bad") }
+    let r = {authors: o.authors.split(";").map(x => x.trim()).filter(x => x != ""), title: o.title, year: o.year}
+    for k in ["volume", "pages", "doi"] { if o[k] != "" { r[k] = o[k] } }
+    if o.journal != "" { r.journal = o.journal }
+    close()
+    set_own(["refs", o.key], r)
+    toast(t("Cite it with [@{o.key}].", "Cite com [@{o.key}].", "Cítela con [@{o.key}]."), "good") }, {class: "main"}))])
+}
+pub fn page() {
+  want_katex()
+  if S.results == nil { return h("div", {class: "empty"}, icon("article"), h("h2", {}, t("The paper writes itself after a study", "O artigo se escreve depois de um estudo", "El artículo se escribe solo después de un estudio")), h("p", {}, t("Methods, equations, numbers and limits of what you calculated, ready to edit and export to LaTeX.", "Metodologia, equações, números e limites do que foi calculado, prontos para editar e exportar em LaTeX.", "Metodología, ecuaciones, números y límites de lo calculado, listos para editar y exportar a LaTeX.")), S.running != nil ? progress_box() : button(t("Run the study", "Rodar o estudo", "Correr el estudio"), "play_arrow", _ => run_study(), {class: "main", disabled: (S.open?.problems ?? []).length > 0})) }
+  refresh_draft()
+  let a = whole()
+  if a == nil { return h("div", {class: "empty"}, icon("hourglass_empty"), h("p", {}, t("Writing...", "Escrevendo...", "Escribiendo..."))) }
+  let refs = order_refs(a)
+  let figs = figures(false)
+  let count = {eq: 0, fig: 0, table: 0}
+  let mine = own().sections ?? {}
+  let R = S.results
+  let field = (k, label, cls) => { let e = h("input", {class: "in bare " + cls, "aria-label": label, placeholder: label, "data-key": "art-" + k})
+    e.value = a[k] ?? ""
+    e.addEventListener("change", _ => set_own([k], e.value.trim() == "" ? nil : e.value))
+    return e }
+  let body = SECTIONS.filter(id => id != "abstract").map(id => {
+    let box = h("div", {})
+    box.innerHTML = section_html(a.sections[id] ?? "", refs, (x, b) => math(x, b), figs, count)
+    return h("section", {class: "sec"}, h("h2", {}, section_title(id, a.lang), mine[id] != nil ? h("small", {class: "badge"}, t("edited", "editada", "editada")) : nil, button("", "edit", _ => edit_section(id), {class: "tool", title: t("Edit this section", "Editar esta seção", "Editar esta sección")})), box)
+  })
+  let abstract = h("div", {class: "abstract"})
+  abstract.innerHTML = "<p>" + html_line(a.sections.abstract ?? "", refs, (x, b) => math(x, b)) + "</p>"
+  let c = comparison()
+  return [
+    h("div", {class: "row controls"}, seg(paper_lang(), [["en", "English"], ["pt", "Português"], ["es", "Español"]], v => set_own(["lang"], v), {label: t("Language of the paper", "Idioma do artigo", "Idioma del artículo")}), h("span", {class: "grow"}), button("LaTeX", "download", _ => download("tex"), {class: "main"}), button("PDF", "print", _ => download("pdf")), button("Markdown", "download", _ => download("md")), button("HTML", "download", _ => download("html"))),
+    stale() ? h("p", {class: "stale"}, icon("history"), t("The project changed after this study: the paper describes the study that was run.", "O projeto mudou depois deste estudo: o artigo descreve o estudo que foi rodado.", "El proyecto cambió después de este estudio: el artículo describe el estudio que se corrió.")) : nil,
+    group("art-compare", t("Compare with DFT", "Comparar com DFT", "Comparar con DFT"), compare_controls() + [c == nil ? nil : compare_numbers(c)], {open: S.references.length > 0}),
+    h("article", {class: "paper"}, field("title", t("Title", "Título", "Título"), "title"), field("authors", t("Authors, separated by ;", "Autores, separados por ;", "Autores, separados por ;"), "who"), field("affiliation", t("Affiliation", "Afiliação", "Afiliación"), "who"),
+      h("section", {class: "sec"}, h("h2", {}, section_title("abstract", a.lang), mine.abstract != nil ? h("small", {class: "badge"}, t("edited", "editada", "editada")) : nil, button("", "edit", _ => edit_section("abstract"), {class: "tool", title: t("Edit this section", "Editar esta seção", "Editar esta sección")})), abstract), ...body,
+      h("section", {class: "sec"}, h("h2", {}, section_title("references", a.lang), button("", "add", _ => add_reference(), {class: "tool", title: t("Add a reference", "Adicionar referência", "Añadir referencia")})), h("ol", {class: "refs"}, refs.map(k => { let r = reference(k, own().refs)
+        return h("li", {id: "ref-" + k}, reference_text(r), r.doi == nil ? nil : [" ", h("a", {href: "https://doi.org/" + r.doi, target: "_blank", rel: "noopener"}, "doi")]) }))))
+  ].filter(x => x != nil)
+}

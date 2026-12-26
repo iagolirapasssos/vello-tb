@@ -1,0 +1,167 @@
+# panel_results.velo - what came out: numbers first, then the charts, the atoms, and the files to download.
+use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, toast, show, save_file, menu, dialog, pick_files }
+use "./state" { S, on, tell, copy_of, ask, set_project, run_study, stale, change }
+use "./panel_study" { stage_name }
+use "./panel_structure" { file_name }
+use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, transport_spec, thermo_spec, phonon_spec, phonon_dos_spec, heat_spec, eos_spec, relax_spec, scf_spec, dos_compare_spec, natural_window, svg_of }
+use "../tb/tb_export" { tables, csv_of }
+use "../tb/tb_compare" { compare_bands, compare_dos }
+
+let view = {window: nil, fat: true, over: false}
+fn fact(name, value, extra = nil) = h("div", {class: "fact"}, h("small", {}, name), h("b", {}, value), extra == nil ? nil : h("span", {}, extra))
+fn mass(v) = v == nil or not Number.isFinite(v) ? "∞" : show(v, 3)
+fn point_name(R, k) {
+  if k == nil { return "" }
+  for i, m in (R.bands?.marks ?? []) { let q = R.bands.x.findIndex(x => Math.abs(x - m.x) < 1e-9)
+    if q >= 0 and R.bands.k[q].every((x, a) => Math.abs(x - k[a]) < 2e-3) { return m.name.replace("G", "Γ") } }
+  return "({k.map(x => show(x, 3)).join(", ")})"
+}
+pub fn numbers(R) {
+  let out = []
+  let g = R.gap
+  if g != nil { out.push(fact("Gap", g.metal ? "0" : "{show(g.value, 3)} eV", g.metal ? t("metal or semimetal", "metal ou semimetal", "metal o semimetal") : R.system.dims == 0 ? "HOMO-LUMO" : g.direct ? t("direct", "direto", "directo") : t("indirect; vertical {show(g.direct_value, 3)} eV", "indireto; vertical {show(g.direct_value, 3)} eV", "indirecto; vertical {show(g.direct_value, 3)} eV")))
+    if not g.metal and g.k_top != nil and R.system.dims > 0 { out.push(fact(t("Band edges at", "Bordas das bandas em", "Bordes de las bandas en"), "{point_name(R, g.k_top)} → {point_name(R, g.k_bottom)}")) } }
+  if R.fermi != nil { out.push(fact(t("Fermi level", "Nível de Fermi", "Nivel de Fermi"), "{show(R.fermi, 4)} eV")) }
+  if R.velocity != nil { out.push(fact(t("Fermi velocity", "Velocidade de Fermi", "Velocidad de Fermi"), "{(R.velocity.value / 1e6).toFixed(3)} × 10⁶ m/s")) }
+  if R.masses != nil { for k in ["conduction", "valence"] { let m = R.masses[k]
+    if m.length > 0 { out.push(fact(k == "conduction" ? t("Electron mass", "Massa do elétron", "Masa del electrón") : t("Hole mass", "Massa do buraco", "Masa del hueco"), m[0].masses.map(mass).join(" / "), t("in electron masses", "em massas do elétron", "en masas del electrón"))) } } }
+  if R.moment != nil { let q = R.moment.reduce((a, b) => a + b, 0)
+    let a = R.moment.reduce((x, y) => x + Math.abs(y), 0)
+    out.push(fact(t("Magnetic moment", "Momento magnético", "Momento magnético"), "{show(q, 3)} μB", t("absolute sum {show(a, 3)}", "soma dos módulos {show(a, 3)}", "suma absoluta {show(a, 3)}"))) }
+  if R.topology != nil { out.push(fact(t("Chern number", "Número de Chern", "Número de Chern"), str(R.topology.chern))) }
+  if R.transport != nil { let i = R.transport.energies.findIndex(e => e >= R.fermi)
+    out.push(fact(t("Conductance at the Fermi level", "Condutância no nível de Fermi", "Conductancia en el nivel de Fermi"), "{show(R.transport.total[Math.max(0, i)], 3)} × 2e²/h")) }
+  if R.energy != nil { out.push(fact(t("Total energy", "Energia total", "Energía total"), "{show(R.energy.total, 4)} eV", "{show(R.energy.total / R.structure.atoms.length, 4)} eV / {t("atom", "átomo", "átomo")}")) }
+  if R.eos?.fit != nil { let f = R.eos.fit
+    out.push(fact(f.unit == "GPa" ? t("Volume at rest", "Volume de equilíbrio", "Volumen de equilibrio") : f.unit == "N/m" ? t("Area at rest", "Área de equilíbrio", "Área de equilibrio") : t("Length at rest", "Comprimento de equilíbrio", "Longitud de equilibrio"), "{show(f.v0, 3)} {f.unit == "GPa" ? "Å³" : f.unit == "N/m" ? "Å²" : "Å"}"))
+    if R.elastic == nil { out.push(fact(t("Bulk modulus", "Módulo volumétrico", "Módulo volumétrico"), "{show(f.bulk, 1)} {f.unit}")) } }
+  if R.elastic != nil { let e = R.elastic
+    if e.dims == 3 { out.push(fact(t("Bulk modulus", "Módulo volumétrico", "Módulo volumétrico"), "{show(e.bulk, 1)} GPa"), fact(t("Shear modulus", "Módulo de cisalhamento", "Módulo de corte"), "{show(e.shear, 1)} GPa"), fact(t("Young's modulus", "Módulo de Young", "Módulo de Young"), "{show(e.young, 1)} GPa"), fact("Poisson", show(e.poisson, 3))) }
+    if e.dims == 2 { out.push(fact(t("Young's modulus (2D)", "Módulo de Young (2D)", "Módulo de Young (2D)"), "{show(e.young_x, 1)} N/m", "≈ {show(e.young_x / (R.config?.study?.elastic?.thickness ?? 3.35) * 10, 0)} GPa"), fact("Poisson", show(e.poisson_x, 3))) }
+    if e.dims == 1 { out.push(fact(t("Stiffness", "Rigidez", "Rigidez"), "{show(e.stiffness, 2)} nN", e.young != nil ? "{show(e.young, 0)} GPa" : nil)) } }
+  if R.phonons != nil { out.push(fact(t("Highest vibration", "Maior vibração", "Mayor vibración"), "{show(Math.max(...R.phonons.bands.map(b => Math.max(...b))), 2)} THz", "{show(Math.max(...R.phonons.bands.map(b => Math.max(...b))) * 33.35641, 0)} cm⁻¹")) }
+  return h("div", {class: "facts-grid"}, out)
+}
+fn atom_table(R) {
+  let a = R.structure.atoms
+  let many = Math.min(a.length, 200)
+  let f = R.energy?.forces
+  let heads = ["#", t("Element", "Elemento", "Elemento"), "x", "y", "z"] + (R.charge != nil ? [t("Charge (e)", "Carga (e)", "Carga (e)")] : []) + (R.moment != nil ? ["m (μB)"] : []) + (f != nil ? [t("Force (eV/Å)", "Força (eV/Å)", "Fuerza (eV/Å)")] : [])
+  let size = i => f[i] is list ? Math.hypot(...f[i]) : Math.hypot(f[3 * i], f[3 * i + 1], f[3 * i + 2])
+  return h("div", {class: "scroll-x"}, h("table", {class: "data"}, h("thead", {}, h("tr", {}, heads.map(x => h("th", {}, x)))), h("tbody", {}, a.slice(0, many).map((x, i) => h("tr", {}, h("td", {}, str(i + 1)), h("td", {}, x[0]), [1, 2, 3].map(k => h("td", {}, x[k].toFixed(3))), R.charge != nil ? h("td", {}, show(R.charge[i], 4)) : nil, R.moment != nil ? h("td", {}, show(R.moment[i], 4)) : nil, f != nil ? h("td", {}, show(size(i), 4)) : nil))), a.length > many ? h("caption", {}, t("The first {many} atoms. The file has all {a.length}.", "Os primeiros {many} átomos. O arquivo tem todos os {a.length}.", "Los primeros {many} átomos. El archivo tiene los {a.length}.")) : nil))
+}
+fn matrix(e) = h("div", {class: "scroll-x"}, h("table", {class: "data"}, h("caption", {}, "C ({e.unit})"), h("tr", {}, h("th", {}, ""), e.names.map(n => h("th", {}, n))), e.C.map((r, i) => h("tr", {}, h("th", {}, e.names[i]), r.map(x => h("td", {}, show(Math.abs(x) < 1e-6 ? 0.0 : x, 1)))))))
+fn plain(x) = JSON.stringify(x, (k, v) => v is map or v is list or v == nil ? (v != nil and v.BYTES_PER_ELEMENT != nil ? Array.from(v) : v) : v)
+fn downloads(R) {
+  let base = file_name()
+  return h("div", {class: "tiles three"}, button("CSV", "table", e => menu(e.currentTarget, tables(R).map(x => ["table", x.title, () => { save_file("{base}-{x.name}.csv", csv_of(R, x.name), "text/csv") }])), {class: "tile"}),
+    button("JSON", "data_object", async _ => { save_file(base + "-results.json", await ask("json", {results: R}), "application/json") }, {class: "tile"}), button("HDF5", "database", async _ => { let b = await ask("hdf5", {results: R})
+      save_file(base + "-results.h5", Blob([b]), "application/x-hdf5") }, {class: "tile"}))
+}
+# ---------- files from DFT ----------
+pub fn import_reference() {
+  pick_files(".csv,.dat,.gnu,.txt,.xml,.json,*", true, async files => {
+    for f in files {
+      try { let r = await ask("read-reference", {text: f.text, name: f.name})
+        r.name = f.name
+        S.references = S.references.filter(x => x.kind != r.kind) + [r]
+        S.comparison = nil
+        toast(r.kind == "dos" ? t("Density of states read from {f.name}.", "Densidade de estados lida de {f.name}.", "Densidad de estados leída de {f.name}.") : t("{r.bands[0].length} bands read from {f.name}.", "{r.bands[0].length} bandas lidas de {f.name}.", "{r.bands[0].length} bandas leídas de {f.name}."), "good") } catch e { toast(e.message, "bad") }
+    }
+    tell("reference")
+  })
+}
+# the comparison with the files, kept until something changes
+pub fn comparison() {
+  let R = S.results
+  if R == nil or S.references.length == 0 { return nil }
+  if S.comparison != nil { return S.comparison }
+  let o = {window: S.compare.window, align: S.compare.align, shift: S.compare.shift, fermi: S.compare.fermi}
+  var out = nil
+  try {
+    for r in S.references {
+      if r.kind != "dos" and R.bands != nil and R.bands.x.length > 1 { let c = compare_bands(R.bands, R.fermi, r, o)
+        if c != nil { out = (out ?? {}) + c + {source: r.name} } }
+      if r.kind == "dos" and R.dos != nil { out = (out ?? {}) + {dos: compare_dos(R.dos, R.fermi, r, o)} }
+    }
+  } catch e { toast(e.message, "bad") }
+  S.comparison = out
+  return out
+}
+pub fn compare_controls() {
+  let c = S.compare
+  let set_ = (k, v) => { c[k] = v
+    S.comparison = nil
+    tell("reference") }
+  return [h("div", {class: "row"}, button(t("Import DFT data", "Importar dados de DFT", "Importar datos de DFT"), "upload_file", _ => import_reference()), S.references.map(r => h("span", {class: "chip"}, r.name, button("", "close", _ => { S.references = S.references.filter(x => x != r)
+      S.comparison = nil
+      tell("reference") }, {class: "tool", title: t("Remove", "Remover", "Quitar")})))),
+    note(t("Quantum ESPRESSO (.dat, .gnu), VASP (EIGENVAL, DOSCAR, vasprun.xml), or a CSV with k in the first column.", "Quantum ESPRESSO (.dat, .gnu), VASP (EIGENVAL, DOSCAR, vasprun.xml) ou um CSV com k na primeira coluna.", "Quantum ESPRESSO (.dat, .gnu), VASP (EIGENVAL, DOSCAR, vasprun.xml) o un CSV con k en la primera columna.")),
+    S.references.length == 0 ? nil : grid(choice(t("Put at zero", "Colocar no zero", "Poner en cero"), c.align, [["valence", t("the top of the valence", "o topo da valência", "el tope de la valencia")], ["fermi", t("the Fermi level", "o nível de Fermi", "el nivel de Fermi")], ["none", t("nothing", "nada", "nada")]], v => set_("align", v)), num(t("From", "De", "Desde"), c.window[0], v => set_("window", [v, c.window[1]]), {unit: "eV", key: "cw0"}), num(t("To", "Até", "Hasta"), c.window[1], v => set_("window", [c.window[0], v]), {unit: "eV", key: "cw1"}), num(t("Shift of the reference", "Deslocar a referência", "Desplazar la referencia"), c.shift, v => set_("shift", v), {unit: "eV", step: 0.01}), num(t("Fermi level of the reference", "Nível de Fermi da referência", "Nivel de Fermi de la referencia"), c.fermi, v => set_("fermi", v), {unit: "eV", empty: true, placeholder: t("from the file", "do arquivo", "del archivo")}))]
+}
+pub fn compare_spec(R, c) {
+  let b = R.bands
+  let lines = b.channels[0].bands.map((e, i) => ({x: b.x, y: Array.from(e).map(x => x - c.zero[0]), series: 0, wide: 1.4, name: t("This model", "Este modelo", "Este modelo"), label: t("Band {i + 1}", "Banda {i + 1}", "Banda {i + 1}")})).filter(l => Math.min(...l.y) < c.window[1] and Math.max(...l.y) > c.window[0])
+  return {title: t("This model and DFT", "Este modelo e DFT", "Este modelo y DFT"), file: "bands-comparison", x: [b.x[0], b.x[b.x.length - 1]], y: c.window, marks: b.marks, ylabel: t("Energy (eV)", "Energia (eV)", "Energía (eV)"), lines: lines, dots: c.bands.map(e => ({x: c.x, y: e, r: 1.7, series: 1, name: "DFT", opacity: 0.85})), levels: [{y: 0.0}], nearest: true}
+}
+pub fn compare_numbers(c) = h("div", {class: "facts-grid"}, c.rmse == nil ? nil : [fact("RMSE", "{show(c.rmse, 4)} eV", t("{c.points} points", "{c.points} pontos", "{c.points} puntos")), fact(t("Mean error", "Erro médio", "Error medio"), "{show(c.mae, 4)} eV"), fact(t("Largest error", "Maior erro", "Mayor error"), "{show(c.worst, 3)} eV"), c.valence == nil ? nil : fact(t("RMSE, valence", "RMSE, valência", "RMSE, valencia"), "{show(c.valence, 4)} eV"), c.conduction == nil ? nil : fact(t("RMSE, conduction", "RMSE, condução", "RMSE, conducción"), "{show(c.conduction, 4)} eV"), c.gap == nil ? nil : fact("Gap", "{show(c.gap.ours, 3)} / {show(c.gap.theirs, 3)} eV", t("model / DFT", "modelo / DFT", "modelo / DFT"))].filter(x => x != nil), c.dos == nil ? nil : [fact(t("DOS, difference", "DOS, diferença", "DOS, diferencia"), "{show(c.dos.relative * 100, 1)}%"), fact(t("DOS, correlation", "DOS, correlação", "DOS, correlación"), show(c.dos.correlation, 3))])
+
+# every figure of the results, for the page of results and for the paper
+pub fn specs(R) {
+  let out = {}
+  if R.bands != nil and R.bands.x.length > 1 { out.bands = bands_spec(R, view) }
+  if R.levels != nil { out.levels = levels_spec(R) }
+  if R.dos != nil { out.dos = dos_spec(R, view) }
+  if R.optics != nil { out.optics = optics_spec(R) }
+  if R.transport != nil { out.transport = transport_spec(R)
+    out.thermo = thermo_spec(R) }
+  if R.scf != nil { out.scf = scf_spec(R) }
+  if R.relax != nil and R.relax.track.length > 1 { out.relax = relax_spec(R) }
+  if R.eos != nil { out.eos = eos_spec(R) }
+  if R.phonons != nil { out.phonons = phonon_spec(R)
+    if R.phonons.dos != nil { out["phonon-dos"] = phonon_dos_spec(R)
+      out.heat = heat_spec(R) } }
+  let c = comparison()
+  if c?.rmse != nil { out.comparison = compare_spec(R, c) }
+  if c?.dos != nil { out["dos-comparison"] = dos_compare_spec(c.dos) }
+  return out
+}
+pub fn notes_of(R) = R.notes == nil or R.notes.length == 0 ? nil : h("div", {class: "problems soft"}, h("b", {}, t("Notes of the calculation", "Notas do cálculo", "Notas del cálculo")), h("ul", {}, R.notes.map(x => h("li", {}, x))))
+pub fn progress_box() {
+  let r = S.running
+  if r == nil { return nil }
+  let p = r.progress
+  let list = r.kind == "program" ? ["program"] : ["structure", "relax", "ground", "bands", "dos", "masses", "optics", "topology", "transport", "energy", "eos", "elastic", "phonons"].filter(k => r.seen[k] == true or p.stage == k)
+  let share = p.total > 0 ? p.done / p.total : nil
+  let bar = h("div", {class: "bar" + (share == nil ? " wait" : ""), role: "progressbar", "aria-label": stage_name(p.stage)}, h("i", {}))
+  if share != nil { bar.firstChild.style.width = "{(share * 100).toFixed(1)}%" }
+  return h("section", {class: "progress"}, h("div", {class: "row"}, h("b", {}, stage_name(p.stage)), h("span", {class: "soft"}, p.total > 1 ? "{p.done} / {p.total}" : p.text ?? "")), bar, h("p", {class: "stages"}, list.map(k => h("span", {class: k == p.stage ? "now" : ""}, stage_name(k)))))
+}
+pub fn page(box) {
+  let R = S.results
+  if R == nil { return h("div", {class: "empty"}, icon("query_stats"), h("h2", {}, t("No results yet", "Ainda sem resultados", "Aún sin resultados")), h("p", {}, t("Run the study to see bands, densities, light, elasticity and phonons here.", "Rode o estudo para ver aqui bandas, densidades, luz, elasticidade e fônons.", "Corra el estudio para ver aquí bandas, densidades, luz, elasticidad y fonones.")), S.running != nil ? progress_box() : button(t("Run the study", "Rodar o estudo", "Correr el estudio"), "play_arrow", _ => run_study(), {class: "main", disabled: (S.open?.problems ?? []).length > 0})) }
+  let w = view.window ?? natural_window(R)
+  let again = () => { tell("results", {}) }
+  let f = specs(R)
+  let big = ["bands", "dos", "levels", "comparison"]
+  let c = comparison()
+  let place = R.place == "this computer" ? t("this computer", "este computador", "esta computadora") : R.place
+  let head = h("header", {class: "results-head"}, h("div", {}, h("h2", {}, R.name == "" or R.name == nil ? R.plan.formula : R.name), h("p", {class: "soft"}, t("{R.system.orbitals} orbitals, {show(R.times.total, 1)} s on {R.cores} cores of {place}", "{R.system.orbitals} orbitais, {show(R.times.total, 1)} s em {R.cores} núcleos de {place}", "{R.system.orbitals} orbitales, {show(R.times.total, 1)} s en {R.cores} núcleos de {place}"))), stale() ? h("p", {class: "stale"}, icon("history"), t("The project changed after this study.", "O projeto mudou depois deste estudo.", "El proyecto cambió después de este estudio."), " ", button(t("Run again", "Rodar de novo", "Correr de nuevo"), nil, _ => run_study(), {class: "quiet", disabled: S.running != nil})) : nil)
+  let controls = R.bands == nil and R.dos == nil ? nil : h("div", {class: "row controls"}, num(t("Energies from", "Energias de", "Energías desde"), w[0], v => { view.window = [v, w[1]]
+      again() }, {unit: "eV", key: "rw0"}), num(t("to", "até", "hasta"), w[1], v => { view.window = [w[0], v]
+      again() }, {unit: "eV", key: "rw1"}), R.bands != nil and R.bands.groups.length > 1 ? check(t("Orbital colors", "Cores dos orbitais", "Colores de los orbitales"), view.fat, v => { view.fat = v
+      again() }) : nil, view.window == nil ? nil : button(t("Whole range", "Faixa inteira", "Rango completo"), "zoom_out_map", _ => { view.window = nil
+      again() }, {class: "quiet"}))
+  let order = ["bands", "levels", "dos", "comparison", "dos-comparison", "optics", "transport", "thermo", "scf", "relax", "eos", "phonons", "phonon-dos", "heat"]
+  return [progress_box(), head, numbers(R), notes_of(R), controls, h("div", {class: "charts"}, order.filter(k => f[k] != nil).map(k => chart(f[k]))),
+    c == nil ? nil : [h("h3", {class: "sub"}, t("Difference from DFT", "Diferença em relação ao DFT", "Diferencia respecto al DFT")), compare_numbers(c)],
+    R.elastic?.C != nil ? [h("h3", {class: "sub"}, t("Elastic constants", "Constantes elásticas", "Constantes elásticas")), matrix(R.elastic)] : nil,
+    group("atoms-table", t("Atoms", "Átomos", "Átomos"), [atom_table(R)]),
+    group("compare", t("Compare with DFT", "Comparar com DFT", "Comparar con DFT"), compare_controls(), {open: S.references.length > 0}),
+    h("h3", {class: "sub"}, t("Download the results", "Baixar os resultados", "Descargar los resultados")), downloads(R),
+    R.relax != nil ? button(t("Use the relaxed structure in the project", "Usar a estrutura relaxada no projeto", "Usar la estructura relajada en el proyecto"), "deployed_code", _ => { let next = copy_of(S.config)
+      next.structure = copy_of(R.relax.structure) + {steps: []}
+      set_project(next, {fit: true})
+      toast(t("The project now has the relaxed atoms.", "O projeto agora tem os átomos relaxados.", "El proyecto ahora tiene los átomos relajados."), "good") }, {class: "quiet"}) : nil,
+    h("h3", {class: "sub"}, t("Time of each part", "Tempo de cada parte", "Tiempo de cada parte")), h("p", {class: "note"}, keys(R.times).filter(k => k != "total").map(k => "{stage_name(k)}: {show(R.times[k], 2)} s").join(" · "))].flat().filter(x => x != nil)
+}

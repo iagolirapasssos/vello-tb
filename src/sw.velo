@@ -1,0 +1,13 @@
+# sw.velo - keeps the IDE working without a network: new files first, the saved ones when there is no connection.
+# The build turns this file into one plain script, so it uses nothing but the browser.
+let NAME = "vellotb-VERSION"
+let me = globalThis
+fn clean() = me.caches.keys().then(all => Promise.all(all.filter(k => k.startsWith("vellotb-") and k != NAME).map(k => me.caches.delete(k)))).then(_ => me.clients.claim())
+fn answer(request) = fetch(request).then(r => {
+  if r.ok { let copy = r.clone()
+    me.caches.open(NAME).then(c => c.put(request, copy)) }
+  return r
+}).catch(_ => me.caches.match(request, {ignoreSearch: true}).then(r => r == nil ? Response.error() : r))
+me.addEventListener("install", _ => { me.skipWaiting() })
+me.addEventListener("activate", e => { e.waitUntil(clean()) })
+me.addEventListener("fetch", e => { if e.request.method == "GET" and URL(e.request.url).origin == me.location.origin { e.respondWith(answer(e.request)) } })

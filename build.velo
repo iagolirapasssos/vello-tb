@@ -4,6 +4,7 @@ use fs
 use path
 use os
 use "./src/ide/style" { STYLE }
+use js "./node_modules/velo-lang/src/compiler/index.js" { compile }
 
 let OUT = "dist"
 let TMP = ".build"
@@ -77,7 +78,7 @@ const __v = globalThis.__velo;
 """)
 # one file that runs anywhere Node does: the runtime travels inside it
 put("tb-cluster.mjs", """#!/usr/bin/env node
-{BANNER}const \{ createRuntime \} = await import("data:text/javascript;base64,{btoa(unescape(encodeURIComponent(cluster.runtime)))}");
+{BANNER}const \{ createRuntime \} = await import("data:text/javascript;base64,{Buffer.from(cluster.runtime, "utf8").toString("base64")}");
 createRuntime(\{ node: null, lang: "en", libBase: "", out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s), readLine: () => "" \});
 const __v = globalThis.__velo;
 {cluster.code}
@@ -86,7 +87,9 @@ const __v = globalThis.__velo;
 # ---------- pages and files ----------
 put("style.css", STYLE.trim() + "\n")
 put("index.html", fs.read("src/static/index.html").replaceAll("VERSION", VERSION))
-for f in ["icon.svg", "icons.woff2", "manifest.webmanifest", "sw.js"] { if fs.exists("src/static/" + f) { put(f, ""), fs.copy("src/static/" + f, path.join(OUT, f)) } }
+for f in ["icon.svg", "icons.woff2", "manifest.webmanifest"] { fs.copy("src/static/" + f, path.join(OUT, f)) }
+# the service worker cannot load modules, so the few helpers it needs from the runtime go inside it
+put("sw.js", BANNER + "const __v = \{ eq: (a, b) => a === b, and: (a, b) => a ? b() : a, truthy: Boolean, MAP_PROTO: null \};\n" + compile(fs.read("src/sw.velo").replace("VERSION", VERSION), {target: "web", release: true}).code.replace(RegExp("^const __v = globalThis\\.__velo;\\n"), ""))
 fs.mkdir(path.join(OUT, "fonts"))
 for f in ["ibm-plex-sans/files/ibm-plex-sans-latin-400-normal", "ibm-plex-sans/files/ibm-plex-sans-latin-500-normal", "ibm-plex-sans/files/ibm-plex-sans-latin-600-normal", "ibm-plex-sans/files/ibm-plex-sans-latin-ext-400-normal", "ibm-plex-mono/files/ibm-plex-mono-latin-400-normal"] { fs.copy(path.join("node_modules/@fontsource", f + ".woff2"), path.join(OUT, "fonts", path.base(f) + ".woff2")) }
 # formulas: KaTeX, kept here so that nothing is fetched from other sites

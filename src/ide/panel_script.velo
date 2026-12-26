@@ -1,0 +1,229 @@
+# panel_script.velo - VelloScript inside the IDE. A program can run any study, and two functions, `structure` and
+# `hamiltonian`, can change every study that the buttons start.
+use "./ui" { t, h, icon, button, seg, note, toast, link, menu, show, group, save_file }
+use "./state" { S, tell, ask, change, run_program, stop_run, set_project, copy_of, reopen, keep }
+use "./plots" { chart }
+use "../tb/tb_io" { to_csv }
+
+pub let GITHUB = "https://github.com/iagolirapasssos/velo-lang"
+pub let DOCS = "https://iagolirapasssos.github.io/velo-lang/"
+let view = {tab: "program", out: [], ran: false}
+
+let RIBBON = """# The gap of armchair ribbons falls with their width, in three families
+let width = []
+let gap = []
+for n in 3..=20 \{
+  let c = \{
+    model: "graphene-pz",
+    structure: \{build: \{kind: "ribbon", edge: "armchair", width: n, cap: "H", sheet: \{prototype: "honeycomb", a: 2.46, elements: ["C"]\}\}\},
+    study: \{dos: false, optics: false, transport: false, charges: false, masses: false, energy: false, eos: false, elastic: false, phonons: false\}
+  \}
+  let r = await study(c)
+  width.push(n)
+  gap.push(r.gap.value)
+  print("N = \{n\}: \{r.gap.value.toFixed(3)\} eV")
+\}
+plot("Gap of armchair ribbons", \{"N": width, "Gap (eV)": gap\}, \{dots: true\})
+"""
+let DISORDER = """# Conductance of a nanotube with vacancies, averaged over random places
+let runs = 6
+var mean = nil
+var energies = nil
+for seed in 1..=runs \{
+  let r = await study(\{
+    model: "graphene-pz",
+    structure: \{build: \{kind: "nanotube", n: 6, m: 6, cells: 1\}\},
+    study: \{bands: false, dos: false, optics: false, charges: false, masses: false, energy: false, eos: false, elastic: false, phonons: false,
+      transport: \{on: true, range: [-1.5, 1.5], points: 61, device: \{cells: 6, steps: [\{op: "vacancy", count: 2, seed: seed\}]\}\}\}
+  \})
+  energies = Array.from(r.transport.energies).map(e => e - r.fermi)
+  let g = Array.from(r.transport.total)
+  mean = mean == nil ? g : mean.map((x, i) => x + g[i])
+  print("sample \{seed\} of \{runs\}")
+\}
+plot("Mean conductance with two vacancies", \{"E - E_F (eV)": energies, "G (2e2/h)": mean.map(x => x / runs)\})
+"""
+let MOLECULE = """# Build any structure by hand: here, a double helix of atoms
+let atoms = []
+for i in 0..60 \{
+  let a = 0.35 * i
+  atoms.push(["C", 4 * Math.cos(a), 4 * Math.sin(a), 0.5 * i])
+  atoms.push(["N", 4 * Math.cos(a + Math.PI), 4 * Math.sin(a + Math.PI), 0.5 * i])
+\}
+open(\{name: "Double helix", model: "harrison", structure: \{cell: [[20, 0, 0], [0, 20, 0], [0, 0, 40]], pbc: [false, false, false], atoms: atoms\}\})
+"""
+let LIBRARY = """# The library itself: H(k), eigenvalues, and a Chern number across a phase transition
+let phase = []
+let number = []
+for q in 0..=12 \{
+  let model = JSON.parse(JSON.stringify(tb.MODELS["haldane"]))
+  let s = tb.build(model.structure)
+  let sys = tb.assemble(s, model, \{\}, \{\})
+  let mass = 0.05 * q
+  let with_mass = tb.edit_hoppings(sys, (x, v) => x.r == 0 ? (x.i == 1 ? mass : -mass) : v)
+  phase.push(mass)
+  number.push(tb.chern(with_mass, 1, 14).chern)
+\}
+print(number)
+plot("Chern number and sublattice mass", \{"Mass (eV)": phase, "Chern number": number\}, \{dots: true\})
+"""
+let HOOK_KEKULE = """# These functions change every study started with the Run button.
+# structure(s): the atoms, before anything is calculated. hamiltonian(sys): the matrix elements.
+fn hamiltonian(sys) \{
+  # bonds along y become 10% stronger
+  return tb.edit_hoppings(sys, (x, t) => x.r > 0 and Math.abs(x.d[0]) < 0.1 ? t * 1.1 : t)
+\}
+"""
+let HOOK_BUMP = """# A bump in the middle of the sheet. Hoppings that depend on distance feel it.
+fn structure(s) \{
+  let c = s.center()
+  let height = 1.5
+  let width = 5.0
+  for i in 0..s.count() \{
+    let p = s.at(i)
+    let r2 = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2
+    s.place(i, [p[0], p[1], p[2] + height * Math.exp(-r2 / width ** 2)])
+  \}
+  return s
+\}
+"""
+let HOOK_DISORDER = """# Anderson disorder: a random energy on each atom, always the same for the same atom
+fn hamiltonian(sys) \{
+  let W = 0.5
+  let random = i => \{ let x = Math.sin(i * 12.9898) * 43758.5453
+    return x - Math.floor(x) - 0.5 \}
+  return tb.edit_hoppings(sys, (x, t) => x.r == 0 and x.a == x.b ? t + W * random(x.i) : t)
+\}
+"""
+fn examples() = view.tab == "program" ? [[t("Gap and width of ribbons", "Gap e largura de fitas", "Gap y ancho de cintas"), RIBBON], [t("Disorder in a nanotube", "Desordem em um nanotubo", "Desorden en un nanotubo"), DISORDER], [t("A structure of your own", "Uma estrutura sua", "Una estructura propia"), MOLECULE], [t("Chern number and mass", "Número de Chern e massa", "Número de Chern y masa"), LIBRARY]] : [[t("Stronger bonds in one direction", "Ligações mais fortes em uma direção", "Enlaces más fuertes en una dirección"), HOOK_KEKULE], [t("A bump on the sheet", "Uma saliência na folha", "Una protuberancia en la lámina"), HOOK_BUMP], [t("Random energies (Anderson)", "Energias aleatórias (Anderson)", "Energías aleatorias (Anderson)"), HOOK_DISORDER]]
+fn code_now() = (S.config.script is map ? S.config.script[view.tab] : nil) ?? (view.tab == "program" ? RIBBON : HOOK_KEKULE)
+fn save_code(v) { let old = S.config.script is map ? S.config.script : {}
+  change("script", old + {[view.tab]: v}, {quiet: true}) }
+
+# ---------- the editor: a textarea over the same text in colors ----------
+let WORDS = RegExp("(#[^\\n]*)|(\"\"\"[\\s\\S]*?\"\"\"|\"(?:[^\"\\\\\\n]|\\\\.)*\"?)|\\b(let|var|fn|return|if|else|for|in|while|loop|break|continue|match|use|pub|async|await|class|enum|try|catch|throw|nil|true|false|and|or|not|is|self|with|extern)\\b|\\b(tb|project|study|plot|table|open|show|pool|print)\\b|\\b(\\d[\\w.]*)\\b", "g")
+fn colored(code) {
+  let out = []
+  var at = 0
+  for m in Array.from(code.matchAll(WORDS)) {
+    if m.index > at { out.push(code.slice(at, m.index)) }
+    let kind = m[1] != nil ? "c" : m[2] != nil ? "s" : m[3] != nil ? "k" : m[4] != nil ? "b" : "n"
+    out.push(h("span", {class: "x" + kind}, m[0]))
+    at = m.index + m[0].length
+  }
+  out.push(code.slice(at) + "\n")
+  return out
+}
+fn editor() {
+  let back = h("pre", {"aria-hidden": "true"})
+  let nums = h("div", {class: "nums", "aria-hidden": "true"})
+  let area = h("textarea", {spellcheck: "false", autocomplete: "off", autocapitalize: "off", wrap: "off", "aria-label": "VelloScript", "data-key": "code"})
+  area.value = code_now()
+  let draw = () => { back.replaceChildren(...colored(area.value))
+    let n = area.value.split("\n").length
+    nums.textContent = Array.from({length: n}, (_, i) => str(i + 1)).join("\n") }
+  let follow = () => { back.style.transform = "translate({-area.scrollLeft}px, {-area.scrollTop}px)"
+    nums.style.transform = "translateY({-area.scrollTop}px)" }
+  draw()
+  area.addEventListener("input", _ => { draw()
+    follow() })
+  area.addEventListener("change", _ => save_code(area.value))
+  area.addEventListener("scroll", _ => follow())
+  area.addEventListener("keydown", e => {
+    if e.key == "Tab" and not e.shiftKey { e.preventDefault()
+      area.setRangeText("  ", area.selectionStart, area.selectionEnd, "end")
+      draw()
+      follow() }
+    if e.key == "Enter" and (e.ctrlKey or e.metaKey) { e.preventDefault()
+      save_code(area.value)
+      start(area.value) }
+    if e.key == "Enter" and not e.ctrlKey and not e.metaKey { e.preventDefault()
+      let line = area.value.slice(0, area.selectionStart).split("\n").pop()
+      let pad = line.match(RegExp("^ *"))[0] + (line.trimEnd().endsWith("\{") ? "  " : "")
+      area.setRangeText("\n" + pad, area.selectionStart, area.selectionEnd, "end")
+      draw()
+      follow() }
+  })
+  return {box: h("div", {class: "editor"}, h("div", {class: "gutter"}, nums), h("div", {class: "code-wrap"}, back, area)), area: area}
+}
+fn add_out(x) { view.out.push(x)
+  if view.out.length > 400 { view.out.shift() }
+  tell("script-out") }
+async fn start(code) {
+  if S.running != nil { return nil }
+  let r = await ask("compile", {code: code, hooks: view.tab == "hooks"})
+  if r.error != nil { view.out = [{t: "bad", text: r.error}]
+    return tell("script") }
+  if view.tab == "hooks" {
+    S.hooks = r.code
+    view.out = [{t: "good", text: t("On. The next studies use your functions, and the drawing shows your structure.", "Ligado. Os próximos estudos usam suas funções, e o desenho mostra sua estrutura.", "Activado. Los próximos estudios usan sus funciones, y el dibujo muestra su estructura.")}]
+    tell("script")
+    reopen()
+    return nil
+  }
+  view.out = []
+  let began = Date.now()
+  run_program(r.code, m => {
+    if m.t == "print" { add_out({t: "text", text: m.text}) }
+    if m.t == "plot" or m.t == "table" { add_out(m) }
+    if m.t == "open" { let c = m.config
+      set_project(c.structure != nil and c.model == nil ? copy_of(S.config) + {structure: c.structure} : c.structure == nil ? copy_of(S.config) + c : c, {fit: true}) }
+    if m.t == "results" { S.results = m.results
+      S.results_of = "script"
+      S.comparison = nil
+      tell("results", {fresh: true, stay: true})
+      add_out({t: "good", text: t("The results are on the Results page.", "Os resultados estão na página Resultados.", "Los resultados están en la página Resultados.")}) }
+    if m.t == "done" { if m.value != nil { add_out({t: "text", text: m.value}) }
+      add_out({t: "good", text: t("Finished in {show((Date.now() - began) / 1000, 1)} s.", "Terminou em {show((Date.now() - began) / 1000, 1)} s.", "Terminó en {show((Date.now() - began) / 1000, 1)} s.")})
+      tell("script") }
+    if m.t == "failed" { add_out({t: "bad", text: m.error})
+      tell("script") }
+  })
+  tell("script")
+}
+fn drawn(m) {
+  let names = keys(m.columns)
+  let x = Array.from(m.columns[names[0]])
+  let o = m.options ?? {}
+  let ys = names.slice(1).map(k => Array.from(m.columns[k]))
+  let all = ys.flat().filter(v => Number.isFinite(v))
+  let [lo, hi] = [Math.min(...all), Math.max(...all)]
+  let pad = (hi - lo) * 0.06 + (hi == lo ? 1 : 0)
+  let edge = (Math.max(...x) - Math.min(...x)) * (o.dots == true ? 0.03 : 0)
+  let lines = ys.map((y, i) => ({x: x, y: y, series: i, name: names[i + 1]}))
+  return chart({title: m.title, file: "script", x: [Math.min(...x) - edge, Math.max(...x) + edge], y: [lo - pad, hi + pad], xlabel: names[0], ylabel: names.length == 2 ? names[1] : nil, lines: lines, dots: o.dots == true ? lines.map(l => l + {r: 3.5}) : []})
+}
+pub fn output() {
+  let out = []
+  for m in view.out {
+    if m.t == "plot" { out.push(drawn(m)) }
+    else if m.t == "table" { let names = keys(m.columns)
+      let rows = m.columns[names[0]].length
+      out.push(h("div", {class: "scroll-x"}, h("table", {class: "data"}, h("caption", {}, m.title ?? "", " ", button("CSV", "download", _ => save_file("table.csv", to_csv(m.columns), "text/csv"), {class: "quiet"})), h("tr", {}, names.map(n => h("th", {}, n))), Array.from({length: Math.min(300, rows)}, (_, i) => h("tr", {}, names.map(n => h("td", {}, str(m.columns[n][i]))))))))
+    } else { out.push(h("pre", {class: "line " + m.t}, m.text.replace(RegExp("\\n$"), ""))) }
+  }
+  return out.length == 0 ? [h("p", {class: "note"}, t("What the program prints and plots appears here.", "O que o programa imprime e desenha aparece aqui.", "Lo que el programa imprime y dibuja aparece aquí."))] : out
+}
+pub fn page() {
+  let e = editor()
+  let on = S.hooks != ""
+  let box = h("div", {class: "output", id: "script-out"}, output())
+  return [
+    h("div", {class: "row controls"}, seg(view.tab, [["program", t("Program", "Programa", "Programa")], ["hooks", t("Change the studies", "Mudar os estudos", "Cambiar los estudios")]], v => { view.tab = v
+        view.out = []
+        tell("script") }), button(t("Examples", "Exemplos", "Ejemplos"), "auto_stories", x => menu(x.currentTarget, examples().map(q => ["code", q[0], () => { save_code(q[1])
+        tell("script") }])), {class: "quiet"}), h("span", {class: "grow"}),
+      link("GitHub", GITHUB, "code"), link(t("VelloScript documentation", "Documentação da VelloScript", "Documentación de VelloScript"), DOCS, "menu_book"),
+      view.tab == "hooks" and on ? button(t("Turn off", "Desligar", "Apagar"), "toggle_off", _ => { S.hooks = ""
+        view.out = []
+        tell("script")
+        reopen() }) : nil,
+      S.running != nil ? button(t("Stop", "Parar", "Detener"), "stop", _ => { stop_run()
+        tell("script") }, {class: "main"}) : button(view.tab == "hooks" ? (on ? t("Apply again", "Aplicar de novo", "Aplicar de nuevo") : t("Apply", "Aplicar", "Aplicar")) : t("Run", "Rodar", "Correr"), view.tab == "hooks" ? "check" : "play_arrow", _ => { save_code(e.area.value)
+        start(e.area.value) }, {class: "main", title: "Ctrl + Enter"})),
+    h("div", {class: "script"}, e.box, box),
+    group("script-help", t("What a program can use", "O que um programa pode usar", "Lo que un programa puede usar"), [h("dl", {class: "help"}, [
+      ["project", t("the project open now, as a map", "o projeto aberto agora, como um mapa", "el proyecto abierto ahora, como un mapa")], ["await study(config)", t("runs a whole study on every core, or on the cluster, and gives the results", "roda um estudo inteiro em todos os núcleos, ou no cluster, e devolve os resultados", "corre un estudio completo en todos los núcleos, o en el clúster, y devuelve los resultados")], ["plot(title, columns)", t("draws a chart; the first column is x", "desenha um gráfico; a primeira coluna é x", "dibuja un gráfico; la primera columna es x")], ["table(title, columns)", t("shows a table", "mostra uma tabela", "muestra una tabla")], ["open(project)", t("opens a project or a structure in the editor", "abre um projeto ou uma estrutura no editor", "abre un proyecto o una estructura en el editor")], ["show(results)", t("puts results on the Results page and in the paper", "põe resultados na página Resultados e no artigo", "pone resultados en la página Resultados y en el artículo")], ["tb", t("the whole library: build, assemble, levels_at, edit_hoppings, chern, MODELS...", "a biblioteca inteira: build, assemble, levels_at, edit_hoppings, chern, MODELS...", "la biblioteca completa: build, assemble, levels_at, edit_hoppings, chern, MODELS...")]
+    ].flatMap(x => [h("dt", {}, h("code", {}, x[0])), h("dd", {}, x[1])]))])
+  ]
+}

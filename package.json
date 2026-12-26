@@ -15,5 +15,8 @@
     "@fontsource/ibm-plex-sans": "^6.0.0",
     "katex": "^0.19.2",
     "velo-lang": "^1.6.9"
+  },
+  "devDependencies": {
+    "material-symbols": "^0.51.0"
   }
 }

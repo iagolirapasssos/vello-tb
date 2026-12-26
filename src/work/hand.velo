@@ -33,11 +33,18 @@ pub fn hand(port) {
 # The functions `structure` and `hamiltonian` of the user's program, already compiled to JavaScript. Only the page of
 # the person who wrote it does this: a cluster never receives code.
 pub fn make_hooks(code: str) {
-  globalThis.tb = tb
-  let run = extern js { (code) => new Function(code + "\nreturn {structure: typeof structure === 'function' ? structure : null, hamiltonian: typeof hamiltonian === 'function' ? hamiltonian : null}")() }
+  let page = globalThis
+  page.tb = tb
+  page.structure = nil
+  page.hamiltonian = nil
+  # top-level functions of a program are kept as globals
+  let run = extern js { (code) => { new Function(code)(); return {structure: globalThis.structure, hamiltonian: globalThis.hamiltonian}; } }
   let h = run(code)
-  return h.structure == nil and h.hamiltonian == nil ? nil : h
+  let one = f => typeof_(f) ? f : nil
+  let out = {structure: one(h.structure), hamiltonian: one(h.hamiltonian)}
+  return out.structure == nil and out.hamiltonian == nil ? nil : out
 }
+let typeof_ = extern js { (f) => typeof f === "function" }
 
 # Several hands behind one pool, the kind `study` asks for. Jobs go to whoever is free.
 pub fn team(name: str) {

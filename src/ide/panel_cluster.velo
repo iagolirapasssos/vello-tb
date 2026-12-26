@@ -1,0 +1,57 @@
+# panel_cluster.velo - three steps to another computer: download one file, run it, paste the address it prints.
+use "./ui" { t, h, icon, button, num, text, check, grid, note, heading, group, toast, link, show }
+use "./state" { S, tell, ask, cores, keep }
+
+let form = {line: "", url: "http://127.0.0.1:7071", token: "", busy: false, error: ""}
+# The program prints one line, address#token. Both can come glued or apart
+fn read_line(v) {
+  let q = v.trim().split("#")
+  if q.length == 2 { form.url = q[0]
+    form.token = q[1] } else { form.url = q[0] }
+}
+fn message(e) = e == "token" ? t("The cluster answered, but the token is not the one it printed.", "O cluster respondeu, mas o token não é o que ele mostrou.", "El clúster respondió, pero el token no es el que mostró.") : e == "other" ? t("Something else answers at this address.", "Outra coisa responde neste endereço.", "Otra cosa responde en esta dirección.") : t("Nothing answered. Is the program running, and can this computer reach that address? A page opened by https only reaches this computer (127.0.0.1) or an https address: use the ssh line below for the others.", "Nada respondeu. O programa está rodando, e este computador alcança esse endereço? Uma página aberta por https só alcança este computador (127.0.0.1) ou um endereço https: para os outros, use a linha de ssh abaixo.", "Nada respondió. ¿Está corriendo el programa, y esta computadora alcanza esa dirección? Una página abierta por https solo alcanza esta computadora (127.0.0.1) o una dirección https: para las demás, use la línea de ssh de abajo.")
+pub async fn connect(url, token, quiet = false) {
+  form.busy = true
+  form.error = ""
+  tell("cluster")
+  try {
+    let o = await ask("hello", {url: url, token: token})
+    S.cluster = {url: url, token: token, info: o}
+    # only the address is kept; the token stays in this tab
+    keep("cluster", url)
+    toast(t("Connected to {o.host}: {o.cores} cores.", "Conectado a {o.host}: {o.cores} núcleos.", "Conectado a {o.host}: {o.cores} núcleos."), "good")
+  } catch e { form.error = message(e.message)
+    S.cluster = nil }
+  form.busy = false
+  tell("cluster")
+}
+pub fn disconnect() { S.cluster = nil
+  tell("cluster") }
+fn command(words) {
+  let b = button("", "content_copy", _ => { navigator.clipboard.writeText(words).then(() => toast(t("Copied.", "Copiado.", "Copiado."), "good")).catch(_ => nil) }, {class: "tool", title: t("Copy", "Copiar", "Copiar")})
+  return h("div", {class: "command"}, h("code", {}, words), b)
+}
+pub fn panel() {
+  let c = S.cluster
+  let here = [heading("Cluster")]
+  if c != nil {
+    let i = c.info
+    return here + [h("div", {class: "summary good"}, icon("dns"), h("h3", {}, i.host), h("p", {}, t("{i.cores} cores in {(i.machines ?? 1)} computer(s). Every study runs there now, and the browser only draws.", "{i.cores} núcleos em {(i.machines ?? 1)} computador(es). Todo estudo roda lá agora, e o navegador só desenha.", "{i.cores} núcleos en {(i.machines ?? 1)} computadora(s). Todo estudio corre allí ahora, y el navegador solo dibuja.")), h("p", {class: "soft"}, c.url), h("div", {class: "row"}, button(t("Look again", "Conferir de novo", "Comprobar de nuevo"), "refresh", _ => { connect(c.url, c.token) }), button(t("Disconnect", "Desconectar", "Desconectar"), "link_off", _ => disconnect(), {class: "quiet"}))), note(t("Add more computers with the line that the program printed: vellotb-cluster join.", "Junte mais computadores com a linha que o programa mostrou, a que tem join.", "Añada más computadoras con la línea que mostró el programa, la que tiene join.")), more_steps()]
+  }
+  let file = h("a", {class: "btn", href: "tb-cluster.mjs", download: "tb-cluster.mjs"}, icon("download"), h("span", {}, "tb-cluster.mjs"))
+  let field = text(t("Paste the line that it printed", "Cole a linha que ele mostrou", "Pegue la línea que mostró"), form.token == "" ? "" : "{form.url}#{form.token}", v => { read_line(v)
+    if form.token != "" { connect(form.url, form.token) } }, {placeholder: "http://127.0.0.1:7071#...", key: "cluster-line"})
+  return here + [
+    note(t("Now: {cores()} cores of this computer. With another computer, a server or many of them, big studies leave the browser completely.", "Agora: {cores()} núcleos deste computador. Com outro computador, um servidor ou vários, os estudos grandes saem completamente do navegador.", "Ahora: {cores()} núcleos de esta computadora. Con otra computadora, un servidor o varios, los estudios grandes salen por completo del navegador.")),
+    h("ol", {class: "howto"},
+      h("li", {}, h("b", {}, t("Download one file", "Baixe um arquivo", "Descargue un archivo")), h("p", {}, t("It needs only Node.js 18 or newer on the other computer.", "Precisa só do Node.js 18 ou mais novo no outro computador.", "Solo necesita Node.js 18 o más nuevo en la otra computadora."), " ", link("nodejs.org", "https://nodejs.org/")), file),
+      h("li", {}, h("b", {}, t("Run it there", "Rode-o lá", "Ejecútelo allí")), command("node tb-cluster.mjs")),
+      h("li", {}, h("b", {}, t("Connect", "Conecte", "Conecte")), field, button(form.busy ? t("Connecting...", "Conectando...", "Conectando...") : t("Connect", "Conectar", "Conectar"), "lan", _ => { let v = document.querySelector("[data-key='cluster-line']").value
+        read_line(v)
+        connect(form.url, form.token) }, {class: "main", disabled: form.busy}), form.error == "" ? nil : h("p", {class: "note bad", role: "alert"}, form.error))),
+    more_steps()
+  ]
+}
+fn more_steps() = h("div", {}, group("cluster-ssh", t("A server far away", "Um servidor distante", "Un servidor lejano"), [note(t("Start the program on the server, then open a tunnel from this computer and connect to 127.0.0.1:", "Inicie o programa no servidor, depois abra um túnel neste computador e conecte em 127.0.0.1:", "Inicie el programa en el servidor, luego abra un túnel desde esta computadora y conéctese a 127.0.0.1:")), command("ssh -L 7071:127.0.0.1:7071 user@server")]),
+  group("cluster-many", t("Many computers together", "Vários computadores juntos", "Varias computadoras juntas"), [note(t("Let the first one listen to the network, then run the join line on each of the others:", "Deixe o primeiro ouvir a rede, depois rode a linha join em cada um dos outros:", "Deje que la primera escuche la red, luego ejecute la línea join en cada una de las otras:")), command("node tb-cluster.mjs --host 0.0.0.0"), command("node tb-cluster.mjs join http://FIRST:7071 --token TOKEN"), note(t("On a machine with Slurm, put the join line in a job script: each job adds its cores while it runs.", "Em máquinas com Slurm, ponha a linha join em um script de job: cada job soma seus núcleos enquanto roda.", "En máquinas con Slurm, ponga la línea join en un script de trabajo: cada trabajo suma sus núcleos mientras corre."))]),
+  group("cluster-safe", t("What travels", "O que viaja", "Qué viaja"), [note(t("Only numbers and names: the atoms, the model and the k-points go, the energies come back. Your program is never sent, so studies with your own functions run on this computer. The token changes each time the program starts, unless you choose one.", "Só números e nomes: vão os átomos, o modelo e os pontos k, voltam as energias. Seu programa nunca é enviado, então estudos com funções suas rodam neste computador. O token muda a cada vez que o programa inicia, a menos que você escolha um.", "Solo números y nombres: van los átomos, el modelo y los puntos k, vuelven las energías. Su programa nunca se envía, así que los estudios con funciones propias corren en esta computadora. El token cambia cada vez que el programa inicia, a menos que usted elija uno."))]))

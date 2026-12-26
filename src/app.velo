@@ -1,0 +1,501 @@
+# app.velo - the page: the drawing in the middle, one panel at a time beside it, and the pages of results.
+# Nothing here calculates: every answer comes from a worker or from a cluster.
+use dom
+use "./ide/ui" { t, h, icon, button, tool, num, text, choice, check, seg, grid, note, redraw, toast, dialog, menu, link, show, save_file, heading }
+use "./ide/state" { S, on, tell, load_settings, set_setting, is_dark, set_project, change, add_step, undo, redo, can_undo, can_redo, copy_of, last_project, reopen, run_study, stop_run, stale, cores, keep }
+use "./ide/viewer" { viewer }
+use "./ide/scene" { make_scene, to_stl }
+use "./ide/catalog" { projects }
+use "./ide/panel_structure" as structure_panel
+use "./ide/panel_model" as model_panel
+use "./ide/panel_study" as study_panel
+use "./ide/panel_results" as results_page
+use "./ide/panel_article" as article_page
+use "./ide/panel_script" as script_page
+use "./ide/panel_cluster" as cluster_panel
+use "./tb/tb_elements" { element }
+
+let REPO = "https://github.com/iagolirapasssos/vello-tb"
+fn tabs() = [["structure", t("Structure", "Estrutura", "Estructura"), "hub"], ["model", t("Model", "Modelo", "Modelo"), "tune"], ["study", t("Study", "Estudo", "Estudio"), "science"], ["results", t("Results", "Resultados", "Resultados"), "query_stats"], ["article", t("Article", "Artigo", "Artículo"), "article"], ["script", "VelloScript", "code"], ["cluster", "Cluster", "dns"]]
+let WIDE = ["results", "article", "script"]
+
+let box = {head: dom.get("#head"), rail: dom.get("#rail"), panel: dom.get("#panel"), page: dom.get("#page"), stage: dom.get("#stage"), tools: dom.get("#tools"), views: dom.get("#views"), status: dom.get("#status"), hint: dom.get("#hint"), run: dom.get("#run-strip")}
+let V = viewer(dom.get("#scene"), dom.get("#over"))
+var scene = nil
+var fit_next = true
+var rubber = nil            # the bond being drawn, or the rectangle of a selection
+
+# ---------- header ----------
+fn draw_head() { redraw(box.head, () => {
+  let name = h("input", {class: "in bare project-name", "aria-label": t("Name of the project", "Nome do projeto", "Nombre del proyecto"), placeholder: t("Untitled project", "Projeto sem nome", "Proyecto sin nombre"), "data-key": "project-name"})
+  name.value = S.config.name ?? ""
+  name.addEventListener("change", _ => change("name", name.value.trim(), {quiet: true}))
+  let logo = h("a", {class: "logo", href: "./", title: "VelloTB"}, h("img", {src: "icon.svg", alt: "", width: 28, height: 28}), h("b", {}, "Vello", h("span", {}, "TB")))
+  let problems = (S.open?.problems ?? []).length > 0
+  let c = S.cluster
+  return [logo, button(t("New", "Novo", "Nuevo"), "add", _ => start_dialog(), {class: "quiet keep"}), name,
+    tool("undo", t("Undo (Ctrl+Z)", "Desfazer (Ctrl+Z)", "Deshacer (Ctrl+Z)"), _ => undo()), tool("redo", t("Redo (Ctrl+Y)", "Refazer (Ctrl+Y)", "Rehacer (Ctrl+Y)"), _ => redo()),
+    h("span", {class: "grow"}),
+    button(c == nil ? t("{cores()} cores here", "{cores()} núcleos aqui", "{cores()} núcleos aquí") : "{c.info.host}: {c.info.cores}", c == nil ? "memory" : "dns", _ => go("cluster"), {class: "quiet chip-btn" + (c == nil ? "" : " on"), title: t("Where studies run", "Onde os estudos rodam", "Dónde corren los estudios")}),
+    tool("folder_open", t("Project", "Projeto", "Proyecto"), e => menu(e.currentTarget, [["add", t("New project", "Novo projeto", "Nuevo proyecto"), () => start_dialog()], ["upload_file", t("Open a project", "Abrir um projeto", "Abrir un proyecto"), () => study_panel.open_project()], ["download", t("Save as YAML", "Salvar em YAML", "Guardar en YAML"), () => { study_panel.save_project("yaml") }], ["download", t("Save as JSON", "Salvar em JSON", "Guardar en JSON"), () => { study_panel.save_project("json") }]])),
+    tool("settings", t("Settings", "Configurações", "Configuración"), e => menu(e.currentTarget, [t("Language", "Idioma", "Idioma")] + [["en", "English"], ["pt", "Português"], ["es", "Español"]].map(x => [S.settings.lang == x[0] ? "check" : "translate", x[1], () => set_setting("lang", x[0])]) + [t("Theme", "Tema", "Tema"), [S.settings.theme == "auto" ? "check" : "contrast", t("Same as the system", "Igual ao sistema", "Igual al sistema"), () => set_setting("theme", "auto")], [S.settings.theme == "light" ? "check" : "light_mode", t("Light", "Claro", "Claro"), () => set_setting("theme", "light")], [S.settings.theme == "dark" ? "check" : "dark_mode", t("Dark", "Escuro", "Oscuro"), () => set_setting("theme", "dark")]])),
+    tool("help", t("Help and links", "Ajuda e links", "Ayuda y enlaces"), _ => about()),
+    S.running != nil ? button(t("Stop", "Parar", "Detener"), "stop", _ => stop_run(), {class: "main run"}) : button(t("Run", "Rodar", "Correr"), "play_arrow", _ => { run_study()
+      if not WIDE.includes(S.tab) { draw_strip() } }, {class: "main run", disabled: problems, title: problems ? t("Something needs fixing: see Study", "Algo precisa de correção: veja Estudo", "Algo necesita corrección: vea Estudio") : t("Run the study (Ctrl+Enter)", "Rodar o estudo (Ctrl+Enter)", "Correr el estudio (Ctrl+Enter)")})]
+})
+  let b = box.head.querySelectorAll(".tool")
+  if b.length > 1 { b[0].disabled = not can_undo()
+    b[1].disabled = not can_redo() } }
+fn draw_rail() { redraw(box.rail, () => tabs().map(x => { let b = h("button", {type: "button", role: "tab", class: S.tab == x[0] ? "on" : "", "aria-selected": S.tab == x[0] ? "true" : "false", "data-key": "tab-" + x[0]}, icon(x[2]), h("span", {}, x[1]), x[0] == "study" and (S.open?.problems ?? []).length > 0 ? h("i", {class: "dot bad"}) : x[0] == "results" and S.results != nil ? h("i", {class: "dot" + (stale() ? " old" : "")}) : nil)
+  b.addEventListener("click", _ => go(x[0]))
+  return b })) }
+pub fn go(tab) {
+  S.tab = tab
+  keep("tab", tab)
+  document.body.dataset.tab = tab
+  document.body.classList.toggle("wide", WIDE.includes(tab))
+  draw_rail()
+  draw_panel(true)
+  if not WIDE.includes(tab) { V.ask() }
+}
+fn draw_panel(top = false) {
+  let wide = WIDE.includes(S.tab)
+  box.panel.hidden = wide
+  box.page.hidden = not wide
+  let target = wide ? box.page : box.panel
+  if wide { box.panel.replaceChildren() } else { box.page.replaceChildren() }
+  redraw(target, () => match S.tab {
+    "structure" => structure_panel.panel(), "model" => model_panel.panel(), "study" => study_panel.panel(), "results" => results_page.page(target), "article" => article_page.page(), "script" => script_page.page(), _ => cluster_panel.panel()
+  })
+  if top { target.scrollTop = 0 }
+  draw_strip()
+}
+# while a study runs the drawing shows how it goes
+fn draw_strip() {
+  let show_ = S.running != nil and not WIDE.includes(S.tab)
+  box.run.hidden = not show_
+  if show_ { box.run.replaceChildren(results_page.progress_box()) }
+}
+
+# ---------- the drawing ----------
+let STYLES = ["ball", "stick", "fill", "wire"]
+fn atoms_() = S.open?.structure?.atoms ?? []
+fn color_values() {
+  let R = S.results
+  if R == nil or stale() or R.structure.atoms.length != atoms_().length { return nil }
+  return S.view.color == "charge" ? R.charge : S.view.color == "moment" ? R.moment : nil
+}
+fn draw_scene() {
+  let o = S.open
+  if o?.structure == nil { return nil }
+  let v = S.view
+  let big = o.structure.atoms.length
+  # copies on the screen only: fewer when the cell is already large
+  let room = Math.max(1, Math.floor(60000 / Math.max(1, big)))
+  let copies = v.copies.slice()
+  while copies[0] * copies[1] * copies[2] > room { let k = copies.indexOf(Math.max(...copies))
+    copies[k] -= 1 }
+  scene = make_scene(o.structure, o.bonds, {style: v.style, copies: copies, color: v.color, values: color_values(), selected: S.selected, box: v.box, labels: v.labels, elements: S.config.elements, dark: is_dark()})
+  scene.paint = paint
+  V.scene(scene)
+  if fit_next { fit_next = false
+    V.fit(scene.center, scene.radius) }
+}
+fn theme() { let c = window.getComputedStyle(document.documentElement)
+  V.theme({back: c.getPropertyValue("--stage").trim(), ink: c.getPropertyValue("--ink").trim(), mark: c.getPropertyValue("--mark").trim()}) }
+# the small axes in the corner, and what the mouse is doing
+fn paint(c, project, s) {
+  let A = V.axes()
+  let o = [34 * s.d, s.h - 34 * s.d]
+  let long = 20 * s.d
+  c.lineWidth = 2 * s.d
+  c.font = "600 {Math.round(10 * s.d)}px 'IBM Plex Sans', sans-serif"
+  c.textAlign = "center"
+  c.textBaseline = "middle"
+  for i, name in ["x", "y", "z"] { let q = [A[0][i], A[1][i]]
+    c.strokeStyle = ["#d9544f", "#2f9e57", "#2f74d0"][i]
+    c.fillStyle = c.strokeStyle
+    c.beginPath()
+    c.moveTo(o[0], o[1])
+    c.lineTo(o[0] + q[0] * long, o[1] - q[1] * long)
+    c.stroke()
+    if Math.hypot(q[0], q[1]) > 0.2 { c.fillText(name, o[0] + q[0] * long * 1.45, o[1] - q[1] * long * 1.45) } }
+  if rubber != nil {
+    c.strokeStyle = window.getComputedStyle(document.documentElement).getPropertyValue("--mark").trim()
+    c.lineWidth = 2 * s.d
+    if rubber.rect != nil { let r = rubber.rect.map(x => x * s.d)
+      c.setLineDash([5 * s.d, 4 * s.d])
+      c.strokeRect(r[0], r[1], r[2] - r[0], r[3] - r[1])
+      c.setLineDash([]) }
+    else { let a = project(rubber.from)
+      let b = project(rubber.to)
+      c.beginPath()
+      c.moveTo(a[0], a[1])
+      c.lineTo(b[0], b[1])
+      c.stroke()
+      c.beginPath()
+      c.arc(b[0], b[1], Math.max(4, 0.35 * b[3]), 0, 2 * Math.PI)
+      c.stroke() }
+  }
+}
+fn tool_list() = [["look", "3d_rotation", t("Turn: drag. Shift + drag moves, the wheel zooms", "Girar: arraste. Shift + arrastar move, a roda aproxima", "Girar: arrastre. Shift + arrastrar mueve, la rueda acerca")], ["select", "select_all", t("Select: click or draw a box. Shift adds", "Selecionar: clique ou desenhe uma caixa. Shift soma", "Seleccionar: clic o dibuje una caja. Shift suma")],
+  ["add", "add_circle", t("Draw atoms: click on empty space, or drag from an atom to bond a new one", "Desenhar átomos: clique no vazio, ou arraste de um átomo para ligar um novo", "Dibujar átomos: clic en el vacío, o arrastre desde un átomo para enlazar uno nuevo")], ["swap", "format_paint", t("Dope: click or drag over the atoms to replace", "Dopar: clique ou arraste sobre os átomos a trocar", "Dopar: clic o arrastre sobre los átomos a cambiar")],
+  ["erase", "ink_eraser", t("Erase: click an atom to remove it", "Apagar: clique em um átomo para removê-lo", "Borrar: clic en un átomo para quitarlo")], ["move", "open_with", t("Move: drag an atom, or the selected ones together", "Mover: arraste um átomo, ou os selecionados juntos", "Mover: arrastre un átomo, o los seleccionados juntos")]]
+fn draw_tools() { redraw(box.tools, () => {
+  let e = h("button", {type: "button", class: "elem big", title: t("Element to draw and dope with", "Elemento para desenhar e dopar", "Elemento para dibujar y dopar"), "data-key": "element"}, h("i", {}), S.element)
+  e.firstChild.style.background = element(S.element, S.config.elements).color ?? "#999"
+  e.addEventListener("click", _ => structure_panel.pick_element(t("Element", "Elemento", "Elemento"), x => { S.element = x
+    if not ["add", "swap"].includes(S.tool) { S.tool = "swap" }
+    draw_tools() }))
+  return tool_list().map(x => tool(x[1], x[2], _ => { S.tool = x[0]
+    draw_tools() }, S.tool == x[0])) + [e]
+})
+  dom.get("#scene").dataset.tool = S.tool
+  box.hint.textContent = tool_list().find(x => x[0] == S.tool)[2] }
+fn draw_views() { redraw(box.views, () => {
+  let v = S.view
+  let set_ = (k, x) => { v[k] = x
+    draw_scene()
+    draw_views() }
+  let has = S.results != nil and not stale() and S.results.structure.atoms.length == atoms_().length
+  return [
+    tool("fit_screen", t("See everything", "Ver tudo", "Ver todo"), _ => V.fit(scene.center, scene.radius)),
+    tool("view_in_ar", t("Point of view", "Ponto de vista", "Punto de vista"), e => menu(e.currentTarget, [["flip_to_front", t("From the top (z)", "De cima (z)", "Desde arriba (z)"), () => V.look("z")], ["flip_to_front", t("From the side (x)", "De lado (x)", "De lado (x)"), () => V.look("x")], ["flip_to_front", t("From the front (y)", "De frente (y)", "De frente (y)"), () => V.look("y")], ["3d_rotation", t("Three quarters", "Em perspectiva livre", "Vista libre"), () => V.look("free")], nil, [V.is_perspective() ? "check" : "deployed_code", t("Perspective", "Perspectiva", "Perspectiva"), () => V.set_perspective(not V.is_perspective())]])),
+    tool("grain", t("Look of the atoms", "Aparência dos átomos", "Aspecto de los átomos"), e => menu(e.currentTarget, STYLES.map(s => [v.style == s ? "check" : "circle", s == "ball" ? t("Balls and sticks", "Bolas e varetas", "Bolas y varillas") : s == "stick" ? t("Sticks", "Varetas", "Varillas") : s == "fill" ? t("Space filling", "Preenchimento de espaço", "Espacio lleno") : t("Lines", "Linhas", "Líneas"), () => set_("style", s)]) + [t("Labels", "Rótulos", "Etiquetas")] + [["none", t("None", "Nenhum", "Ninguna")], ["element", t("Elements", "Elementos", "Elementos")], ["number", t("Numbers", "Números", "Números")]].map(x => [v.labels == x[0] ? "check" : "label", x[1], () => set_("labels", x[0])]) + [t("Colors", "Cores", "Colores"), [v.color == "element" ? "check" : "palette", t("Elements", "Elementos", "Elementos"), () => set_("color", "element")]] + (has and S.results.charge != nil ? [[v.color == "charge" ? "check" : "palette", t("Charge", "Carga", "Carga"), () => set_("color", "charge")]] : []) + (has and S.results.moment != nil ? [[v.color == "moment" ? "check" : "palette", t("Magnetic moment", "Momento magnético", "Momento magnético"), () => set_("color", "moment")]] : []) + [nil, [v.box ? "check" : "crop_free", t("Frame of the cell", "Contorno da célula", "Marco de la celda"), () => set_("box", not v.box)]])),
+    (S.open?.structure?.pbc ?? []).some(p => p) ? tool("view_module", t("Repeat on the screen", "Repetir na tela", "Repetir en pantalla"), _ => repeat_dialog(), v.copies.some(c => c > 1)) : nil,
+    tool("photo_camera", t("Render: picture or 3D print", "Renderizar: imagem ou impressão 3D", "Renderizar: imagen o impresión 3D"), _ => render_dialog())
+  ]
+}) }
+fn repeat_dialog() {
+  dialog(t("Repeat on the screen", "Repetir na tela", "Repetir en pantalla"), close => [note(t("Shows copies of the cell around it. The study does not change: to make the cell itself larger, use Multiply the cell.", "Mostra cópias da célula em volta. O estudo não muda: para aumentar a célula de verdade, use Multiplicar a célula.", "Muestra copias de la celda alrededor. El estudio no cambia: para agrandar la celda misma, use Multiplicar la celda.")),
+    grid(...["a", "b", "c"].map((k, i) => S.open.structure.pbc[i] ? num([t("Horizontal (a)", "Horizontal (a)", "Horizontal (a)"), t("Vertical (b)", "Vertical (b)", "Vertical (b)"), t("Depth (c)", "Profundidade (c)", "Profundidad (c)")][i], S.view.copies[i], v => { S.view.copies[i] = v
+      fit_next = true
+      draw_scene()
+      draw_views() }, {whole: true, min: 1, max: 12}) : nil)),
+    h("footer", {}, button(t("Make it the real cell", "Tornar a célula real", "Hacerla la celda real"), "grid_view", _ => { let n = S.view.copies.slice()
+      S.view.copies = [1, 1, 1]
+      close()
+      fit_next = true
+      if n.some(c => c > 1) { add_step({op: "supercell", n: n}) } }, {class: "quiet"}), button(t("Done", "Pronto", "Listo"), "check", _ => close(), {class: "main"}))])
+}
+fn render_dialog() {
+  let o = {size: 2400, shape: "4:3", back: is_dark() ? "stage" : "white", scale: 5.0}
+  dialog(t("Render", "Renderizar", "Renderizar"), (close, body) => {
+    let img = h("img", {class: "render", alt: t("Picture of the structure", "Imagem da estrutura", "Imagen de la estructura")})
+    let dims = () => { let [a, b] = o.shape == "screen" ? [box.stage.clientWidth, box.stage.clientHeight] : o.shape.split(":").map(Number)
+      return a >= b ? [o.size, Math.round(o.size * b / a)] : [Math.round(o.size * a / b), o.size] }
+    let color = () => o.back == "white" ? "#ffffff" : o.back == "black" ? "#000000" : nil
+    let make = (many, done) => { let d = dims()
+      let k = many / Math.max(...d)
+      let was = rubber
+      scene.paint = nil
+      V.scene(scene)
+      V.picture(Math.round(d[0] * k), Math.round(d[1] * k), color(), b => { scene.paint = paint
+        V.scene(scene)
+        done(b) }) }
+    let preview = () => { make(900, b => { if img.src != "" { URL.revokeObjectURL(img.src) }
+      img.src = URL.createObjectURL(b) }) }
+    preview()
+    return [img, grid(choice(t("Shape", "Formato", "Formato"), o.shape, [["4:3", "4:3"], ["16:9", "16:9"], ["1:1", "1:1"], ["3:4", "3:4"], ["screen", t("as on the screen", "como na tela", "como en pantalla")]], v => { o.shape = v
+      preview() }), num(t("Longer side", "Lado maior", "Lado mayor"), o.size, v => { o.size = v }, {whole: true, unit: "px", min: 200, max: 8000, step: 100}), choice(t("Background", "Fundo", "Fondo"), o.back, [["white", t("White", "Branco", "Blanco")], ["black", t("Black", "Preto", "Negro")], ["stage", t("As on the screen", "Como na tela", "Como en pantalla")]], v => { o.back = v
+      preview() })),
+      h("footer", {}, button(t("Save PNG", "Salvar PNG", "Guardar PNG"), "photo_camera", _ => { make(o.size, b => { save_file(structure_panel.file_name() + ".png", b) }) }, {class: "main"})),
+      h("h3", {class: "sub"}, t("For a 3D printer", "Para impressora 3D", "Para impresora 3D")), h("div", {class: "row"}, num(t("Scale", "Escala", "Escala"), o.scale, v => { o.scale = v }, {unit: "mm/Å", min: 0.1}), button(t("Save STL", "Salvar STL", "Guardar STL"), "print", _ => { let b = to_stl(make_scene(S.open.structure, S.open.bonds, {style: S.view.style == "wire" ? "stick" : S.view.style, copies: S.view.copies, box: false}), o.scale)
+        save_file(structure_panel.file_name() + ".stl", Blob([b]), "model/stl") }))]
+  }, {class: "wide"})
+}
+
+# ---------- editing with the mouse ----------
+fn pos(i) = atoms_()[i].slice(1, 4)
+fn drawn_by_hand() = S.config.structure?.atoms != nil and (S.config.structure.steps ?? []).length == 0
+fn edit_atoms(f) { let next = copy_of(S.config)
+  f(next.structure.atoms)
+  Reflect.deleteProperty(next.structure, "normals")
+  set_project(next) }
+fn add_atom(p) {
+  let q = p.map(x => Number(x.toFixed(4)))
+  if atoms_().some(a => Math.hypot(a[1] - q[0], a[2] - q[1], a[3] - q[2]) < 0.4) { return toast(t("There is already an atom there.", "Já existe um átomo aí.", "Ya hay un átomo ahí."), "bad") }
+  if drawn_by_hand() { edit_atoms(a => { a.push([S.element] + q) }) } else { add_step({op: "adatom", "with": S.element, pos: q}) }
+}
+fn swap_atoms(list) {
+  let who = list.filter(i => atoms_()[i][0] != S.element)
+  if who.length == 0 { return nil }
+  if drawn_by_hand() { edit_atoms(a => { for i in who { a[i][0] = S.element } }) } else { add_step({op: "substitute", "with": S.element, atoms: who.map(i => i + 1).sort((a, b) => a - b)}) }
+}
+fn erase_atoms(list) {
+  if list.length == 0 { return nil }
+  S.selected = set([])
+  if drawn_by_hand() { let gone = set(list)
+    let next = copy_of(S.config)
+    next.structure.atoms = next.structure.atoms.filter((_, i) => not gone.has(i))
+    Reflect.deleteProperty(next.structure, "normals")
+    set_project(next) } else { add_step({op: "vacancy", atoms: list.map(i => i + 1).sort((a, b) => a - b)}) }
+}
+fn move_atoms(list, by) {
+  if Math.hypot(...by) < 0.01 { return nil }
+  let d = by.map(x => Number(x.toFixed(4)))
+  if drawn_by_hand() { edit_atoms(a => { for i in list { for k in 0..3 { a[i][k + 1] += d[k] } } }) } else { add_step({op: "move", atoms: list.map(i => i + 1).sort((a, b) => a - b), by: d}) }
+}
+fn hit(e) { let k = V.pick(e.clientX, e.clientY)
+  return k < 0 or scene == nil or k >= scene.index.length ? -1 : scene.index[k] }
+let hands = Map()          # pointers on the drawing
+var drag = nil
+var pinch = nil
+fn down(e) {
+  let c = V.canvas
+  c.setPointerCapture(e.pointerId)
+  hands.set(e.pointerId, [e.clientX, e.clientY])
+  if hands.size == 2 { let p = Array.from(hands.values())
+    pinch = {d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]), x: (p[0][0] + p[1][0]) / 2, y: (p[0][1] + p[1][1]) / 2}
+    drag = nil
+    rubber = nil
+    return nil }
+  let i = hit(e)
+  let mode = e.button == 2 or e.button == 1 or (e.shiftKey and S.tool == "look") ? "pan" : S.tool == "look" or (i < 0 and S.tool == "move") or (i < 0 and ["swap", "erase"].includes(S.tool)) ? "turn" : S.tool
+  drag = {mode: mode, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, atom: i, moved: false, painted: set([])}
+  if mode == "swap" and i >= 0 { drag.painted.add(i) }
+}
+fn middle() = scene == nil or atoms_().length == 0 ? [0.0, 0.0, 0.0] : [0, 1, 2].map(k => atoms_().reduce((x, a) => x + a[k + 1], 0) / atoms_().length)
+fn go_on(e) {
+  if not hands.has(e.pointerId) { return hover(e) }
+  hands.set(e.pointerId, [e.clientX, e.clientY])
+  if pinch != nil and hands.size == 2 { let p = Array.from(hands.values())
+    let d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])
+    let x = (p[0][0] + p[1][0]) / 2
+    let y = (p[0][1] + p[1][1]) / 2
+    V.zoom(pinch.d / Math.max(10, d))
+    V.move(x - pinch.x, y - pinch.y)
+    pinch = {d: d, x: x, y: y}
+    return nil }
+  if drag == nil { return nil }
+  let dx = e.clientX - drag.x
+  let dy = e.clientY - drag.y
+  if Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4 { drag.moved = true }
+  drag.x = e.clientX
+  drag.y = e.clientY
+  let r = V.canvas.getBoundingClientRect()
+  match drag.mode {
+    "turn" => { if drag.moved { V.rotate(dx * 0.008, dy * 0.008) } }
+    "pan" => { V.move(dx, dy) }
+    "select" => { if drag.moved { rubber = {rect: [drag.x0 - r.left, drag.y0 - r.top, e.clientX - r.left, e.clientY - r.top]}
+      V.ask() } }
+    "swap" => { let i = hit(e)
+      if i >= 0 and not drag.painted.has(i) { drag.painted.add(i)
+        S.selected = set(Array.from(drag.painted))
+        draw_scene() } }
+    "add" => { if drag.atom >= 0 and drag.moved { rubber = {from: pos(drag.atom), to: bonded(drag.atom, e)}
+      V.ask() } }
+    "move" => { if drag.moved { let a = pos(drag.atom)
+      rubber = {from: a, to: V.under(e.clientX, e.clientY, a)}
+      V.ask() } }
+    _ => {}
+  }
+}
+# a new atom at the usual distance, in the direction of the mouse
+fn bonded(i, e) {
+  let a = pos(i)
+  let p = V.under(e.clientX, e.clientY, a)
+  let d = [0, 1, 2].map(k => p[k] - a[k])
+  let far = Math.max(1e-6, Math.hypot(...d))
+  let long = (element(atoms_()[i][0], S.config.elements).radius ?? 0.76) + (element(S.element, S.config.elements).radius ?? 0.76)
+  return [0, 1, 2].map(k => a[k] + d[k] / far * long)
+}
+fn up(e) {
+  hands.delete(e.pointerId)
+  if pinch != nil { if hands.size == 0 { pinch = nil }
+    return nil }
+  let d = drag
+  drag = nil
+  if d == nil { return nil }
+  let i = d.atom
+  rubber = nil
+  if d.mode == "turn" and not d.moved { choose(i >= 0 ? [i] : [], e.shiftKey) }
+  if d.mode == "pan" and not d.moved and e.button == 0 and i >= 0 { choose([i], true) }
+  if d.mode == "select" { choose(d.moved ? V.inside(d.x0, d.y0, e.clientX, e.clientY).map(k => scene.index[k]).filter(k => k >= 0) : i >= 0 ? [i] : [], e.shiftKey) }
+  if S.busy == true and ["add", "swap", "erase", "move"].includes(d.mode) { return V.ask() }
+  if d.mode == "add" { add_atom(i >= 0 and d.moved ? bonded(i, e) : i >= 0 ? free_side(i) : V.under(e.clientX, e.clientY, middle())) }
+  if d.mode == "swap" { let list = Array.from(d.painted)
+    S.selected = set([])
+    swap_atoms(list) }
+  if d.mode == "erase" and not d.moved and i >= 0 { erase_atoms(S.selected.has(i) ? Array.from(S.selected) : [i]) }
+  if d.mode == "move" and d.moved { let a = pos(i)
+    let p = V.under(e.clientX, e.clientY, a)
+    move_atoms(S.selected.has(i) ? Array.from(S.selected) : [i], [0, 1, 2].map(k => p[k] - a[k])) }
+  V.ask()
+}
+# clicking an atom with the drawing tool bonds a new one where there is most room, in the plane of the screen
+fn free_side(i) {
+  let a = pos(i)
+  let long = (element(atoms_()[i][0], S.config.elements).radius ?? 0.76) + (element(S.element, S.config.elements).radius ?? 0.76)
+  let A = V.axes()
+  let near = atoms_().map(x => x.slice(1, 4)).filter((_, k) => k != i).filter(p => Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) < 4)
+  var best = nil
+  for q in 0..36 { let w = q * Math.PI / 18
+    let p = [0, 1, 2].map(k => a[k] + long * (A[0][k] * Math.cos(w) + A[1][k] * Math.sin(w)))
+    let room = near.length == 0 ? -q : Math.min(...near.map(x => Math.hypot(x[0] - p[0], x[1] - p[1], x[2] - p[2])))
+    if best == nil or room > best.room + 1e-6 { best = {room: room, p: p} } }
+  return best.p
+}
+fn choose(list, more) {
+  if more { for i in list { if S.selected.has(i) and list.length == 1 { S.selected.delete(i) } else { S.selected.add(i) } } } else { S.selected = set(list) }
+  draw_scene()
+  draw_status()
+  if S.tab == "structure" { draw_panel() }
+}
+var over_atom = -1
+fn hover(e) { if e.pointerType == "touch" { return nil }
+  let i = hit(e)
+  if i != over_atom { over_atom = i
+    V.canvas.style.cursor = i >= 0 ? "pointer" : ""
+    draw_status() } }
+
+# ---------- status ----------
+fn measure() {
+  let p = Array.from(S.selected).filter(i => i < atoms_().length).map(pos)
+  let d = (a, b) => [0, 1, 2].map(k => b[k] - a[k])
+  let dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  let n = v => Math.hypot(...v)
+  if p.length == 2 { return "{n(d(p[0], p[1])).toFixed(4)} Å" }
+  if p.length == 3 { let a = d(p[1], p[0])
+    let b = d(p[1], p[2])
+    return "{(Math.acos(Math.max(-1, Math.min(1, dot(a, b) / n(a) / n(b)))) * 180 / Math.PI).toFixed(2)}°" }
+  return p.length == 0 ? "" : t("{p.length} selected", "{p.length} selecionados", "{p.length} seleccionados")
+}
+fn draw_status() {
+  let o = S.open
+  let s = o?.structure
+  if s == nil { box.status.replaceChildren(h("span", {class: "bad"}, (o?.problems ?? []).map(p => p.text).slice(0, 1).join("")))
+    return nil }
+  let L = s.cell.map(v => Math.hypot(...v))
+  let i = over_atom >= 0 and over_atom < s.atoms.length ? over_atom : -1
+  let size = o.dims == 0 ? t("molecule", "molécula", "molécula") : s.pbc.map((p, k) => p ? L[k].toFixed(3) : nil).filter(x => x != nil).join(" × ") + " Å"
+  box.status.replaceChildren(...[h("b", {}, o.formula ?? ""), h("span", {}, t("{s.atoms.length} atoms", "{s.atoms.length} átomos", "{s.atoms.length} átomos")), h("span", {}, size), o.plan == nil ? nil : h("span", {}, t("{o.plan.orbitals} orbitals", "{o.plan.orbitals} orbitais", "{o.plan.orbitals} orbitales")), measure() == "" ? nil : h("span", {class: "mark"}, measure()), i < 0 ? nil : h("span", {}, "{s.atoms[i][0]}{i + 1}: {pos(i).map(x => x.toFixed(3)).join("  ")}")].filter(x => x != nil))
+}
+
+# ---------- first page, help ----------
+fn start_dialog() {
+  dialog(t("New project", "Novo projeto", "Nuevo proyecto"), close => [
+    h("div", {class: "cards starts"}, projects().map(p => { let b = h("button", {type: "button", class: "card"}, icon(p.icon), h("h3", {}, p.name), h("p", {}, p.about))
+      b.addEventListener("click", _ => { close()
+        open_project(p.config) })
+      return b })),
+    h("footer", {}, button(t("Draw from scratch", "Desenhar do zero", "Dibujar desde cero"), "draw", _ => { close()
+      structure_panel.blank_drawing()
+      V.look("z")
+      go("structure")
+      draw_tools() }), button(t("Open a structure", "Abrir uma estrutura", "Abrir una estructura"), "upload_file", _ => { close()
+      structure_panel.import_structure() }), button(t("Open a project", "Abrir um projeto", "Abrir un proyecto"), "folder_open", _ => { close()
+      study_panel.open_project() }))
+  ], {class: "wide"})
+}
+fn open_project(config) {
+  S.view.copies = [1, 1, 1]
+  S.selected = set([])
+  S.hooks = ""
+  set_project(copy_of(config), {fit: true})
+  if WIDE.includes(S.tab) { go("structure") }
+}
+fn about() {
+  dialog("VelloTB", close => [
+    h("p", {}, t("A workshop for tight-binding studies: draw or build a material, choose a model, and get its electronic, optical, transport and mechanical properties, with a paper that explains the calculation.", "Uma oficina para estudos com tight binding: desenhe ou monte um material, escolha um modelo e obtenha as propriedades eletrônicas, ópticas, de transporte e mecânicas, com um artigo que explica o cálculo.", "Un taller para estudios con tight binding: dibuje o construya un material, elija un modelo y obtenga sus propiedades electrónicas, ópticas, de transporte y mecánicas, con un artículo que explica el cálculo.")),
+    h("p", {}, t("The page, the library, the workers and the cluster program are written in VelloScript. Files and projects stay on your computer.", "A página, a biblioteca, os workers e o programa do cluster são escritos em VelloScript. Arquivos e projetos ficam no seu computador.", "La página, la biblioteca, los workers y el programa del clúster están escritos en VelloScript. Los archivos y proyectos quedan en su computadora.")),
+    h("div", {class: "tiles two"}, link(t("VelloScript on GitHub", "VelloScript no GitHub", "VelloScript en GitHub"), script_page.GITHUB, "code"), link(t("VelloScript documentation", "Documentação da VelloScript", "Documentación de VelloScript"), script_page.DOCS, "menu_book"), link(t("VelloTB on GitHub", "VelloTB no GitHub", "VelloTB en GitHub"), REPO, "code"), link(t("Tight-binding library", "Biblioteca de tight binding", "Biblioteca de tight binding"), script_page.GITHUB + "/tree/main/libs/tightbinding", "library_books")),
+    h("h3", {class: "sub"}, t("Keys", "Teclas", "Teclas")), h("dl", {class: "help"}, [["Ctrl + Enter", t("run the study", "rodar o estudo", "correr el estudio")], ["Ctrl + Z / Ctrl + Y", t("undo, redo", "desfazer, refazer", "deshacer, rehacer")], ["Ctrl + S", t("save the project", "salvar o projeto", "guardar el proyecto")], ["1 – 6", t("drawing tools", "ferramentas de desenho", "herramientas de dibujo")], ["Delete", t("remove the selected atoms", "remover os átomos selecionados", "quitar los átomos seleccionados")], ["F", t("see everything", "ver tudo", "ver todo")]].flatMap(x => [h("dt", {}, h("kbd", {}, x[0])), h("dd", {}, x[1])])),
+    h("p", {class: "note"}, "VelloTB VERSION · Apache-2.0 · Francisco Iago Lira Passos".replace("VERSION", document.documentElement.dataset.version ?? ""))
+  ])
+}
+fn keys_(e) {
+  let typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) or document.querySelector("dialog[open]") != nil
+  let c = e.ctrlKey or e.metaKey
+  if c and e.key == "Enter" and S.tab != "script" and document.querySelector("dialog[open]") == nil { e.preventDefault()
+    if document.activeElement?.blur != nil { document.activeElement.blur() }
+    if (S.open?.problems ?? []).length == 0 { run_study() }
+    return nil }
+  if c and e.key.toLowerCase() == "s" { e.preventDefault()
+    study_panel.save_project("yaml")
+    return nil }
+  if typing { return nil }
+  if c and e.key.toLowerCase() == "z" { e.preventDefault()
+    if e.shiftKey { redo() } else { undo() }
+    return nil }
+  if c and e.key.toLowerCase() == "y" { e.preventDefault()
+    return redo() }
+  if c or e.altKey { return nil }
+  if (e.key == "Delete" or e.key == "Backspace") and S.selected.size > 0 { e.preventDefault()
+    return erase_atoms(Array.from(S.selected)) }
+  if e.key == "Escape" and S.selected.size > 0 { return choose([], false) }
+  if e.key.toLowerCase() == "f" and scene != nil { return V.fit(scene.center, scene.radius) }
+  let k = ["1", "2", "3", "4", "5", "6"].indexOf(e.key)
+  if k >= 0 { S.tool = tool_list()[k][0]
+    draw_tools() }
+}
+
+# ---------- start ----------
+on("project", o => { if o?.fit == true { fit_next = true
+  S.selected = set([]) }
+  S.busy = true
+  draw_head()
+  draw_panel()
+  reopen() })
+on("open", _ => { S.busy = false
+  draw_scene()
+  draw_status()
+  draw_head()
+  draw_rail()
+  draw_views()
+  if not ["script", "article"].includes(S.tab) { draw_panel() } })
+on("all", _ => { draw_head()
+  draw_rail()
+  draw_panel()
+  draw_tools()
+  draw_views()
+  draw_status() })
+on("theme", _ => { theme()
+  draw_scene()
+  if S.tab == "results" { draw_panel() } })
+on("run", _ => { draw_head()
+  draw_panel() })
+var slow = 0
+on("progress", _ => { let now = Date.now()
+  if now - slow < 80 { return nil }
+  slow = now
+  if WIDE.includes(S.tab) { let p = box.page.querySelector(".progress")
+    if p != nil { p.replaceWith(results_page.progress_box()) } } else { draw_strip() } })
+on("results", o => { draw_head()
+  if o?.fresh == true { draw_scene()
+    draw_views()
+    if o.stay != true and S.tab != "article" { go("results") } else { draw_rail() } }
+  if S.tab == "results" or S.tab == "article" { draw_panel() } })
+on("reference", _ => { if ["results", "article"].includes(S.tab) { draw_panel() } })
+on("article", _ => { if S.tab == "article" { draw_panel() } })
+on("script", _ => { draw_head()
+  if S.tab == "script" { draw_panel() } })
+on("script-out", _ => { let e = document.querySelector("#script-out")
+  if e != nil { e.replaceChildren(...script_page.output())
+    e.scrollTop = e.scrollHeight } })
+on("cluster", _ => { draw_head()
+  if S.tab == "cluster" { draw_panel() } })
+
+load_settings()
+theme()
+let c = V.canvas
+c.addEventListener("pointerdown", down)
+c.addEventListener("pointermove", go_on)
+c.addEventListener("pointerup", up)
+c.addEventListener("pointercancel", e => { hands.delete(e.pointerId)
+  drag = nil
+  rubber = nil
+  pinch = nil })
+c.addEventListener("contextmenu", e => e.preventDefault())
+c.addEventListener("wheel", e => { e.preventDefault()
+  V.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0016)) }, {passive: false})
+window.addEventListener("keydown", keys_)
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", _ => { if S.settings.theme == "auto" { set_setting("theme", "auto") } })
+S.config = last_project() ?? copy_of(projects()[0].config)
+draw_tools()
+go(["structure", "model", "study"].includes(S.tab) ? S.tab : "structure")
+draw_head()
+draw_views()
+reopen()
+document.body.classList.add("ready")
+if navigator.serviceWorker != nil and window.location.protocol == "https:" { navigator.serviceWorker.register("sw.js").catch(_ => nil) }

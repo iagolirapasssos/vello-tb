@@ -177,9 +177,8 @@ fn launch(first, heard) {
 pub fn run_study() {
   if S.running != nil { return nil }
   let config = copy_of(S.config)
-  let mark = JSON.stringify(config)
-  if S.hooks != "" and S.cluster != nil { toast(t("Your program changes the model, so this study runs on this computer: code is never sent to a cluster.", "Seu programa muda o modelo, então este estudo roda neste computador: código nunca é enviado a um cluster.", "Su programa cambia el modelo, así que este estudio corre en esta computadora: el código nunca se envía a un clúster."))
-    }
+  let mark = mark_of(config)
+  if S.hooks != "" and S.cluster != nil { toast(t("Your program changes the model, so this study runs on this computer: code is never sent to a cluster.", "Seu programa muda o modelo, então este estudo roda neste computador: código nunca é enviado a um cluster.", "Su programa cambia el modelo, así que este estudio corre en esta computadora: el código nunca se envía a un clúster.")) }
   let cluster = S.cluster
   if S.hooks != "" { S.cluster = nil }
   let run = launch({t: "study", config: config, hooks: S.hooks}, m => {
@@ -215,4 +214,8 @@ fn end_run() { if S.running != nil { S.running.stop()
   S.running = nil } }
 pub fn stop_run() { end_run()
   tell("run") }
-pub fn stale() = S.results != nil and S.results_of != JSON.stringify(S.config)
+# what the results depend on: not the name, nor the text of the paper
+fn mark_of(c) { let x = c + {}
+  for k in ["name", "article", "notes", "script"] { Reflect.deleteProperty(x, k) }
+  return JSON.stringify(x) + "|" + S.hooks }
+pub fn stale() = S.results != nil and S.results_of != mark_of(S.config)

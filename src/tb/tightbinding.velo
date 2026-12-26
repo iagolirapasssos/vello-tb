@@ -123,6 +123,7 @@ pub let valence = ham.valence
 pub let local_density = ham.local_density
 pub let onsite_shift = ham.onsite_shift
 pub let add_hoppings = ham.add_hoppings
+pub let edit_hoppings = ham.edit_hoppings
 pub let potential = ham.potential
 pub let phases = ham.phases
 pub let k_cartesian = ham.k_cartesian
