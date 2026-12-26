@@ -29,6 +29,8 @@ src/
   engine.velo             the worker file: planner, core, helper and the runner of programs
   cluster.velo            the program for the other computers
 build.velo                makes the site in dist/
+site/                     the pages beside the IDE (a paper calculated again)
+papers/                   the programs behind those pages, and their numbers
 tests/                    library, cluster and browser tests
 ```
 

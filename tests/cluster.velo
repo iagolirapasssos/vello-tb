@@ -19,7 +19,7 @@ await heard(two, "Working for")
 let base = "http://127.0.0.1:{PORT}"
 let ask = async (path, o = {}) => (await fetch(base + path, o)).status
 let mine = {"Authorization": "Bearer " + TOKEN}
-let config = {model: "graphene-pz", structure: {build: {kind: "ribbon", edge: "zigzag", width: 6, cap: "H", sheet: {prototype: "honeycomb", a: 2.46, elements: ["C"]}}}, study: {optics: false, energy: false, relax: false}}
+let config = {model: "graphene-pz", structure: {build: {kind: "ribbon", edge: "zigzag", width: 6, cap: "H", sheet: {prototype: "honeycomb", a: 2.46, elements: ["C"]}}}, study: {optics: false, energy: false, relax: false, sweep: {on: true, from: 2, to: 6, step: 2}}}
 
 await test.run("the token, the origin and the tasks are checked", async fn() {
   test.equal(await ask("/hello"), 401)
@@ -39,6 +39,8 @@ await test.run("a study on two computers gives the numbers of this one", async f
   let here = await tb.study(config, tb.local_pool())
   test.ok(Math.abs(there.fermi - here.fermi) < 1e-9)
   test.ok(Math.abs(there.gap.value - here.gap.value) < 1e-9)
+  test.equal(there.sweep.points.map(p => p.atoms), here.sweep.points.map(p => p.atoms))
+  test.equal(there.states.map(x => x.name), here.states.map(x => x.name))
   for i in 0..here.dos.total.length { test.ok(Math.abs(there.dos.total[i] - here.dos.total[i]) < 1e-9) }
 })
 one.kill()

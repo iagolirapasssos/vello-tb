@@ -3,11 +3,14 @@ use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, head
 use "./state" { S, change, read, set_project, copy_of, ask, cores, set_setting, run_study, stop_run, stale }
 use "./panel_structure" { file_name }
 use "./words" { local }
+use "./plots" { sweep_name }
+use "../tb/tb_config" { sweep_values }
 use "../tb/tb_models" { MODELS }
 
 pub fn stage_name(k) = match k {
   "structure" => t("Structure", "Estrutura", "Estructura"), "relax" => t("Relaxation", "Relaxação", "Relajación"), "ground" => t("Ground state", "Estado fundamental", "Estado fundamental"), "bands" => t("Bands", "Bandas", "Bandas"),
   "dos" => t("Density of states", "Densidade de estados", "Densidad de estados"), "masses" => t("Gap and masses", "Gap e massas", "Gap y masas"), "optics" => t("Light", "Luz", "Luz"), "topology" => t("Topology", "Topologia", "Topología"),
+  "states" => t("States on the atoms", "Estados nos átomos", "Estados en los átomos"), "map" => t("Map of the zone", "Mapa da zona", "Mapa de la zona"), "sweep" => t("Sweep of the gap", "Varredura do gap", "Barrido del gap"),
   "transport" => t("Conductance", "Condutância", "Conductancia"), "energy" => t("Total energy", "Energia total", "Energía total"), "eos" => t("Energy and size", "Energia e tamanho", "Energía y tamaño"), "elastic" => t("Elastic constants", "Constantes elásticas", "Constantes elásticas"),
   "phonons" => t("Phonons", "Fônons", "Fonones"), "charges" => t("Charges and moments", "Cargas e momentos", "Cargas y momentos"), "program" => t("Your program", "Seu programa", "Su programa"), _ => k
 }
@@ -23,7 +26,7 @@ fn part(name, about, options) {
   let runs = (p?.runs ?? {})[name] == true
   let set_ = v => change(["study", name], (own is bool ? {} : own ?? {}) + {on: v})
   let off = (p?.why ?? {})[name]
-  return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or name != "topology" and name != "relax"), set_, {label: stage_name(name)})),
+  return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or name != "topology" and name != "relax" and name != "sweep"), set_, {label: stage_name(name)})),
     runs and options != nil and options.length > 0 ? group("opt-" + name, t("Options", "Opções", "Opciones"), options) : nil)
 }
 fn auto_num(label, where, o = {}) { let v = read(where)
@@ -70,6 +73,40 @@ fn transport_options() {
     d == nil ? nil : grid(num(t("Cells in it", "Células nela", "Celdas en ella"), d.cells ?? 5, v => set_(d + {cells: v}), {whole: true, min: 3, max: 60}), num(t("Atoms removed", "Átomos retirados", "Átomos quitados"), i < 0 ? 0 : steps[i].count, v => put("vacancy", v == 0 ? nil : {op: "vacancy", count: v, seed: 1}), {whole: true, min: 0}), num(t("Atoms replaced", "Átomos trocados", "Átomos reemplazados"), j < 0 ? 0 : steps[j].count, v => put("substitute", v == 0 ? nil : {op: "substitute", count: v, "with": j < 0 ? "N" : steps[j]["with"], seed: 2}), {whole: true, min: 0}), j < 0 ? nil : text(t("By", "Por", "Por"), steps[j]["with"], v => put("substitute", steps[j] + {"with": v.trim()}), {wide: false}))
   ]
 }
+fn states_options() {
+  let at = read("study.states.at")
+  return [choice(t("Seen at", "Vistos em", "Vistos en"), at is list ? "own" : at, [["edges", t("the edges of the bands", "as bordas das bandas", "los bordes de las bandas")], ["gamma", "Γ (k = 0)"], ["own", t("a point of yours", "um ponto seu", "un punto suyo")]], v => change("study.states.at", v == "own" ? [0.0, 0.0, 0.0] : v), {wide: true, key: "stat"}),
+    at is list ? grid(...[0, 1, 2].map(i => num("k{i + 1}", at[i], v => { let n = at.slice()
+      n[i] = v
+      change("study.states.at", n) }, {step: 0.05, key: "stk{i}"}))) : nil,
+    grid(num(t("States on each side of the gap", "Estados de cada lado do gap", "Estados a cada lado del gap"), read("study.states.count"), v => change("study.states.count", v), {whole: true, min: 1, max: 12, key: "stc"})),
+    note(t("They also color the atoms of the drawing: button Look of the atoms.", "Eles também colorem os átomos do desenho: botão Aparência dos átomos.", "También colorean los átomos del dibujo: botón Aspecto de los átomos."))]
+}
+# what can change in a sweep of this structure: the numbers of its shape, a stretch, a field
+fn sweep_things() {
+  let out = []
+  let b = S.config.structure?.build ?? {}
+  for k in ["width", "n", "m", "size", "layers", "gap", "bond", "buckling", "a"] { if b[k] is num or (k == "width" and ["ribbon", "unfolded", "scroll", "mobius"].includes(b.kind)) { out.push(["structure.build." + k, sweep_name("structure.build." + k)]) } }
+  let d = S.open?.dims ?? 2
+  if d > 0 { out.push(["strain.x", sweep_name("strain.x")]) }
+  if d == 2 { out.push(["strain.y", sweep_name("strain.y")], ["strain.xy", sweep_name("strain.xy")]) }
+  if d < 3 { for a in [0, 1, 2] { if S.open?.structure?.pbc[a] != true { out.push(["fields.electric.{a}", sweep_name("fields.electric.{a}")]) } } }
+  if read("terms.hubbard.on") == true { out.push(["terms.hubbard.u", "Hubbard U (eV)"]) }
+  let now = read("study.sweep.what")
+  if not out.some(x => x[0] == now) { out.push([now, sweep_name(now)]) }
+  return out
+}
+fn sweep_options() {
+  let o = read("study.sweep")
+  let usual = {"strain.x": [-10, 10, 2], "strain.y": [-10, 10, 2], "strain.xy": [-10, 10, 2]}
+  let get = k => o[k] ?? {from: 1, to: 6, step: 1, what: "structure.build.width"}[k]
+  var many = 0
+  try { many = sweep_values({from: get("from"), to: get("to"), step: get("step"), values: o.values}).length } catch e { many = 0 }
+  return [choice(t("What changes", "O que muda", "Qué cambia"), get("what"), sweep_things(), v => { let u = usual[v] ?? (v.startsWith("fields.") ? [0, 0.5, 0.1] : v.startsWith("terms.") ? [0, 6, 1] : v.endsWith(".a") or v.endsWith("gap") or v.endsWith("bond") or v.endsWith("buckling") ? [read(v), read(v) * 1.1, read(v) * 0.01].map(x => Number(x.toPrecision(3))) : [1, 6, 1])
+      change("study.sweep", o + {what: v, from: u[0], to: u[1], step: u[2]}) }, {wide: true, key: "swwhat"}),
+    grid(num(t("From", "De", "Desde"), get("from"), v => change("study.sweep.from", v), {key: "swfrom"}), num(t("To", "Até", "Hasta"), get("to"), v => change("study.sweep.to", v), {key: "swto"}), num(t("Step", "Passo", "Paso"), get("step"), v => change("study.sweep.step", v), {key: "swstep"})),
+    note(many == 0 ? t("Give a range that goes up.", "Dê uma faixa que suba.", "Dé un rango que suba.") : t("{many} studies of the gap, shared by the cores.", "{many} estudos do gap, divididos entre os núcleos.", "{many} estudios del gap, repartidos entre los núcleos."))]
+}
 fn mesh_factor(name) = auto_num(t("Mesh, times the main one", "Malha, vezes a principal", "Malla, veces la principal"), "study.{name}.mesh_factor", {min: 1, max: 60, step: 1})
 fn from_file() {
   pick_files(".json,.yaml,.yml,.txt", false, async files => {
@@ -115,6 +152,9 @@ pub fn panel() {
     part("dos", t("How many states there are at each energy", "Quantos estados há em cada energia", "Cuántos estados hay en cada energía"), [choice(t("Split by", "Separar por", "Separar por"), read("study.dos.groups"), kinds_groups(), v => change("study.dos.groups", v), {wide: true, key: "dosg"}), grid(num(t("Width", "Largura", "Ancho"), read("study.dos.width"), v => change("study.dos.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "dosw"}), num(t("Points", "Pontos", "Puntos"), read("study.dos.points"), v => change("study.dos.points", v), {whole: true, min: 50, max: 20000, key: "dosp"}), mesh_factor("dos"))] + window_fields("study.dos.range", [-8.0, 8.0])),
     part("masses", t("Where the band edges are, and how heavy the carriers", "Onde estão as bordas das bandas e a massa dos portadores", "Dónde están los bordes de las bandas y la masa de los portadores"), nil),
     part("charges", t("Electrons and magnetic moment on each atom", "Elétrons e momento magnético em cada átomo", "Electrones y momento magnético en cada átomo"), nil),
+    part("states", t("Share of each atom in the states next to the gap", "Parte de cada átomo nos estados junto ao gap", "Parte de cada átomo en los estados junto al gap"), states_options()),
+    part("map", t("Valence and conduction bands over the whole zone, flat and in 3D", "Bandas de valência e condução em toda a zona, no plano e em 3D", "Bandas de valencia y conducción en toda la zona, en plano y en 3D"), [grid(auto_num(t("Points on each side", "Pontos em cada lado", "Puntos en cada lado"), "study.map.mesh", {whole: true, min: 6, max: 240, step: 6}), num(t("Bands on each side of the gap", "Bandas de cada lado do gap", "Bandas a cada lado del gap"), read("study.map.bands"), v => change("study.map.bands", v), {whole: true, min: 1, max: 8, key: "mapb"}))]),
+    part("sweep", t("The gap while the width, a strain or a field changes", "O gap enquanto a largura, uma deformação ou um campo muda", "El gap mientras cambia el ancho, una deformación o un campo"), sweep_options()),
     part("optics", t("How much light it absorbs", "Quanta luz ele absorve", "Cuánta luz absorbe"), [grid(num(t("Up to", "Até", "Hasta"), read("study.optics.max"), v => change("study.optics.max", v), {unit: "eV", min: 0.5}), num(t("Width", "Largura", "Ancho"), read("study.optics.width"), v => change("study.optics.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "opw"}), num(t("Points", "Pontos", "Puntos"), read("study.optics.points"), v => change("study.optics.points", v), {whole: true, min: 20, key: "opp"}), mesh_factor("optics"))] + ["x", "y", "z"].map((k, i) => check(t("Light polarized along {k}", "Luz polarizada em {k}", "Luz polarizada en {k}"), read("study.optics.axes").includes(i), v => { let a = read("study.optics.axes")
       let n = v ? (a + [i]).sort() : a.filter(x => x != i)
       if n.length > 0 { change("study.optics.axes", n) } }))),

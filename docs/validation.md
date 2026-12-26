@@ -20,3 +20,7 @@
 | Forces against differences of the energy | 10⁻⁴ eV/Å or better | | |
 
 Not checked against outside data yet: `.skf` files from real DFTB+ sets, `vasprun.xml` and `DOSCAR` from real runs (the readers were tested with small files written for the tests), and thermopower.
+
+## A published paper, calculated again
+
+`papers/unfolded.velo` builds the ribbons and sheets of opened C60 of Phys. Rev. B 95, 195124 (2017) and repeats its tight-binding study (one π orbital, −3 eV between neighbours). The widths where the gap closes agree with the paper: n = 7 for l-AB and o-AB, n = 5 for o-AA. [The page of results](https://iagolirapasssos.github.io/vello-tb/results/) shows every band, state and gap beside the DFT values.

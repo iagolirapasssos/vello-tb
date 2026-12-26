@@ -2,6 +2,7 @@
 # figure of the paper and the file to download.
 use "./ui" { h, t, button, icon, save_file, show, menu }
 use "../tb/tb_io" { to_csv }
+use "./pictures" { picture, picture_svg }
 
 pub let SERIES = {light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"], dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]}
 let PAPER = {ink: "#111", soft: "#555", line: "#c9ced1", face: "none", series: SERIES.light, font: "'Times New Roman',Times,serif"}
@@ -31,6 +32,7 @@ fn margin(spec, size: float) -> int {
   return Math.round(spec.ylabel == nil ? 14 + long * size * 0.58 : Math.max(46, 32 + long * size * 0.58))
 }
 pub fn svg_of(spec, o = {}) {
+  if spec.kind != nil { return picture_svg(spec, o) }
   let c = o.paper == true ? PAPER : SCREEN
   let w: float = o.w ?? 560
   let H: float = o.h ?? 340
@@ -105,6 +107,7 @@ fn names_of(spec) {
 }
 # The chart on the screen: title, legend, readout under the mouse, and downloads
 pub fn chart(spec, o = {}) {
+  if spec.kind != nil { return picture(spec, to_png) }
   let paper = h("div", {class: "plot"})
   let tip = h("div", {class: "tip", hidden: "hidden"})
   let cross = h("div", {class: "cross", hidden: "hidden"})
@@ -305,3 +308,30 @@ pub fn scf_spec(R) {
   return {title: t("Self-consistency", "Autoconsistência", "Autoconsistencia"), file: "scf", x: [1, Math.max(2, y.length)], y: [Math.floor(Math.min(...y)), Math.ceil(Math.max(...y))], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("log₁₀ of the change (e)", "log₁₀ da variação (e)", "log₁₀ del cambio (e)"), lines: [{x: y.map((_, i) => i + 1), y: y, series: 6, name: "log₁₀"}]}
 }
 pub fn dos_compare_spec(c) = {title: t("Densities of states: this model and DFT", "Densidades de estados: este modelo e DFT", "Densidades de estados: este modelo y DFT"), file: "dos-comparison", x: c.window, y: [0, Math.max(...c.ours, ...c.theirs) * 1.08], xlabel: "E (eV)", xshort: "E", ylabel: t("States / eV", "Estados / eV", "Estados / eV"), lines: [{x: c.e, y: c.ours, series: 0, name: t("This model", "Este modelo", "Este modelo")}, {x: c.e, y: c.theirs, series: 1, name: "DFT"}]}
+# ---------- a gap followed while one number changes ----------
+pub fn sweep_name(what) = match what {
+  "structure.build.width" => t("Width", "Largura", "Ancho"), "structure.build.n" => "n", "structure.build.m" => "m", "structure.build.size" => t("Size (Å)", "Tamanho (Å)", "Tamaño (Å)"), "structure.build.layers" => t("Layers", "Camadas", "Capas"),
+  "strain.x" => t("Strain along x (%)", "Deformação em x (%)", "Deformación en x (%)"), "strain.y" => t("Strain along y (%)", "Deformação em y (%)", "Deformación en y (%)"), "strain.xy" => t("Strain in the plane (%)", "Deformação no plano (%)", "Deformación en el plano (%)"),
+  "fields.electric.0" => t("Field along x (V/Å)", "Campo em x (V/Å)", "Campo en x (V/Å)"), "fields.electric.1" => t("Field along y (V/Å)", "Campo em y (V/Å)", "Campo en y (V/Å)"), "fields.electric.2" => t("Field along z (V/Å)", "Campo em z (V/Å)", "Campo en z (V/Å)"),
+  "terms.hubbard.u" => "U (eV)", _ => what.split(".").slice(-1)[0]
+}
+fn low(x) = x.length > 1 and not x.startsWith("U ") ? x[0].toLowerCase() + x.slice(1) : x
+fn sweep_axis(p) { let pad = p.length > 1 ? (p[p.length - 1].v - p[0].v) * 0.04 : 0.5
+  return [p[0].v - pad, p[p.length - 1].v + pad] }
+pub fn sweep_spec(R) {
+  let p = R.sweep.points
+  let y = p.map(x => x.gap)
+  let lines = [{x: p.map(x => x.v), y: y, series: 0, name: "Gap"}]
+  let dots = [{x: p.map(x => x.v), y: y, r: 4, series: 0, name: "Gap"}]
+  return {title: "Gap × {low(sweep_name(R.sweep.what))}", file: "gap-sweep", x: sweep_axis(p), y: [0, Math.max(...y, 0.01) * 1.1], xlabel: sweep_name(R.sweep.what), xshort: sweep_name(R.sweep.what), ylabel: "Gap (eV)", lines: lines, dots: dots}
+}
+pub fn sweep_edges_spec(R) {
+  let p = R.sweep.points
+  let v = p.map(x => x.top)
+  let c = p.map(x => x.bottom)
+  let all = v + c
+  let pad = (Math.max(...all) - Math.min(...all)) * 0.08 + 0.02
+  let one = (y, s, n) => ({x: p.map(x => x.v), y: y, series: s, name: n})
+  let names = [t("Top of the valence", "Topo da valência", "Tope de la valencia"), t("Bottom of the conduction", "Fundo da condução", "Fondo de la conducción")]
+  return {title: t("Edges of the bands", "Bordas das bandas", "Bordes de las bandas") + " × {low(sweep_name(R.sweep.what))}", file: "edges-sweep", x: sweep_axis(p), y: [Math.min(...all) - pad, Math.max(...all) + pad], xlabel: sweep_name(R.sweep.what), xshort: sweep_name(R.sweep.what), ylabel: "E (eV)", lines: [one(v, 1, names[0]), one(c, 0, names[1])], dots: [one(v, 1, names[0]) + {r: 3.5}, one(c, 0, names[1]) + {r: 3.5}]}
+}

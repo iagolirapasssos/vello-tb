@@ -61,4 +61,14 @@ Which atoms: `atoms: [1, 5]` (numbers from 1), or `fraction`, or `count`, with `
 
 ## Study and numerics
 
-`study` turns each part on, off or `auto`: bands, dos, masses, charges, optics, topology, transport, energy, relax, eos, elastic, phonons. `kspace` has `mesh`, `path` (such as `G-M-K-G`), `points_per_segment` and your own `points`. `smearing.kind` is fermi, gaussian, mp or none. `solver.kind` is auto, dense or kpm, with `moments` and `vectors`.
+`study` turns each part on, off or `auto`: bands, dos, masses, charges, optics, topology, transport, energy, relax, eos, elastic, phonons, states, map, sweep. `kspace` has `mesh`, `path` (such as `G-M-K-G`), `points_per_segment` and your own `points`. `smearing.kind` is fermi, gaussian, mp or none. `solver.kind` is auto, dense or kpm, with `moments` and `vectors`.
+
+## States, maps and sweeps
+
+- `study.states`: `{on: "auto", at: "edges", count: 2}`. The share of each atom in the `count` states on each side of the gap, at the edges of the bands, at `"gamma"` or at a point `[k1, k2, k3]`.
+- `study.map`: `{on: "auto", mesh: "auto", bands: 1}`. For sheets: `bands` bands on each side of the gap over the whole Brillouin zone.
+- `study.sweep`: `{on: false, what: "structure.build.width", from: 1, to: 6, step: 1}`. Repeats the gap for each value. `what` is a number of the structure, the model, the terms or the fields written as a path, or `strain.x`, `strain.y`, `strain.xy` in per cent. `values: [1, 2, 5]` gives a list instead of a range. Each value is one job, so a cluster does them side by side.
+
+## Opened fullerenes
+
+`{kind: "unfolded", assembly: "l-AB", width: 1}` builds the ribbons and sheets of Phys. Rev. B 95, 195124 (2017): `l-AB`, `l-BB`, `t-AB`, `t-BA`, `o-AA`, `o-AB`, `sheet-1`, `sheet-2`, `sheet-3`, and the pieces `molecule-A` and `molecule-B`. `join: "beta-beta"` joins wide t-AB ribbons side on side; `bond` and `link` are the lengths inside a unit and between units, in angstrom.

@@ -11,7 +11,7 @@ let KINDS = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javas
 let read = extern js { (await import("node:fs")).readFileSync }
 let server = node_http.createServer((q, r) => {
   let name = decodeURIComponent(q.url.split("?")[0])
-  let file = "dist" + (name == "/" ? "/index.html" : name)
+  let file = "dist" + (name.endsWith("/") ? name + "index.html" : name)
   if name.includes("..") or not fs.exists(file) { r.writeHead(404)
     return r.end() }
   r.writeHead(200, {"content-type": KINDS[path.ext(file)] ?? "application/octet-stream"})
@@ -100,6 +100,26 @@ await test.run("a whole study while the page keeps answering, then the paper", a
   fs.mkdir("out")
   await d.saveAs("out/paper.tex")
   test.ok(fs.read("out/paper.tex").includes("\\begin\{equation\}"))
+  await g.context().close()
+})
+await test.run("a sheet from the results page: states, the zone in 2D and 3D, and the page itself", async fn() {
+  let g = await fresh()
+  await g.goto(URL_ + "results/")
+  test.ok((await g.locator("figure svg").count()) > 25)
+  test.ok((await g.locator("main").innerText()).includes("0.60 eV, against 0.76"))
+  await g.click("a[href$='#cell=sheet-2']")
+  await until(g, "document.querySelector('#status').innerText.includes('C30H8')", 15000)
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 60000})
+  test.ok((await g.locator(".facts-grid").first().innerText()).includes("0.605"))
+  test.equal(await g.locator("canvas.surface").count(), 1)
+  let draw = "document.querySelector('canvas.surface').toDataURL().length"
+  let before = await g.evaluate("document.querySelector('canvas.surface').toDataURL()")
+  test.ok(await g.evaluate(draw) > 20000, "the 3D bands are empty")
+  await g.focus("canvas.surface")
+  await g.keyboard.press("ArrowLeft")
+  await g.waitForTimeout(200)
+  test.ok(await g.evaluate("document.querySelector('canvas.surface').toDataURL()") != before, "the 3D bands do not turn")
   await g.context().close()
 })
 await test.run("a study can be stopped", async fn() {

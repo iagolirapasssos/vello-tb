@@ -14,6 +14,9 @@ pub async fn hello(url: str, token: str) {
   try {
     let r = await fetch(address(url) + "/hello", {headers: head(token), signal: stop.signal})
     if r.status == 401 { throw Error("token") }
+    if r.status == 400 { let said = await r.text()
+      if said.includes("unknown task") { throw Error("the cluster program is older than this page: download tb-cluster.mjs again and start it") }
+      throw Error("the cluster answered with status 400: {said.slice(0, 200)}") }
     if not r.ok { throw Error("status {r.status}") }
     let o = await r.json()
     if o.name != "vellotb-cluster" { throw Error("other") }

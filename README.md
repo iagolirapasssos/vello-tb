@@ -1,7 +1,7 @@
 <p align="center"><img src="src/static/icon.svg" width="72" alt=""></p>
 <h1 align="center">VelloTB</h1>
 <p align="center">A tight-binding workshop for materials, in the browser. Draw or build a structure, dope it, choose a model, and get its electronic, optical, transport and mechanical properties, with a paper that explains the calculation.</p>
-<p align="center"><a href="https://iagolirapasssos.github.io/vello-tb/"><b>Open the IDE</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/configuration.md">Configuration files</a> · <a href="docs/cluster.md">Cluster</a> · <a href="docs/architecture.md">Architecture</a> · <a href="docs/validation.md">Validation</a></p>
+<p align="center"><a href="https://iagolirapasssos.github.io/vello-tb/"><b>Open the IDE</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/configuration.md">Configuration files</a> · <a href="docs/cluster.md">Cluster</a> · <a href="docs/architecture.md">Architecture</a> · <a href="docs/validation.md">Validation</a> · <a href="https://iagolirapasssos.github.io/vello-tb/results/">A paper reproduced</a></p>
 
 ![A carbon torus doped with nitrogen](docs/img/structure.png)
 
@@ -9,12 +9,12 @@ Everything here is written in [VelloScript](https://github.com/iagolirapasssos/v
 
 ## What it does
 
-- **Structures.** Crystals and sheets, ribbons, flakes, nanotubes with any (n, m) and several walls, tori, coils, cones, fullerenes, scrolls, Möbius strips, ripples, stacked and twisted layers, slabs, nanowires, quantum dots. Or draw atom by atom with the mouse, or open XYZ, CIF and POSCAR files.
+- **Structures.** Crystals and sheets, ribbons, flakes, nanotubes with any (n, m) and several walls, tori, coils, cones, fullerenes, ribbons and sheets of opened C60 ([PRB 95, 195124](https://doi.org/10.1103/PhysRevB.95.195124)), scrolls, Möbius strips, ripples, stacked and twisted layers, slabs, nanowires, quantum dots. Or draw atom by atom with the mouse, or open XYZ, CIF and POSCAR files.
 - **Changes.** Doping by percentage, count, sublattice, element or by painting over atoms; vacancies, adatoms, Stone-Wales defects, strain, new cells, multiplied cells. Each change is a line in a list that can be edited, switched off or undone.
 - **Models.** 23 published parameter sets with their references, each one open to change: s, p, d and f orbitals or a basis written by hand, Slater-Koster rules, seven laws for the distance, any range, overlap (H c = E S c), screening and coordination terms, spin-orbit coupling, self-consistent charges, Hubbard U, electric and magnetic fields. Wannier90 `_hr.dat` and DFTB+ `.skf` files load too.
-- **Studies.** Bands with orbital colors, total and projected densities of states, Fermi level, gap, effective masses and Fermi velocity, charges and moments, optical conductivity, Chern numbers, Landauer conductance and thermopower, total energy, forces, relaxation, equation of state, elastic constants, phonons and heat capacity. Small systems are solved exactly, large ones with a Chebyshev expansion.
+- **Studies.** Bands with orbital colors, along lines and over the whole Brillouin zone (flat and in 3D), the states next to the gap drawn on the atoms, the gap against the width, a strain or a field, total and projected densities of states, Fermi level, gap, effective masses and Fermi velocity, charges and moments, optical conductivity, Chern numbers, Landauer conductance and thermopower, total energy, forces, relaxation, equation of state, elastic constants, phonons and heat capacity. Small systems are solved exactly, large ones with a Chebyshev expansion.
 - **A paper.** Methods, equations, parameters, results, approximations and limits are written from what was calculated, in three languages. Every section can be edited, and the whole exports to LaTeX (REVTeX, with the figures as pgfplots), Markdown, HTML and PDF.
-- **DFT beside it.** Import bands or densities from Quantum ESPRESSO, VASP or CSV; the errors (RMSE, mean, largest, by band group) go to the results and to the paper.
+- **DFT beside it.** Import bands or densities from Quantum ESPRESSO, VASP, SIESTA or CSV; the errors (RMSE, mean, largest, by band group) go to the results and to the paper.
 - **VelloScript inside.** Write programs that run studies in a loop and plot the answers, or functions that change the atoms and the Hamiltonian of every study.
 - **A page that never freezes.** All the work happens in background workers, one for each core, and can be stopped at any moment. For more, download one file, run it on another computer and paste the line that it prints: [how the cluster works](docs/cluster.md).
 

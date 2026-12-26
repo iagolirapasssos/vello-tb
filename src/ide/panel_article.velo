@@ -48,7 +48,7 @@ pub fn whole() {
 fn figures(paper) {
   let out = {}
   let f = specs(S.results)
-  let map = {bands: "bands", levels: "levels", dos: "dos", optics: "optics", transport: "transport", eos: "eos", phonons: "phonons", comparison: "comparison", scf: "scf", thermo: "thermo", relax: "relax", heat: "heat"}
+  let map = {bands: "bands", levels: "levels", dos: "dos", states: "states", zone: "zone", sweep: "sweep", optics: "optics", transport: "transport", eos: "eos", phonons: "phonons", comparison: "comparison", scf: "scf", thermo: "thermo", relax: "relax", heat: "heat"}
   for k, name in map { if f[name] != nil { out[k] = svg_of(f[name], {paper: paper, w: 480, h: 320, size: 13}) } }
   return out
 }

@@ -10,4 +10,4 @@ fn answer(request) = fetch(request).then(r => {
 }).catch(_ => me.caches.match(request, {ignoreSearch: true}).then(r => r == nil ? Response.error() : r))
 me.addEventListener("install", _ => { me.skipWaiting() })
 me.addEventListener("activate", e => { e.waitUntil(clean()) })
-me.addEventListener("fetch", e => { if e.request.method == "GET" and URL(e.request.url).origin == me.location.origin { e.respondWith(answer(e.request)) } })
+me.addEventListener("fetch", e => { if e.request.method == "GET" and URL(e.request.url).origin == me.location.origin and not e.request.url.includes(".mp4") { e.respondWith(answer(e.request)) } })

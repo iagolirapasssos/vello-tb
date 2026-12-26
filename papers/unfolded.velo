@@ -1,0 +1,57 @@
+# The ribbons and sheets of opened fullerenes of Lira Passos et al., Phys. Rev. B 95, 195124 (2017), computed again with
+# the library: a pi model with one hopping of -3 eV between first neighbours, the one of the paper.
+#   velo run --release papers/unfolded.velo            every part, one after the other (some minutes)
+#   velo run --release papers/unfolded.velo t-AB       one part
+# Each part writes papers/data/NAME.json. The page of results (site/results.velo) is made from these files.
+use fs
+use "../src/tb/tightbinding" as tb
+
+let PI = {use: "graphene-pz", pairs: {"C-C": {type: "constant", values: {"pp_pi": [-3.0]}}}, range: {cutoff: 1.7}}
+let NONE = {optics: false, transport: false, energy: false}
+let P = tb.local_pool()
+let short = x => Number(x.toFixed(4))
+let round = list => Array.from(list, short)
+fn build(assembly, more = {}) = {kind: "unfolded", assembly: assembly} + more
+# only what the page draws
+fn kept(R) = {
+  format: "vellotb-results", name: R.name, structure: R.structure, fermi: short(R.fermi), plan: {formula: R.plan.formula}, system: {dims: R.system.dims, orbitals: R.system.orbitals},
+  gap: {value: short(R.gap.value), direct_value: short(R.gap.direct_value), direct: R.gap.direct, metal: R.gap.metal, k_top: round(R.gap.k_top), k_bottom: round(R.gap.k_bottom)},
+  bands: {k: R.bands.k.map(round), x: round(R.bands.x), marks: R.bands.marks, route: R.bands.route, groups: [], channels: [{bands: R.bands.channels[0].bands.map(round), shares: nil}]},
+  dos: {energies: round(R.dos.energies), total: round(R.dos.total), parts: {}}, states: R.states?.map(x => x + {w: round(x.w), e: short(x.e), sign: x.sign == nil ? nil : Array.from(x.sign)}),
+  map: R.map == nil ? nil : R.map + {bands: R.map.bands.map(b => b + {e: round(b.e)})}
+}
+async fn whole(name, b, o = {}) = kept(await tb.study({name: name, model: PI, structure: {build: b}, study: NONE + (o.study ?? {}), kspace: {points_per_segment: 40} + (o.kspace ?? {})}, P))
+async fn widths(b, last) {
+  let out = []
+  for n in 1..=last { let p = await tb.sweep_point({model: PI, structure: {build: b}}, "structure.build.width", n, n > 6 ? 12 : "auto")
+    out.push({n: n, gap: short(p.gap), vertical: short(p.vertical), direct: p.direct, overlap: short(p.overlap), atoms: p.atoms, top: short(p.top), bottom: short(p.bottom), k_top: round(p.k_top), k_bottom: round(p.k_bottom)}) }
+  return out
+}
+# the path of the paper, whose M is the middle of an edge and X the corner
+let SHEET_PATH = {path: "M-X-G-Y-M-G", points: {Y: [0.0, 0.5, 0.0]}}
+let PARTS = {
+  "l-AB": async () => ({one: await whole("l-AB", build("l-AB")), widths: await widths(build("l-AB"), 10)}),
+  "l-BB": async () => ({one: await whole("l-BB", build("l-BB"))}), "t-BA": async () => ({one: await whole("t-BA", build("t-BA"))}),
+  "t-AB": async () => ({one: await whole("t-AB", build("t-AB")), widths: await widths(build("t-AB"), 10)}), "t-AB-bb": async () => ({widths: await widths(build("t-AB", {join: "beta-beta"}), 10)}),
+  "o-AA": async () => ({one: await whole("o-AA", build("o-AA")), widths: await widths(build("o-AA"), 10)}), "o-AB": async () => ({one: await whole("o-AB", build("o-AB")), widths: await widths(build("o-AB"), 10)}),
+  "sheet-1": async () => ({one: await whole("Sheet-1", build("sheet-1"), {study: {map: {on: true, mesh: 36}}, kspace: {path: "G-X-M-G"}})}),
+  "sheet-2": async () => ({one: await whole("Sheet-2", build("sheet-2"), {study: {map: {on: true, mesh: 36}}, kspace: SHEET_PATH})}),
+  "sheet-3": async () => ({one: await whole("Sheet-3", build("sheet-3"), {study: {map: {on: true, mesh: 36}}, kspace: {path: "S-X-G-Y-S-G"}})}),
+  # energies per atom above graphene, with the sp3 carbon model of Xu and others, atoms and cell relaxed
+  "energies": async () => {
+    let of = async b => { let r = await tb.study({model: "carbon-sp3", structure: {build: b}, study: {bands: false, dos: false, optics: false, transport: false, eos: false, elastic: false, phonons: false, masses: false, states: false, map: false, energy: false, relax: {on: true, cell: b.kind != "c60"}}}, P)
+      return {e: r.relax.energy.total / r.relax.structure.atoms.length, atoms: r.relax.structure.atoms.length, converged: r.relax.converged, cell: r.relax.structure.cell} }
+    let list = {graphene: {kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]}, "tube-10-10": {kind: "nanotube", n: 10, m: 10}, "sheet-1": build("sheet-1"), c60: {kind: "c60"}}
+    let out = {}
+    for k, b in list { out[k] = await of(b)
+      print(k, out[k].e, out[k].converged) }
+    return out
+  }
+}
+let asked = argv.filter(a => a in PARTS)
+for name in (asked.length > 0 ? asked : keys(PARTS)) {
+  let t = Date.now()
+  let r = await PARTS[name]()
+  fs.write("papers/data/{name}.json", JSON.stringify(r))
+  print(name, r.one?.gap?.value ?? "", (r.widths ?? []).map(x => "{x.n}:{x.gap}{x.direct ? "" : "i"}").join(" "), "{((Date.now() - t) / 1000).toFixed(1)} s")
+}

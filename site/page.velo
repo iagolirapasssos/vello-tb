@@ -1,0 +1,45 @@
+# page.velo - the frame of the pages beside the IDE: results of a paper, videos. Plain HTML, no scripts.
+pub fn t3(lang) = (en, pt, es) => lang == "pt" ? pt : lang == "es" ? es : en
+pub let LANGS = {en: "English", pt: "Português", es: "Español"}
+let CSS = """body\{display:block;height:auto;overflow:auto;font-size:16px;line-height:1.6\}html\{height:auto\}
+@media (prefers-color-scheme:dark)\{:root\{color-scheme:dark;DARK\}\}
+.top\{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:12px max(20px,calc(50vw - 550px));border-bottom:1px solid var(--rule);background:var(--face)\}.top .logo\{flex:1\}.top nav\{display:flex;gap:14px;font-size:14px\}.top nav [aria-current]\{color:var(--ink);text-decoration:none;font-weight:500\}
+main.doc\{max-width:1100px;margin:0 auto;padding:36px 20px 80px\}main.doc h1\{font-size:clamp(26px,4vw,38px);line-height:1.18;font-weight:600;letter-spacing:-.015em;max-width:24ch;text-wrap:balance\}
+main.doc .lead\{font-size:18px;max-width:64ch;margin:14px 0 10px;color:var(--soft)\}main.doc h2\{font-size:23px;font-weight:600;margin:52px 0 10px;letter-spacing:-.01em\}main.doc h3\{font-size:16px;font-weight:600;margin:0\}
+main.doc p,main.doc li\{max-width:70ch\}main.doc p+p\{margin-top:10px\}main.doc ul\{padding-left:20px\}main.doc li+li\{margin-top:5px\}
+.figs\{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:18px;margin:20px 0\}.figs.one\{grid-template-columns:1fr\}.figs.three\{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))\}
+main.doc figure\{background:var(--face);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;min-width:0\}main.doc figure svg\{display:block;width:100%;height:auto;margin-top:6px\}main.doc figure p\{font-size:14px;color:var(--soft);margin-top:8px\}
+.keys\{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:13px;color:var(--soft);margin-top:4px\}.keys i\{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px\}.keys i.ring\{border-radius:50%;background:none;border:2px solid var(--soft)\}
+.tab\{overflow-x:auto;margin:18px 0\}.tab table\{border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;min-width:560px\}.tab th,.tab td\{padding:7px 16px 7px 0;border-bottom:1px solid var(--rule);text-align:right;font-weight:400\}.tab th\{color:var(--soft);font-size:13.5px\}.tab th:first-child,.tab td:first-child\{text-align:left\}.tab td b\{font-weight:600\}
+.open\{display:inline-block;margin-top:8px;font-size:14px\}footer.doc\{margin-top:60px;padding-top:18px;border-top:1px solid var(--rule);font-size:14px;color:var(--soft)\}video\{width:100%;border-radius:10px;background:#000;display:block\}
+"""
+pub fn esc(s) = str(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+# o: {lang, title, about, body, up: how to go to the root, others: [[lang, address]], dark: the colors of the dark theme}
+pub fn frame(o) {
+  let t = t3(o.lang)
+  let here = " aria-current=\"page\""
+  let tongues = o.others.map(x => "<a href=\"{x[1]}\" lang=\"{x[0]}\"{x[0] == o.lang ? here : ""}>{LANGS[x[0]]}</a>").join("")
+  let alternates = o.others.map(x => "<link rel=\"alternate\" hreflang=\"{x[0]}\" href=\"{x[1]}\">").join("\n")
+  return """<!doctype html>
+<html lang="{o.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(o.title)}</title>
+<meta name="description" content="{esc(o.about)}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="{o.up}icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{o.up}style.css">
+<style>{CSS.replace("DARK", () => o.dark)}</style>
+{alternates}
+</head>
+<body>
+<header class="top"><a class="logo" href="{o.up}"><img src="{o.up}icon.svg" width="26" height="26" alt=""><b>Vello<span>TB</span></b></a><nav><a href="{o.up}">{t("Open the IDE", "Abrir a IDE", "Abrir la IDE")}</a>{o.links ?? ""}</nav><nav aria-label="{t("Language", "Idioma", "Idioma")}">{tongues}</nav></header>
+<main class="doc">
+{o.body}
+<footer class="doc">VelloTB · Apache-2.0 · Francisco Iago Lira Passos · <a href="https://github.com/iagolirapasssos/vello-tb">GitHub</a></footer>
+</main>
+</body>
+</html>
+"""
+}

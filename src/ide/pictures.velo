@@ -1,0 +1,462 @@
+# pictures.velo - the pictures that are not lines: bands over the whole Brillouin zone, flat and in 3D, and the states
+# on the atoms. Each one is a plain description, like the charts, and is drawn as SVG for the page and for the paper.
+use "./ui" { h, t, button, save_file, show, menu }
+use "../tb/tb_maps" { map_at }
+use "../tb/tb_elements" { element }
+use "../tb/tb_io" { to_csv }
+
+# from the lowest to the highest energy of a band: one hue each, light to dark
+let RAMPS = {filled: ["#fff0e2", "#fdc79b", "#f47230", "#b0420e", "#5b1c00"], empty: ["#eaf4ff", "#aed2f8", "#338ced", "#1559a8", "#062a5a"]}
+let PAPER = {ink: "#111", soft: "#555", line: "#c9ced1", face: "#fff", series: ["#257de0", "#f47230"]}
+let SCREEN = {ink: "var(--ink)", soft: "var(--soft)", line: "var(--rule)", face: "var(--face)", series: ["var(--s1)", "var(--s2)"]}
+fn rgb(c) = [1, 3, 5].map(i => Number("0x" + c.slice(i, i + 2)))
+fn tone(ramp, f: float, light = 1.0) {
+  let x = Math.max(0, Math.min(1, f)) * (ramp.length - 1)
+  let i = Math.min(ramp.length - 2, Math.floor(x))
+  let a = rgb(ramp[i])
+  let b = rgb(ramp[i + 1])
+  return "rgb({[0, 1, 2].map(k => Math.round(Math.min(255, (a[k] + (b[k] - a[k]) * (x - i)) * light))).join(",")})"
+}
+fn esc(s) = str(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+fn signed(v, digits = 2) = v.toFixed(digits).replace("-", "−")
+fn greek(name) = name == "G" ? "Γ" : name
+fn range_of(e) { var lo = inf
+  var hi = -inf
+  for v in e { lo = Math.min(lo, v)
+    hi = Math.max(hi, v) }
+  return [lo, hi] }
+
+# ---------- what each picture holds ----------
+fn chosen(R) {
+  # the highest filled band and the lowest empty one, then the others
+  let b = R.map.bands
+  let vb = b.find(x => x.name == "VB")
+  let cb = b.find(x => x.name == "CB")
+  return [vb, cb].filter(x => x != nil)
+}
+pub fn zone_spec(R, flat = true) {
+  let bands = chosen(R).map(b => ({name: b.name == "VB" ? t("Valence band", "Banda de valência", "Banda de valencia") : t("Conduction band", "Banda de condução", "Banda de conducción"), ramp: b.name == "VB" ? "filled" : "empty", e: Float64Array.from(b.e, x => x - R.fermi)}))
+  return {kind: flat ? "zone" : "surface", title: flat ? t("Bands over the whole Brillouin zone", "Bandas em toda a zona de Brillouin", "Bandas en toda la zona de Brillouin") : t("Bands over the zone, in 3D", "Bandas na zona, em 3D", "Bandas en la zona, en 3D"), file: flat ? "zone-map" : "zone-surface", bands: bands, size: R.map.size, zone: R.map.zone, points: R.map.points, w: 560, h: flat ? 330 : 420,
+    note: flat ? t("E − Eꜰ in eV. The lines join points of equal energy.", "E − Eꜰ em eV. As linhas unem pontos de mesma energia.", "E − Eꜰ en eV. Las líneas unen puntos de igual energía.") : t("Drag to turn it.", "Arraste para girar.", "Arrastre para girarla.")}
+}
+pub fn states_spec(R) {
+  let s = R.structure
+  let on = [0, 1, 2].filter(a => s.pbc[a])
+  let len = a => Math.hypot(...s.cell[a])
+  let base = s.atoms.length
+  # enough copies to see the pattern repeat
+  let copies = [0, 1, 2].map(a => not s.pbc[a] ? 1 : Math.max(1, Math.min(on.length == 1 ? 5 : 4, Math.ceil((on.length == 1 ? 26 : on.length == 2 ? 13 : 8) / len(a)))))
+  while base * copies[0] * copies[1] * copies[2] > 1600 and Math.max(...copies) > 1 { copies[copies.indexOf(Math.max(...copies))] -= 1 }
+  let atoms = []
+  for i in 0..copies[0] { for j in 0..copies[1] { for k in 0..copies[2] {
+    for q, a in s.atoms { atoms.push({el: a[0], of: q, p: [0, 1, 2].map(x => a[x + 1] + i * s.cell[0][x] + j * s.cell[1][x] + k * s.cell[2][x])}) }
+  } } }
+  # seen along the thinnest direction, with the axis of a ribbon lying down
+  let span = [0, 1, 2].map(x => { let r = range_of(atoms.map(a => a.p[x]))
+    return r[1] - r[0] })
+  let thin = span.indexOf(Math.min(...span))
+  let rest = [0, 1, 2].filter(x => x != thin)
+  let wide = on.length == 1 ? (Math.abs(s.cell[on[0]][rest[0]]) >= Math.abs(s.cell[on[0]][rest[1]]) ? 0 : 1) : span[rest[0]] >= span[rest[1]] ? 0 : 1
+  let u = rest[wide]
+  let v = rest[1 - wide]
+  let pts = atoms.map(a => ({x: a.p[u], y: a.p[v], z: a.p[thin], el: a.el, of: a.of}))
+  let links = []
+  if pts.length <= 1600 { for i in 0..pts.length { for j in 0..i {
+    let r = 1.25 * ((element(pts[i].el).radius ?? 0.7) + (element(pts[j].el).radius ?? 0.7))
+    let d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y, pts[i].z - pts[j].z)
+    if d < r and d > 0.3 { links.push([i, j]) } } } }
+  let two = R.states.some(x => x.channel == 1)
+  let list = R.states.filter(x => x.channel == 0 or R.states.length <= 8)
+  let full = {VB: t("Valence", "Valência", "Valencia"), CB: t("Conduction", "Condução", "Conducción")}
+  let k_name = k => k.every(x => Math.abs(x) < 1e-6) ? "Γ" : "({k.filter((_, a) => s.pbc[a]).map(x => show(x, 3)).join(", ")})"
+  let panels = list.map(x => ({name: x.name.replace("VB", full.VB).replace("CB", full.CB).replace("-", " − ").replace("+", " + ") + (two ? (x.channel == 0 ? " ↑" : " ↓") : ""), at: "{signed(x.e - R.fermi)} eV" + (on.length == 0 ? "" : ", k = {k_name(x.k)}"), w: x.w, sign: x.sign, together: x.together}))
+  let X = range_of(pts.map(p => p.x))
+  let Y = range_of(pts.map(p => p.y))
+  let aspect = (X[1] - X[0] + 3) / (Y[1] - Y[0] + 3)
+  let cols = panels.length == 1 or aspect > (panels.length == 2 ? 1.5 : 3.2) ? 1 : 2
+  let rows = Math.ceil(panels.length / cols)
+  let w = 560
+  let one = Math.min(300, Math.max(70, (w - 20) / cols / aspect))
+  let signs = panels.some(p => p.sign != nil)
+  return {kind: "states", title: t("Where the states sit", "Onde estão os estados", "Dónde están los estados"), file: "states", w: w, h: Math.round(rows * (one + 26) + 10), cols: cols, rows: rows, panels: panels, pts: pts, links: links, X: X, Y: Y, atoms: s.atoms,
+    note: signs ? t("The area of each circle is the share of the state on that atom. Blue and orange are the two signs of the wave.", "A área de cada círculo é a parte do estado naquele átomo. Azul e laranja são os dois sinais da onda.", "El área de cada círculo es la parte del estado en ese átomo. Azul y naranja son los dos signos de la onda.") : t("The area of each circle is the share of the state on that atom.", "A área de cada círculo é a parte do estado naquele átomo.", "El área de cada círculo es la parte del estado en ese átomo.")}
+}
+
+# ---------- flat maps ----------
+fn frame_of(spec) {
+  let c = spec.zone.corners
+  let X = range_of(c.map(p => p[0]))
+  let Y = range_of(c.map(p => p[1]))
+  return {X: X, Y: Y}
+}
+fn panel_box(spec, i, w, H) {
+  let n = spec.bands.length
+  let wide = w / n
+  let f = frame_of(spec)
+  let k = Math.min((wide - 50) / (f.X[1] - f.X[0]), (H - 92) / (f.Y[1] - f.Y[0]))
+  return {k: k, cx: wide * (i + 0.5), cy: 30 + (H - 92) / 2 + 6, mx: (f.X[0] + f.X[1]) / 2, my: (f.Y[0] + f.Y[1]) / 2, left: wide * i, wide: wide} + f
+}
+fn flat_svg(spec, c, w, H, size) {
+  let out = []
+  let id = "z{Math.floor(Math.random() * 1e9)}"
+  let shades = 32
+  for i, b in spec.bands {
+    let q = panel_box(spec, i, w, H)
+    let px = x => q.cx + (x - q.mx) * q.k
+    let py = y => q.cy - (y - q.my) * q.k
+    let outline = spec.zone.corners.map((p, j) => "{j == 0 ? "M" : "L"}{px(p[0]).toFixed(1)} {py(p[1]).toFixed(1)}").join("") + "Z"
+    let [lo, hi] = range_of(b.e)
+    let span = Math.max(1e-9, hi - lo)
+    let ramp = RAMPS[b.ramp]
+    let N = 88
+    let dx = (q.X[1] - q.X[0]) / N
+    let M = Math.max(2, Math.round((q.Y[1] - q.Y[0]) / dx))
+    let dy = (q.Y[1] - q.Y[0]) / M
+    let paths = Array.from({length: shades}, _ => [])
+    let grid = []
+    for r in 0..=M { let row = []
+      for s in 0..=N { row.push(map_at(spec.size, spec.zone, b.e, q.X[0] + s * dx, q.Y[0] + r * dy)) }
+      grid.push(row) }
+    for r in 0..M {
+      let level = s => Math.max(0, Math.min(shades - 1, Math.floor(((grid[r][s] + grid[r][s + 1] + grid[r + 1][s] + grid[r + 1][s + 1]) / 4 - lo) / span * shades)))
+      var s = 0
+      while s < N {
+        let v = level(s)
+        var e = s + 1
+        while e < N and level(e) == v { e += 1 }
+        paths[v].push("M{(px(q.X[0] + s * dx) - 0.3).toFixed(1)} {(py(q.Y[0] + (r + 1) * dy) - 0.3).toFixed(1)}h{((e - s) * dx * q.k + 0.6).toFixed(1)}v{(dy * q.k + 0.6).toFixed(1)}h-{((e - s) * dx * q.k + 0.6).toFixed(1)}z")
+        s = e
+      }
+    }
+    out.push("<clipPath id=\"{id}{i}\"><path d=\"{outline}\"/></clipPath><g clip-path=\"url(#{id}{i})\">")
+    for v, p in paths { if p.length > 0 { out.push("<path d=\"{p.join("")}\" fill=\"{tone(ramp, (v + 0.5) / shades)}\"/>") } }
+    for n in 1..7 { let d = isoline(grid, lo + span * n / 7, q.X[0], q.Y[0], dx, dy, px, py)
+      if d != "" { out.push("<path d=\"{d}\" fill=\"none\" stroke=\"{n > 3 ? "#fff" : "#222"}\" stroke-width=\".7\" opacity=\".55\"/>") } }
+    # where the Fermi level cuts the band, in a metal
+    if lo < -1e-3 and hi > 1e-3 { let d = isoline(grid, 0.0, q.X[0], q.Y[0], dx, dy, px, py)
+      if d != "" { out.push("<path d=\"{d}\" fill=\"none\" stroke=\"#00a888\" stroke-width=\"2.2\"/>") } }
+    out.push("</g><path d=\"{outline}\" fill=\"none\" stroke=\"{c.ink}\" stroke-width=\"1.1\"/>")
+    out.push("<text x=\"{q.cx}\" y=\"15\" text-anchor=\"middle\" fill=\"{c.ink}\" font-weight=\"500\">{esc(b.name)}</text>")
+    for p in corners_named(spec) { let [x, y] = [px(p.at[0]), py(p.at[1])]
+      let r = Math.hypot(p.at[0] - q.mx, p.at[1] - q.my)
+      let [ox, oy] = r < 1e-6 ? [0, -9] : [(p.at[0] - q.mx) / r * 11, -(p.at[1] - q.my) / r * 11]
+      out.push("<circle cx=\"{x.toFixed(1)}\" cy=\"{y.toFixed(1)}\" r=\"2.2\" fill=\"{r < 1e-6 ? "#fff" : c.ink}\" stroke=\"{c.ink}\" stroke-width=\".6\"/><text x=\"{(x + ox).toFixed(1)}\" y=\"{(y + oy).toFixed(1)}\" dy=\".34em\" text-anchor=\"middle\" fill=\"{r < 1e-6 ? "#111" : c.ink}\"{r < 1e-6 ? " stroke=\"#fff\" stroke-width=\"2.5\" paint-order=\"stroke\"" : ""}>{esc(greek(p.name))}</text>") }
+    # the scale
+    let bw = Math.min(190, q.wide - 70)
+    let bx = q.cx - bw / 2
+    let by = H - 30
+    for v in 0..shades { out.push("<rect x=\"{(bx + bw * v / shades - 0.3).toFixed(1)}\" y=\"{by}\" width=\"{(bw / shades + 0.6).toFixed(1)}\" height=\"9\" fill=\"{tone(ramp, (v + 0.5) / shades)}\"/>") }
+    for f in [0, 0.5, 1] { out.push("<text x=\"{(bx + bw * f).toFixed(1)}\" y=\"{by + 23}\" text-anchor=\"middle\" fill=\"{c.soft}\">{signed(lo + span * f)}</text>") }
+  }
+  return out.join("")
+}
+# One label of each corner or side on a side of the picture is enough for the eye: all copies stay as points
+fn corners_named(spec) = spec.points
+fn isoline(grid, level: float, x0: float, y0: float, dx: float, dy: float, px, py) {
+  let out = []
+  for r in 0..grid.length - 1 { for s in 0..grid[0].length - 1 {
+    let v = [grid[r][s], grid[r][s + 1], grid[r + 1][s + 1], grid[r + 1][s]].map(z => z - level)
+    let at = [[s, r], [s + 1, r], [s + 1, r + 1], [s, r + 1]]
+    let hits = []
+    for e in 0..4 { let a = v[e]
+      let b = v[(e + 1) % 4]
+      if (a < 0) != (b < 0) { let f = a / (a - b)
+        let p = at[e]
+        let o = at[(e + 1) % 4]
+        hits.push([px(x0 + (p[0] + (o[0] - p[0]) * f) * dx), py(y0 + (p[1] + (o[1] - p[1]) * f) * dy)]) } }
+    if hits.length >= 2 { out.push("M{hits[0][0].toFixed(1)} {hits[0][1].toFixed(1)}L{hits[1][0].toFixed(1)} {hits[1][1].toFixed(1)}") }
+    if hits.length == 4 { out.push("M{hits[2][0].toFixed(1)} {hits[2][1].toFixed(1)}L{hits[3][0].toFixed(1)} {hits[3][1].toFixed(1)}") }
+  } }
+  return out.join("")
+}
+
+# ---------- in 3D ----------
+let VIEW = {turn: 0.62, tilt: 0.42}
+# Every piece of the picture, from the back to the front: faces, lines and words, in units of the drawing
+fn pieces(spec, w, H, look) {
+  let corners = spec.zone.corners
+  let far = Math.max(...corners.map(p => Math.hypot(p[0], p[1])))
+  let all = spec.bands.flatMap(b => range_of(b.e))
+  let [lo, hi] = [Math.min(...all), Math.max(...all)]
+  let span = Math.max(1e-9, hi - lo)
+  let tall = 1.35
+  let [ct, st, cp, sp] = [Math.cos(look.turn), Math.sin(look.turn), Math.cos(look.tilt), Math.sin(look.tilt)]
+  let k = Math.min((w - 130) / 2.0, (H - 40) / (2 * sp + tall * cp))
+  let up = e => (e - lo) / span * tall - tall / 2
+  # x, y in units of the zone, z upwards
+  let to = (x, y, z) => { let a = x * ct - y * st
+    let b = x * st + y * ct
+    return [w / 2 + 18 + a * k, H / 2 - (z * cp + b * sp) * k, b * cp - z * sp] }
+  let edge = angle => {
+    let d = [Math.cos(angle), Math.sin(angle)]
+    var best = inf
+    for i in 0..corners.length { let a = corners[i]
+      let b = corners[(i + 1) % corners.length]
+      let n = [b[1] - a[1], a[0] - b[0]]
+      let den = n[0] * d[0] + n[1] * d[1]
+      if den > 1e-12 { best = Math.min(best, (n[0] * a[0] + n[1] * a[1]) / den) } }
+    return best
+  }
+  let out = []
+  let base = -tall / 2 - 0.12
+  let floor = corners.map(p => to(p[0] / far, p[1] / far, base))
+  out.push({z: 1e9, floor: floor})
+  let rings = 16
+  # the corners of the zone are among the rays, so the outline stays sharp
+  let corner_angles = corners.map(p => Math.atan2(p[1], p[0])).sort((a, b) => a - b)
+  let angles = []
+  for i, a in corner_angles { let b = i + 1 < corner_angles.length ? corner_angles[i + 1] : corner_angles[0] + 2 * Math.PI
+    let n = Math.max(2, Math.round((b - a) / (2 * Math.PI) * 72))
+    for j in 0..n { angles.push(a + (b - a) * j / n) } }
+  let reach = angles.map(edge)
+  for b in spec.bands {
+    let [el, eh] = range_of(b.e)
+    let P = Array.from({length: rings + 1}, (_, r) => angles.map((a, i) => { let d = reach[i] * r / rings
+      let x = d * Math.cos(a)
+      let y = d * Math.sin(a)
+      let e = map_at(spec.size, spec.zone, b.e, x, y)
+      return {e: e, at: to(x / far, y / far, up(e)), p: [x / far, y / far, up(e)]} }))
+    for r in 0..rings { for i in 0..angles.length { let j = (i + 1) % angles.length
+      let q = [P[r][i], P[r + 1][i], P[r + 1][j], P[r][j]]
+      let e = (q[0].e + q[1].e + q[2].e + q[3].e) / 4
+      let a = [0, 1, 2].map(x => q[1].p[x] - q[3].p[x])
+      let c = [0, 1, 2].map(x => q[2].p[x] - q[0].p[x])
+      let n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]]
+      let u = Math.hypot(...n)
+      # light from above and the left, the same on both faces
+      let lamp = u < 1e-12 ? 1.0 : 0.8 + 0.28 * Math.abs(n[2] * 0.75 + (n[0] * ct - n[1] * st) * -0.45 + (n[0] * st + n[1] * ct) * -0.45) / u
+      out.push({z: (q[0].at[2] + q[1].at[2] + q[2].at[2] + q[3].at[2]) / 4, face: q.map(x => x.at), color: tone(RAMPS[b.ramp], 0.12 + 0.76 * (e - el) / Math.max(1e-9, eh - el), lamp)})
+    } }
+  }
+  out.sort((a, b) => b.z - a.z)
+  # the names of the special points, on the floor, and the axis of energies
+  let words = []
+  for p in spec.points { let q = to(p.at[0] / far, p.at[1] / far, base)
+    let r = Math.hypot(p.at[0], p.at[1])
+    let o = r < 1e-6 ? [q[0], q[1]] : to(p.at[0] / far * 1.13, p.at[1] / far * 1.13, base)
+    words.push({at: o, text: greek(p.name), anchor: "middle", dot: q}) }
+  let axis = [[58, H / 2 - tall / 2 * cp * k], [58, H / 2 + tall / 2 * cp * k]]
+  let ticks = []
+  let raw = span / 5
+  let pow = Math.pow(10, Math.floor(Math.log10(raw)))
+  let step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(x => x >= raw * 0.999)
+  var v = Math.ceil(lo / step) * step
+  while v <= hi + 1e-9 { ticks.push([58, H / 2 - up(v) * cp * k, Number(v.toPrecision(6))])
+    v += step }
+  return {list: out, words: words, axis: axis, ticks: ticks}
+}
+fn surface_svg(spec, c, w, H, look) {
+  let q = pieces(spec, w, H, look)
+  let out = []
+  let line = (p) => p.map((x, i) => "{i == 0 ? "M" : "L"}{x[0].toFixed(1)} {x[1].toFixed(1)}").join("") + "Z"
+  for x in q.list { if x.floor != nil { out.push("<path d=\"{line(x.floor)}\" fill=\"{c.line}\" fill-opacity=\".35\" stroke=\"{c.soft}\" stroke-width=\".8\"/>")
+    for p in q.words { out.push("<circle cx=\"{p.dot[0].toFixed(1)}\" cy=\"{p.dot[1].toFixed(1)}\" r=\"2\" fill=\"{c.ink}\"/><text x=\"{p.at[0].toFixed(1)}\" y=\"{p.at[1].toFixed(1)}\" dy=\".35em\" text-anchor=\"middle\" fill=\"{c.ink}\">{esc(p.text)}</text>") } }
+    else { out.push("<path d=\"{line(x.face)}\" fill=\"{x.color}\" stroke=\"{x.color}\" stroke-width=\".6\"/>") } }
+  out.push("<path d=\"M{q.axis[0].join(" ")}L{q.axis[1].join(" ")}\" stroke=\"{c.soft}\"/><text transform=\"translate(13 {H / 2}) rotate(-90)\" text-anchor=\"middle\" fill=\"{c.ink}\">E − Eꜰ (eV)</text>")
+  for x in q.ticks { out.push("<path d=\"M54 {x[1].toFixed(1)}h4\" stroke=\"{c.soft}\"/><text x=\"51\" y=\"{x[1].toFixed(1)}\" dy=\".34em\" text-anchor=\"end\" fill=\"{c.soft}\">{str(x[2]).replace("-", "−")}</text>") }
+  return out.join("")
+}
+fn paint_surface(canvas, spec, w, H, look) {
+  let d = Math.min(2, window.devicePixelRatio ?? 1)
+  let r = canvas.getBoundingClientRect()
+  let k = Math.max(1, r.width) / w * d
+  canvas.width = Math.round(w * k)
+  canvas.height = Math.round(H * k)
+  let g = canvas.getContext("2d")
+  let style = window.getComputedStyle(canvas)
+  let ink = style.getPropertyValue("--ink")
+  let soft = style.getPropertyValue("--soft")
+  g.setTransform(k, 0, 0, k, 0, 0)
+  g.clearRect(0, 0, w, H)
+  g.lineJoin = "round"
+  # the names lie on the floor, so the bands in front of them hide them
+  g.font = "12px {style.fontFamily}"
+  g.textBaseline = "middle"
+  g.textAlign = "center"
+  let q = pieces(spec, w, H, look)
+  let trace = p => { g.beginPath()
+    for i, x in p { if i == 0 { g.moveTo(x[0], x[1]) } else { g.lineTo(x[0], x[1]) } }
+    g.closePath() }
+  for x in q.list {
+    if x.floor != nil { trace(x.floor)
+      g.fillStyle = style.getPropertyValue("--rule2")
+      g.fill()
+      g.strokeStyle = soft
+      g.lineWidth = 0.8
+      g.stroke()
+      g.fillStyle = ink
+      for p in q.words { g.beginPath()
+        g.arc(p.dot[0], p.dot[1], 2, 0, 7)
+        g.fill()
+        g.fillText(p.text, p.at[0], p.at[1]) }
+    } else { trace(x.face)
+      g.fillStyle = x.color
+      g.strokeStyle = x.color
+      g.lineWidth = 0.6
+      g.fill()
+      g.stroke() }
+  }
+  g.strokeStyle = soft
+  g.lineWidth = 1
+  g.beginPath()
+  g.moveTo(...q.axis[0])
+  g.lineTo(...q.axis[1])
+  g.stroke()
+  g.fillStyle = soft
+  g.textAlign = "right"
+  for x in q.ticks { g.fillRect(54, x[1] - 0.5, 4, 1)
+    g.fillText(str(x[2]).replace("-", "−"), 51, x[1]) }
+  g.save()
+  g.translate(13, H / 2)
+  g.rotate(-Math.PI / 2)
+  g.textAlign = "center"
+  g.fillStyle = ink
+  g.fillText("E − Eꜰ (eV)", 0, 0)
+  g.restore()
+}
+
+# ---------- states ----------
+fn state_box(spec, i, w, H) {
+  let wide = w / spec.cols
+  let tall = (H - 10) / spec.rows
+  let k = Math.min((wide - 16) / (spec.X[1] - spec.X[0] + 2.6), (tall - 26) / (spec.Y[1] - spec.Y[0] + 2.6))
+  return {k: k, cx: wide * (i % spec.cols + 0.5), cy: tall * (i // spec.cols) + 26 + (tall - 26) / 2, tall: tall}
+}
+fn states_svg(spec, c, w, H, size) {
+  let out = []
+  let [mx, my] = [(spec.X[0] + spec.X[1]) / 2, (spec.Y[0] + spec.Y[1]) / 2]
+  for i, p in spec.panels {
+    let q = state_box(spec, i, w, H)
+    let px = x => (q.cx + (x - mx) * q.k).toFixed(1)
+    let py = y => (q.cy - (y - my) * q.k).toFixed(1)
+    out.push("<text x=\"{q.cx}\" y=\"{(q.cy - (q.tall - 26) / 2 - 9).toFixed(1)}\" text-anchor=\"middle\" fill=\"{c.ink}\"><tspan font-weight=\"500\">{esc(p.name)}</tspan>  <tspan fill=\"{c.soft}\">{esc(p.at)}</tspan></text>")
+    out.push("<path d=\"{spec.links.map(l => "M{px(spec.pts[l[0]].x)} {py(spec.pts[l[0]].y)}L{px(spec.pts[l[1]].x)} {py(spec.pts[l[1]].y)}").join("")}\" stroke=\"{c.soft}\" stroke-width=\"{Math.max(0.5, Math.min(1.4, q.k * 0.09)).toFixed(2)}\" opacity=\".75\" fill=\"none\"/>")
+    let top = Math.max(1e-12, ...Array.from(p.w))
+    # the largest share touches its neighbours
+    let big = 0.78 * q.k
+    for side in [1, -1] { let d = []
+      for a in spec.pts { let s = p.sign == nil ? 1 : p.sign[a.of]
+        if (s < 0 ? -1 : 1) != side { continue }
+        let r = big * Math.sqrt(p.w[a.of] / top)
+        if r < 0.4 { continue }
+        let z = r.toFixed(1)
+        d.push("M{(Number(px(a.x)) - r).toFixed(1)} {py(a.y)}a{z} {z} 0 1 0 {(2 * r).toFixed(1)} 0a{z} {z} 0 1 0 -{(2 * r).toFixed(1)} 0") }
+      if d.length > 0 { out.push("<path d=\"{d.join("")}\" fill=\"{c.series[side == 1 ? 0 : 1]}\" opacity=\".82\"/>") } }
+  }
+  return out.join("")
+}
+
+# ---------- one picture, whole ----------
+pub fn picture_svg(spec, o = {}) {
+  let c = o.paper == true ? PAPER : SCREEN
+  let w = o.paper == true and o.w != nil and spec.kind != "states" ? o.w : spec.w
+  let H = Math.round(spec.h * w / spec.w)
+  let size = o.size ?? 12
+  let body = spec.kind == "zone" ? flat_svg(spec, c, w, H, size) : spec.kind == "surface" ? surface_svg(spec, c, w, H, spec.look ?? VIEW) : states_svg(spec, c, w, H, size)
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {H}\" role=\"img\" aria-label=\"{esc(spec.title)}\" font-size=\"{size}\" style=\"font-family:{o.paper == true ? "'Times New Roman',Times,serif" : "inherit"}\">{body}</svg>"
+}
+# what is under the mouse: {title, list: [[name, series, value]]}
+fn under(spec, x, y) {
+  if spec.kind == "zone" {
+    let i = Math.min(spec.bands.length - 1, Math.floor(x / (spec.w / spec.bands.length)))
+    let q = panel_box(spec, i, spec.w, spec.h)
+    let p = [(x - q.cx) / q.k + q.mx, (q.cy - y) / q.k + q.my]
+    let c = spec.zone.corners
+    for j in 0..c.length { let a = c[j]
+      let b = c[(j + 1) % c.length]
+      if (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) < 0 { return nil } }
+    let e = spec.bands.map(b => map_at(spec.size, spec.zone, b.e, p[0], p[1]))
+    let list = spec.bands.map((b, j) => [b.name, nil, "{signed(e[j], 3)} eV"])
+    if e.length == 2 { list.push([t("Between them", "Entre elas", "Entre ellas"), nil, "{(e[1] - e[0]).toFixed(3)} eV"]) }
+    return {title: "k = ({signed(p[0])}, {signed(p[1])}) Å⁻¹", list: list}
+  }
+  if spec.kind == "states" {
+    let col = Math.min(spec.cols - 1, Math.floor(x / (spec.w / spec.cols)))
+    let row = Math.min(spec.rows - 1, Math.floor(y / ((spec.h - 10) / spec.rows)))
+    let i = row * spec.cols + col
+    if i >= spec.panels.length { return nil }
+    let q = state_box(spec, i, spec.w, spec.h)
+    let p = [(x - q.cx) / q.k + (spec.X[0] + spec.X[1]) / 2, (q.cy - y) / q.k + (spec.Y[0] + spec.Y[1]) / 2]
+    var best = nil
+    for a in spec.pts { let d = Math.hypot(a.x - p[0], a.y - p[1])
+      if d < 1.0 and (best == nil or d < best.d) { best = {d: d, a: a} } }
+    if best == nil { return nil }
+    return {title: "{best.a.el}{best.a.of + 1}", list: [[spec.panels[i].name, nil, "{(spec.panels[i].w[best.a.of] * 100).toFixed(2)}%"]]}
+  }
+  return nil
+}
+fn table_of(spec) {
+  if spec.kind == "states" { let out = {"atom": spec.atoms.map((_, i) => i + 1), "element": spec.atoms.map(a => a[0]), "x_A": spec.atoms.map(a => a[1]), "y_A": spec.atoms.map(a => a[2]), "z_A": spec.atoms.map(a => a[3])}
+    for p in spec.panels { out["{p.name} ({p.at})"] = Array.from(p.w) }
+    return out }
+  let out = {"kx (1/A)": [], "ky (1/A)": []}
+  let G = spec.zone.G
+  for i in 0..spec.size[0] { for j in 0..spec.size[1] { let [f, g] = [i / spec.size[0], j / spec.size[1]]
+    out["kx (1/A)"].push(f * G[0][0] + g * G[1][0])
+    out["ky (1/A)"].push(f * G[0][1] + g * G[1][1]) } }
+  for b in spec.bands { out["{b.name} (eV)"] = Array.from(b.e) }
+  return out
+}
+# to_png comes from plots.velo: this file knows nothing about the charts
+pub fn picture(spec, to_png) {
+  let base = spec.file
+  let get = () => picture_svg(spec, {paper: true})
+  let more = button("", "download", e => menu(e.currentTarget, [
+    ["image", "SVG", () => { save_file(base + ".svg", get(), "image/svg+xml") }],
+    ["photo", "PNG", () => { to_png(get(), spec.w, spec.h, 3, b => { save_file(base + ".png", b) }) }],
+    ["table", "CSV", () => { save_file(base + ".csv", to_csv(table_of(spec)), "text/csv") }]
+  ]), {title: t("Download this chart", "Baixar este gráfico", "Descargar este gráfico"), class: "tool"})
+  let head = h("figcaption", {}, h("h3", {}, spec.title), more)
+  let foot = h("p", {class: "note"}, spec.note)
+  if spec.kind == "surface" {
+    let c = h("canvas", {class: "surface", tabindex: "0", role: "img", "aria-label": spec.title})
+    c.style.aspectRatio = "{spec.w} / {spec.h}"
+    spec.look = {turn: VIEW.turn, tilt: VIEW.tilt}
+    var last = nil
+    var asked = false
+    let draw = () => { if not asked { asked = true
+      requestAnimationFrame(() => { asked = false
+        if c.isConnected { paint_surface(c, spec, spec.w, spec.h, spec.look) } }) } }
+    let turn = (dx, dy) => { spec.look.turn += dx
+      spec.look.tilt = Math.max(0.05, Math.min(1.5, spec.look.tilt + dy))
+      VIEW.turn = spec.look.turn
+      VIEW.tilt = spec.look.tilt
+      draw() }
+    c.addEventListener("pointerdown", e => { last = [e.clientX, e.clientY]
+      c.setPointerCapture(e.pointerId) })
+    c.addEventListener("pointermove", e => { if last == nil { return nil }
+      turn((e.clientX - last[0]) * -0.008, (e.clientY - last[1]) * 0.008)
+      last = [e.clientX, e.clientY] })
+    c.addEventListener("pointerup", _ => { last = nil })
+    c.addEventListener("pointercancel", _ => { last = nil })
+    c.addEventListener("keydown", e => { let k = {ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, -0.08], ArrowDown: [0, 0.08]}[e.key]
+      if k != nil { e.preventDefault()
+        turn(k[0], k[1]) } })
+    if window.ResizeObserver != nil { let ro = extern js { (f) => new ResizeObserver(f) }
+      ro(() => draw()).observe(c) } else { setTimeout(draw, 50) }
+    return h("figure", {class: "chart"}, head, legend_of(spec), h("div", {class: "holder"}, c), foot)
+  }
+  let paper = h("div", {class: "plot"})
+  paper.innerHTML = picture_svg(spec)
+  let tip = h("div", {class: "tip", hidden: "hidden"})
+  let holder = h("div", {class: "holder"}, paper, tip)
+  holder.addEventListener("pointerleave", _ => { tip.hidden = true })
+  holder.addEventListener("pointermove", e => {
+    let r = paper.getBoundingClientRect()
+    let k = spec.w / r.width
+    let mx = (e.clientX - r.left) * k
+    let my = (e.clientY - r.top) * k
+    let hit = under(spec, mx, my)
+    tip.hidden = hit == nil
+    if hit == nil { return nil }
+    tip.replaceChildren(h("b", {}, hit.title), ...hit.list.map(q => h("div", {}, h("span", {}, q[0]), h("em", {}, q[2]))))
+    let half = mx > spec.w / 2
+    tip.style.left = half ? "" : "{mx / k + 14}px"
+    tip.style.right = half ? "{(spec.w - mx) / k + 14}px" : ""
+    tip.style.top = "{Math.max(4, my / k - 20)}px"
+  })
+  return h("figure", {class: "chart"}, head, holder, foot)
+}
+fn legend_of(spec) = h("div", {class: "legend"}, spec.bands.map(b => { let d = h("i", {class: "sw"})
+  d.style.background = RAMPS[b.ramp][2]
+  return h("span", {}, d, b.name) }))

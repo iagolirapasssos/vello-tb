@@ -4,6 +4,7 @@ use fs
 use path
 use os
 use "./src/ide/style" { STYLE }
+use "./site/results" { results_page }
 use js "./node_modules/velo-lang/src/compiler/index.js" { compile }
 
 let OUT = "dist"
@@ -100,5 +101,16 @@ for f in fs.list("node_modules/katex/dist/fonts") { if path.base(f).endsWith(".w
 # the compiler of VelloScript, for the script tab
 fs.mkdir(path.join(OUT, "compiler"))
 for f in fs.list(path.join(VELO, "src/compiler")) { if path.base(f).endsWith(".js") { fs.copy(path.join(VELO, "src/compiler", path.base(f)), path.join(OUT, "compiler", path.base(f))) } }
+# ---------- the pages beside the IDE, in three languages ----------
+let DARK = STYLE.match(RegExp("data-theme=dark.\{color-scheme:dark;([^\}]+)"))[1]
+let folders = {en: "", pt: "pt/", es: "es/"}
+fn pages(name, make) {
+  for lang, dir in folders {
+    let up = dir == "" ? "../" : "../../"
+    let others = keys(folders).map(l => [l, (dir == "" ? "./" : "../") + folders[l]])
+    put("{name}/{dir}index.html", make(lang, up, others, DARK))
+  }
+}
+pages("results", results_page)
 put("LICENSE.txt", fs.read("LICENSE"))
 print("VelloTB {VERSION}: page {app.count} modules, engine {engine.count}, cluster {cluster.count}. The site is in {OUT}/")

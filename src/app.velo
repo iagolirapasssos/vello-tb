@@ -1,7 +1,7 @@
 # app.velo - the page: the drawing in the middle, one panel at a time beside it, and the pages of results.
 # Nothing here calculates: every answer comes from a worker or from a cluster.
 use dom
-use "./ide/ui" { t, h, icon, button, tool, num, text, choice, check, seg, grid, note, redraw, toast, dialog, menu, link, show, save_file, heading }
+use "./ide/ui" { t, get_lang, h, icon, button, tool, num, text, choice, check, seg, grid, note, redraw, toast, dialog, menu, link, show, save_file, heading }
 use "./ide/state" { S, on, tell, load_settings, set_setting, is_dark, set_project, change, add_step, undo, redo, can_undo, can_redo, copy_of, last_project, reopen, run_study, stop_run, stale, cores, keep }
 use "./ide/viewer" { viewer }
 use "./ide/scene" { make_scene, to_stl }
@@ -15,6 +15,7 @@ use "./ide/panel_script" as script_page
 use "./ide/panel_cluster" as cluster_panel
 use "./ide/words" { local }
 use "./tb/tb_elements" { element }
+use "./tb/tb_build" { UNFOLDED }
 
 let REPO = "https://github.com/iagolirapasssos/vello-tb"
 fn tabs() = [["structure", t("Structure", "Estrutura", "Estructura"), "hub"], ["model", t("Model", "Modelo", "Modelo"), "tune"], ["study", t("Study", "Estudo", "Estudio"), "science"], ["results", t("Results", "Resultados", "Resultados"), "query_stats"], ["article", t("Article", "Artigo", "Artículo"), "article"], ["script", "VelloScript", "code"], ["cluster", "Cluster", "dns"]]
@@ -37,7 +38,7 @@ fn draw_head() { redraw(box.head, () => {
   return [logo, button(t("New", "Novo", "Nuevo"), "add", _ => start_dialog(), {class: "quiet keep"}), name,
     tool("undo", t("Undo (Ctrl+Z)", "Desfazer (Ctrl+Z)", "Deshacer (Ctrl+Z)"), _ => undo()), tool("redo", t("Redo (Ctrl+Y)", "Refazer (Ctrl+Y)", "Rehacer (Ctrl+Y)"), _ => redo()),
     h("span", {class: "grow"}),
-    button(c == nil ? t("{cores()} cores here", "{cores()} núcleos aqui", "{cores()} núcleos aquí") : "{c.info.host}: {c.info.cores}", c == nil ? "memory" : "dns", _ => go("cluster"), {class: "quiet chip-btn" + (c == nil ? "" : " on"), title: t("Where studies run", "Onde os estudos rodam", "Dónde corren los estudios")}),
+    button(c == nil ? cores() == 1 ? t("1 core here", "1 núcleo aqui", "1 núcleo aquí") : t("{cores()} cores here", "{cores()} núcleos aqui", "{cores()} núcleos aquí") : "{c.info.host}: {c.info.cores}", c == nil ? "memory" : "dns", _ => go("cluster"), {class: "quiet chip-btn" + (c == nil ? "" : " on"), title: t("Where studies run", "Onde os estudos rodam", "Dónde corren los estudios")}),
     tool("folder_open", t("Project", "Projeto", "Proyecto"), e => menu(e.currentTarget, [["add", t("New project", "Novo projeto", "Nuevo proyecto"), () => start_dialog()], ["upload_file", t("Open a project", "Abrir um projeto", "Abrir un proyecto"), () => study_panel.open_project()], ["download", t("Save as YAML", "Salvar em YAML", "Guardar en YAML"), () => { study_panel.save_project("yaml") }], ["download", t("Save as JSON", "Salvar em JSON", "Guardar en JSON"), () => { study_panel.save_project("json") }]])),
     tool("settings", t("Settings", "Configurações", "Configuración"), e => menu(e.currentTarget, [t("Language", "Idioma", "Idioma")] + [["en", "English"], ["pt", "Português"], ["es", "Español"]].map(x => [S.settings.lang == x[0] ? "check" : "translate", x[1], () => set_setting("lang", x[0])]) + [t("Theme", "Tema", "Tema"), [S.settings.theme == "auto" ? "check" : "contrast", t("Same as the system", "Igual ao sistema", "Igual al sistema"), () => set_setting("theme", "auto")], [S.settings.theme == "light" ? "check" : "light_mode", t("Light", "Claro", "Claro"), () => set_setting("theme", "light")], [S.settings.theme == "dark" ? "check" : "dark_mode", t("Dark", "Escuro", "Oscuro"), () => set_setting("theme", "dark")]])),
     tool("help", t("Help and links", "Ajuda e links", "Ayuda y enlaces"), _ => about()),
@@ -84,6 +85,7 @@ fn atoms_() = S.open?.structure?.atoms ?? []
 fn color_values() {
   let R = S.results
   if R == nil or stale() or R.structure.atoms.length != atoms_().length { return nil }
+  if S.view.color.startsWith("state") { return (R.states ?? [])[Number(S.view.color.slice(6))]?.w }
   return S.view.color == "charge" ? R.charge : S.view.color == "moment" ? R.moment : nil
 }
 # A small cell says little by itself: until somebody chooses, a few copies are drawn around it
@@ -171,7 +173,7 @@ fn draw_views() { redraw(box.views, () => {
   return [
     tool("fit_screen", t("See everything", "Ver tudo", "Ver todo"), _ => V.fit(scene.center, scene.radius)),
     tool("view_in_ar", t("Point of view", "Ponto de vista", "Punto de vista"), e => menu(e.currentTarget, [["flip_to_front", t("From the top (z)", "De cima (z)", "Desde arriba (z)"), () => V.look("z")], ["flip_to_front", t("From the side (x)", "De lado (x)", "De lado (x)"), () => V.look("x")], ["flip_to_front", t("From the front (y)", "De frente (y)", "De frente (y)"), () => V.look("y")], ["orbit", t("Three quarters", "Em perspectiva livre", "Vista libre"), () => V.look("free")], nil, [V.is_perspective() ? "check" : "deployed_code", t("Perspective", "Perspectiva", "Perspectiva"), () => V.set_perspective(not V.is_perspective())]])),
-    tool("grain", t("Look of the atoms", "Aparência dos átomos", "Aspecto de los átomos"), e => menu(e.currentTarget, STYLES.map(s => [v.style == s ? "check" : "circle", s == "ball" ? t("Balls and sticks", "Bolas e varetas", "Bolas y varillas") : s == "stick" ? t("Sticks", "Varetas", "Varillas") : s == "fill" ? t("Space filling", "Preenchimento de espaço", "Espacio lleno") : t("Lines", "Linhas", "Líneas"), () => set_("style", s)]) + [t("Labels", "Rótulos", "Etiquetas")] + [["none", t("None", "Nenhum", "Ninguna")], ["element", t("Elements", "Elementos", "Elementos")], ["number", t("Numbers", "Números", "Números")]].map(x => [v.labels == x[0] ? "check" : "label", x[1], () => set_("labels", x[0])]) + [t("Colors", "Cores", "Colores"), [v.color == "element" ? "check" : "palette", t("Elements", "Elementos", "Elementos"), () => set_("color", "element")]] + (has and S.results.charge != nil ? [[v.color == "charge" ? "check" : "palette", t("Charge", "Carga", "Carga"), () => set_("color", "charge")]] : []) + (has and S.results.moment != nil ? [[v.color == "moment" ? "check" : "palette", t("Magnetic moment", "Momento magnético", "Momento magnético"), () => set_("color", "moment")]] : []) + [nil, [v.box ? "check" : "crop_free", t("Frame of the cell", "Contorno da célula", "Marco de la celda"), () => set_("box", not v.box)]])),
+    tool("grain", t("Look of the atoms", "Aparência dos átomos", "Aspecto de los átomos"), e => menu(e.currentTarget, STYLES.map(s => [v.style == s ? "check" : "circle", s == "ball" ? t("Balls and sticks", "Bolas e varetas", "Bolas y varillas") : s == "stick" ? t("Sticks", "Varetas", "Varillas") : s == "fill" ? t("Space filling", "Preenchimento de espaço", "Espacio lleno") : t("Lines", "Linhas", "Líneas"), () => set_("style", s)]) + [t("Labels", "Rótulos", "Etiquetas")] + [["none", t("None", "Nenhum", "Ninguna")], ["element", t("Elements", "Elementos", "Elementos")], ["number", t("Numbers", "Números", "Números")]].map(x => [v.labels == x[0] ? "check" : "label", x[1], () => set_("labels", x[0])]) + [t("Colors", "Cores", "Colores"), [v.color == "element" ? "check" : "palette", t("Elements", "Elementos", "Elementos"), () => set_("color", "element")]] + (has and S.results.charge != nil ? [[v.color == "charge" ? "check" : "palette", t("Charge", "Carga", "Carga"), () => set_("color", "charge")]] : []) + (has and S.results.moment != nil ? [[v.color == "moment" ? "check" : "palette", t("Magnetic moment", "Momento magnético", "Momento magnético"), () => set_("color", "moment")]] : []) + (has and S.results.states != nil ? S.results.states.map((x, i) => [v.color == "state-{i}" ? "check" : "palette", t("State {x.name}", "Estado {x.name}", "Estado {x.name}") + " ({show(x.e - S.results.fermi, 2)} eV)" , () => set_("color", "state-{i}")]) : []) + [nil, [v.box ? "check" : "crop_free", t("Frame of the cell", "Contorno da célula", "Marco de la celda"), () => set_("box", not v.box)]])),
     (S.open?.structure?.pbc ?? []).some(p => p) ? tool("view_module", t("Repeat on the screen", "Repetir na tela", "Repetir en pantalla"), _ => repeat_dialog(), v.copies != nil) : nil,
     tool("photo_camera", t("Render: picture or 3D print", "Renderizar: imagem ou impressão 3D", "Renderizar: imagen o impresión 3D"), _ => render_dialog())
   ]
@@ -411,7 +413,7 @@ fn about() {
   dialog("VelloTB", close => [
     h("p", {}, t("A workshop for tight-binding studies: draw or build a material, choose a model, and get its electronic, optical, transport and mechanical properties, with a paper that explains the calculation.", "Uma oficina para estudos com tight binding: desenhe ou monte um material, escolha um modelo e obtenha as propriedades eletrônicas, ópticas, de transporte e mecânicas, com um artigo que explica o cálculo.", "Un taller para estudios con tight binding: dibuje o construya un material, elija un modelo y obtenga sus propiedades electrónicas, ópticas, de transporte y mecánicas, con un artículo que explica el cálculo.")),
     h("p", {}, t("The page, the library, the workers and the cluster program are written in VelloScript. Files and projects stay on your computer.", "A página, a biblioteca, os workers e o programa do cluster são escritos em VelloScript. Arquivos e projetos ficam no seu computador.", "La página, la biblioteca, los workers y el programa del clúster están escritos en VelloScript. Los archivos y proyectos quedan en su computadora.")),
-    h("div", {class: "tiles two"}, link(t("VelloScript on GitHub", "VelloScript no GitHub", "VelloScript en GitHub"), script_page.GITHUB, "code"), link(t("VelloScript documentation", "Documentação da VelloScript", "Documentación de VelloScript"), script_page.DOCS, "menu_book"), link(t("VelloTB on GitHub", "VelloTB no GitHub", "VelloTB en GitHub"), REPO, "code"), link(t("Tight-binding library", "Biblioteca de tight binding", "Biblioteca de tight binding"), script_page.GITHUB + "/tree/main/libs/tightbinding", "library_books")),
+    h("div", {class: "tiles two"}, link(t("VelloScript on GitHub", "VelloScript no GitHub", "VelloScript en GitHub"), script_page.GITHUB, "code"), link(t("VelloScript documentation", "Documentação da VelloScript", "Documentación de VelloScript"), script_page.DOCS, "menu_book"), link(t("A paper reproduced", "Um artigo reproduzido", "Un artículo reproducido"), "results/" + (get_lang() == "en" ? "" : get_lang() + "/"), "fact_check"), link(t("VelloTB on GitHub", "VelloTB no GitHub", "VelloTB en GitHub"), REPO, "code"), link(t("Tight-binding library", "Biblioteca de tight binding", "Biblioteca de tight binding"), script_page.GITHUB + "/tree/main/libs/tightbinding", "library_books")),
     h("h3", {class: "sub"}, t("Keys", "Teclas", "Teclas")), h("dl", {class: "help"}, [["Ctrl + Enter", t("run the study", "rodar o estudo", "correr el estudio")], ["Ctrl + Z / Ctrl + Y", t("undo, redo", "desfazer, refazer", "deshacer, rehacer")], ["Ctrl + S", t("save the project", "salvar o projeto", "guardar el proyecto")], ["1 – 6", t("drawing tools", "ferramentas de desenho", "herramientas de dibujo")], ["Delete", t("remove the selected atoms", "remover os átomos selecionados", "quitar los átomos seleccionados")], ["F", t("see everything", "ver tudo", "ver todo")]].flatMap(x => [h("dt", {}, h("kbd", {}, x[0])), h("dd", {}, x[1])])),
     h("p", {class: "note"}, "VelloTB VERSION · Apache-2.0 · Francisco Iago Lira Passos".replace("VERSION", document.documentElement.dataset.version ?? ""))
   ])
@@ -504,6 +506,23 @@ c.addEventListener("wheel", e => { e.preventDefault()
 window.addEventListener("keydown", keys_)
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", _ => { if S.settings.theme == "auto" { set_setting("theme", "auto") } })
 S.config = last_project() ?? copy_of(projects()[0].config)
+# an address such as #cell=o-AA opens that cell of the results page
+fn from_address() {
+  let name = window.location.hash.startsWith("#cell=") ? decodeURIComponent(window.location.hash.slice(6)) : ""
+  if not (name in UNFOLDED) { return nil }
+  window.history.replaceState(nil, "", window.location.pathname)
+  let p = copy_of(projects().find(p => p.config.structure.build.kind == "unfolded" and p.config.structure.build.assembly == (name.startsWith("sheet") ? "sheet-2" : "l-AB")).config)
+  p.name = name.startsWith("sheet") ? "S" + name.slice(1) : "GNR-" + name
+  p.structure.build.assembly = name
+  if name != "sheet-2" { Reflect.deleteProperty(p, "kspace") }
+  if name == "l-BB" { Reflect.deleteProperty(p, "study") }
+  return p
+}
+let asked = from_address()
+if asked != nil { S.config = asked }
+window.addEventListener("hashchange", _ => { let p = from_address()
+  if p != nil { open_project(p)
+    go("structure") } })
 draw_tools()
 go(["structure", "model", "study"].includes(S.tab) ? S.tab : "structure")
 draw_head()

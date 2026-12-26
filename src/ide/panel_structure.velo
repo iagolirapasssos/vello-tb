@@ -84,6 +84,7 @@ fn build_fields() {
     let value = name in now ? now[name] : usual
     let limits = f.length > 4 ? f[4] : nil
     let unit_ = f.length > 5 ? f[5] : nil
+    if f.length > 6 and not f[6](now) { continue }
     if how == "sheet" { let solid = ["slab", "wire", "dot"].includes(shape.kind)
       let sheet = now.sheet ?? (solid ? {prototype: "diamond", a: 5.431, elements: ["Si"]} : {prototype: "honeycomb", a: 2.46, elements: ["C"]})
       let hex = ["nanotube", "torus", "coil", "cone", "scroll", "mobius"].includes(shape.kind)
