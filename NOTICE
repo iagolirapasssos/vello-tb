@@ -1,0 +1,11 @@
+VelloTB
+Copyright 2026 Francisco Iago Lira Passos
+
+Parts by others, included in the built site:
+- KaTeX, MIT License, Copyright (c) 2013-2020 Khan Academy and other contributors. https://katex.org
+- IBM Plex Sans and IBM Plex Mono, SIL Open Font License 1.1, Copyright 2017 IBM Corp.
+- Material Symbols, Apache License 2.0, Copyright Google LLC.
+- The VelloScript compiler and runtime, Apache License 2.0, Copyright 2026 Francisco Iago Lira Passos.
+
+The parameters of the ready models are values published in scientific papers. Each model names its paper, and
+src/tb/tb_models.velo has the full list with DOIs. Please cite those papers when you use their parameters.

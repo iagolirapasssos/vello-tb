@@ -1,0 +1,146 @@
+# The IDE in a real browser: drawing, doping, studies, the paper, the script tab and the cluster panel.
+# Build first: velo run build.velo. CHROME can say which browser to use; without it, the one Playwright installed.
+use fs
+use path
+use test
+use env
+use js "node:http" as node_http
+use js "playwright" as playwright
+
+let KINDS = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webmanifest": "application/json"}
+let read = extern js { (await import("node:fs")).readFileSync }
+let server = node_http.createServer((q, r) => {
+  let name = decodeURIComponent(q.url.split("?")[0])
+  let file = "dist" + (name == "/" ? "/index.html" : name)
+  if name.includes("..") or not fs.exists(file) { r.writeHead(404)
+    return r.end() }
+  r.writeHead(200, {"content-type": KINDS[path.ext(file)] ?? "application/octet-stream"})
+  r.end(read(file))
+})
+await Promise(done => server.listen(0, "127.0.0.1", () => done(nil)))
+let URL_ = "http://127.0.0.1:{server.address().port}/"
+let options = {headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]}
+if env.has("CHROME") { options.executablePath = env.get("CHROME") }
+let browser = await (playwright.chromium ?? playwright["default"].chromium).launch(options)
+let errors = []
+# the page forbids code made from text, so the waiting happens on this side
+async fn until(g, code, ms) {
+  let last = Date.now() + ms
+  loop { if await g.evaluate("!!({code})") { return nil }
+    if Date.now() > last { throw Error("waited {ms} ms for {code}") }
+    await g.waitForTimeout(40) }
+}
+async fn fresh(o = {}) {
+  let c = await browser.newContext({viewport: {width: 1360, height: 860}, acceptDownloads: true} + o)
+  let g = await c.newPage()
+  g.on("pageerror", e => { errors.push(str(e.message)) })
+  g.on("console", m => { if m.type() == "error" { errors.push(m.text()) } })
+  await g.goto(URL_)
+  await until(g, "document.querySelector('#status b') && !document.querySelector('#head .run').disabled", 15000)
+  return g
+}
+let status = async g => (await g.locator("#status").innerText()).replace(RegExp("\\s+", "g"), " ")
+let tab = async (g, name) => { await g.click("[data-key=tab-{name}]")
+  await g.waitForTimeout(150) }
+let set_ = async (g, key, v) => { await g.fill("[data-key={key}]", v)
+  await g.press("[data-key={key}]", "Tab")
+  await g.waitForTimeout(400) }
+
+await test.run("multiply the cell, dope with the mouse, undo", async fn() {
+  let g = await fresh()
+  await set_(g, "mult-a", "4")
+  await set_(g, "mult-b", "4")
+  test.ok((await status(g)).includes("32 atoms"))
+  await g.click("#tools .elem")
+  await g.click(".periodic button[title^='N,']")
+  let box = await g.locator("#scene").boundingBox()
+  var done = false
+  for i in 0..100 { if done { break }
+    let x = box.x + box.width * (0.35 + 0.03 * (i % 10))
+    let y = box.y + box.height * (0.35 + 0.03 * (i // 10))
+    await g.mouse.move(x, y)
+    await g.waitForTimeout(15)
+    if RegExp("C\\d+: ").test(await status(g)) { await g.mouse.click(x, y)
+      done = true } }
+  await until(g, "document.querySelector('#status').innerText.includes('C31N')", 5000)
+  await g.keyboard.press("Control+z")
+  await until(g, "document.querySelector('#status').innerText.includes('C32')", 5000)
+  await g.context().close()
+})
+await test.run("every shape builds and every icon exists", async fn() {
+  let g = await fresh()
+  let many = await g.locator("#panel .tiles >> nth=0").locator(".tile").count()
+  test.ok(many >= 16)
+  for i in 0..many { await g.locator("#panel .tiles >> nth=0").locator(".tile").nth(i).click()
+    await g.waitForTimeout(250)
+    await until(g, "document.querySelector('#status b') && !document.querySelector('#status .bad')", 15000) }
+  for name in ["structure", "model", "study", "results", "article", "script", "cluster"] { await tab(g, name)
+    let missing = await g.evaluate("[...document.querySelectorAll('.ic')].filter(e => e.scrollWidth > e.clientWidth + 3).map(e => e.textContent).join(' ')")
+    test.equal(missing, "") }
+  await g.context().close()
+})
+await test.run("a whole study while the page keeps answering, then the paper", async fn() {
+  let g = await fresh()
+  await g.evaluate("(() => \{ window.__worst = 0; let last = performance.now(); setInterval(() => \{ const n = performance.now(); window.__worst = Math.max(window.__worst, n - last); last = n \}, 20) \})()")
+  await g.click("#head .run")
+  await until(g, "document.querySelector('.progress')", 5000)
+  await g.waitForTimeout(600)
+  let worst = await g.evaluate("window.__worst")
+  test.ok(worst < 500, "the page stopped for {worst} ms")
+  await g.waitForSelector(".results-head", {timeout: 60000})
+  let text = await g.locator(".facts-grid").first().innerText()
+  test.ok(text.includes("0.875"), "the Fermi velocity: {text}")
+  test.ok((await g.locator(".chart").count()) >= 7)
+  await tab(g, "article")
+  await g.waitForSelector(".katex", {timeout: 15000})
+  test.ok((await g.locator(".katex-error").count()) == 0, "a formula with mistakes")
+  let wait_ = g.waitForEvent("download")
+  await g.locator("#page .btn", {hasText: "LaTeX"}).click()
+  let d = await wait_
+  fs.mkdir("out")
+  await d.saveAs("out/paper.tex")
+  test.ok(fs.read("out/paper.tex").includes("\\begin\{equation\}"))
+  await g.context().close()
+})
+await test.run("a study can be stopped", async fn() {
+  let g = await fresh()
+  await g.locator("#head .btn", {hasText: "New"}).click()
+  await g.locator(".starts .card", {hasText: "Twisted bilayer"}).click()
+  await until(g, "document.querySelector('#status').innerText.includes('508')", 20000)
+  await g.click("#head .run")
+  await g.waitForTimeout(700)
+  await g.locator("#head .run", {hasText: "Stop"}).click()
+  await g.waitForTimeout(200)
+  test.ok((await g.locator("#head .run").innerText()).includes("Run"))
+  await g.context().close()
+})
+await test.run("VelloScript runs in the page: a program, a mistake, a change to the studies", async fn() {
+  let g = await fresh()
+  await tab(g, "script")
+  let run = async code => { await g.fill(".editor textarea", code)
+    await g.evaluate("document.querySelector('#script-out').replaceChildren()")
+    await g.click("#page .btn.main")
+    await g.waitForSelector("#script-out .line.good, #script-out .line.bad", {timeout: 30000})
+    return await g.locator("#script-out").innerText() }
+  test.ok((await run("let s = tb.build(project.structure.build)\nprint(s.formula(), 6 * 7)")).includes("C2 42"))
+  test.ok((await run("let a = foo(")).includes("let a = foo("))
+  await g.locator("#page .seg button", {hasText: "Change the studies"}).click()
+  test.ok((await run("fn structure(s) = tb.supercell(s, 3, 1, 1)")).includes("On."))
+  await tab(g, "structure")
+  await until(g, "document.querySelector('#status').innerText.includes('6 atoms')", 5000)
+  test.ok((await g.locator("#head").count()) == 1)
+  await g.context().close()
+})
+await test.run("the three languages and a phone", async fn() {
+  for lang in ["pt", "es"] { let g = await fresh({viewport: {width: 390, height: 800}})
+    await g.evaluate("localStorage.setItem('vellotb.settings', JSON.stringify(\{lang: '{lang}'\}))")
+    await g.reload()
+    await g.waitForSelector("#status b")
+    test.ok((await g.locator("#rail").innerText()).includes(lang == "pt" ? "Estrutura" : "Estructura"))
+    test.equal(await g.evaluate("document.documentElement.scrollWidth"), 390)
+    await g.context().close() }
+})
+await test.run("no errors in the console", fn() { test.equal(errors.join("\n"), "") })
+await browser.close()
+server.close()
+exit(0)

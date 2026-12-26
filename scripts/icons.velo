@@ -1,0 +1,34 @@
+# icons.velo - cuts the Material Symbols font (5 MB, some 3,700 icons) down to the icons that this app uses.
+# Run it after using a new icon: velo run scripts/icons.velo (needs Python with fonttools and brotli)
+use fs
+
+let FONT = "node_modules/material-symbols/material-symbols-rounded.woff2"
+let OUT = "src/static/icons.woff2"
+let words = []
+for folder in ["src", "src/ide"] { for f in fs.list(folder) { let file = f.includes("/") ? f : folder + "/" + f
+  if file.endsWith(".velo") { for m in fs.read(file).matchAll(RegExp("\"([a-z][a-z0-9_]\{2,\})\"", "g")) { if not words.includes(m[1]) { words.push(m[1]) } } } } }
+let list = JSON.stringify(words)
+let kept = extern py(FONT, OUT, list) {
+import json
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+from fontTools import subset
+
+font = TTFont(FONT)
+known = set(font.getGlyphOrder())
+names = sorted(w for w in json.loads(list) if w in known)
+# the axes at the values that the style asks for
+instancer.instantiateVariableFont(font, {"FILL": 0, "GRAD": 0, "opsz": 24, "wght": 400}, inplace=True, updateFontNames=False)
+options = subset.Options()
+options.flavor = "woff2"
+options.layout_features = ["liga", "calt", "rlig"]
+options.layout_closure = False
+options.notdef_outline = True
+options.name_IDs = "*"
+cut = subset.Subsetter(options=options)
+cut.populate(glyphs=names, unicodes=[ord(c) for c in set("".join(names))])
+cut.subset(font)
+subset.save_font(font, OUT, options)
+result = names
+}
+print("{kept.length} icons, {(fs.size(OUT) / 1024).toFixed(1)} kB")

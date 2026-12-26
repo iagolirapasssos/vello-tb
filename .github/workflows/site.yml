@@ -1,0 +1,75 @@
+name: Test and publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build the site
+        run: npx velo run build.velo
+      - name: Install a browser for the tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Tests
+        timeout-minutes: 8
+        run: npx velo run tests/all.velo browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper
+          path: out/paper.tex
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+  paper:
+    # the LaTeX that the page exports must compile
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: paper
+          path: out
+      - name: Papers in Portuguese and Spanish
+        run: npx velo run tests/papers.velo
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-extra texlive-publishers texlive-pictures texlive-lang-portuguese texlive-lang-spanish texlive-fonts-recommended poppler-utils
+      - name: Compile
+        run: |
+          cd out
+          for f in *.tex; do pdflatex -interaction=nonstopmode -halt-on-error "$f" > /dev/null || { tail -40 "${f%.tex}.log"; exit 1; }; pdflatex -interaction=nonstopmode "$f" > /dev/null; pdfinfo "${f%.tex}.pdf" | grep Pages; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: papers-pdf
+          path: out/*.pdf
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

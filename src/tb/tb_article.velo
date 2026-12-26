@@ -62,7 +62,7 @@ pub fn draft(config, R, o = {}) {
   let title = t("Tight-binding study of {name}", "Estudo de {name} pelo método tight-binding", "Estudio de {name} con el método tight-binding")
   return {title: title, lang: lang, authors: o.authors ?? "", affiliation: o.affiliation ?? "", sections: out, refs: used}
 }
-fn dims_word(d, t) = [t("a finite system", "um sistema finito", "un sistema finito"), t("a system that repeats in one direction", "um sistema periódico em uma direção", "un sistema periódico en una dirección"), t("a two-dimensional crystal", "um cristal bidimensional", "un cristal bidimensional"), t("a three-dimensional crystal", "um cristal tridimensional", "un cristal tridimensional")][d]
+fn dims_word(d, t) = [t("a finite system", "um sistema finito", "un sistema finito"), t("a structure that is periodic in one direction", "uma estrutura periódica em uma direção", "una estructura periódica en una dirección"), t("a two-dimensional crystal", "um cristal bidimensional", "un cristal bidimensional"), t("a three-dimensional crystal", "um cristal tridimensional", "un cristal tridimensional")][d]
 fn gap_text(R, t) {
   let g = R.gap
   if g == nil { return "" }
@@ -313,7 +313,7 @@ fn results(f, R, t, cite, name) {
     out.push("### " + t("Vibrations", "Vibrações", "Vibraciones"))
     out.push(t("The highest frequency is ${num_(Math.max(...p.bands.map(b => Math.max(...b))), 2)}$ THz.", "A maior frequência é de ${num_(Math.max(...p.bands.map(b => Math.max(...b))), 2)}$ THz.", "La mayor frecuencia es de ${num_(Math.max(...p.bands.map(b => Math.max(...b))), 2)}$ THz.") + " " + (p.lowest < -0.3 and p.lowest > -1.5 ? t("Some acoustic branches come out slightly imaginary near $\\Gamma$ (down to ${num_(p.lowest, 2)}$ THz), an effect of the size of the supercell.", "Alguns ramos acústicos saem levemente imaginários perto de $\\Gamma$ (até ${num_(p.lowest, 2)}$ THz), efeito do tamanho da supercélula.", "Algunas ramas acústicas salen levemente imaginarias cerca de $\\Gamma$ (hasta ${num_(p.lowest, 2)}$ THz), efecto del tamaño de la supercelda.") : p.lowest <= -1.5 ? t("Imaginary frequencies (down to ${num_(p.lowest, 2)}$ THz) show that the structure is not stable in this model.", "Frequências imaginárias (até ${num_(p.lowest, 2)}$ THz) mostram que a estrutura não é estável neste modelo.", "Frecuencias imaginarias (hasta ${num_(p.lowest, 2)}$ THz) muestran que la estructura no es estable en este modelo.") : t("No imaginary frequencies appear.", "Não aparecem frequências imaginárias.", "No aparecen frecuencias imaginarias.")))
     out.push("![" + t("Phonon bands.", "Bandas de fônons.", "Bandas de fonones.") + "](fig:phonons)") }
-  if (R.notes ?? []).length > 0 and R.notes.some(n => n.includes("not converged") or n.includes("stopped after")) { out.push(R.notes.filter(n => n.includes("not converged") or n.includes("stopped after")).join(" ")) }
+  if (R.notes ?? []).length > 0 and R.notes.some(n => n.includes("not converged") or n.includes("stopped after")) { out.push(t("One of the iterative parts stopped before its tolerance, so these numbers are not fully converged.", "Uma das partes iterativas parou antes da tolerância, então estes números não estão totalmente convergidos.", "Una de las partes iterativas se detuvo antes de la tolerancia, así que estos números no están totalmente convergidos.")) }
   return out.join("\n\n")
 }
 fn approximations(f, R, t, cite) {

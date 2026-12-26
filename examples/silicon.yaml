@@ -1,0 +1,10 @@
+# Bulk silicon with spin-orbit coupling. Everything that is left out uses the default.
+format: vellotb
+name: Silicon
+structure:
+  build: {kind: crystal, prototype: diamond, a: 5.431, elements: [Si]}
+model: silicon-spds
+kspace: {path: L-G-X, points_per_segment: 80}
+study:
+  dos: {on: true, width: 0.08}
+  phonons: false

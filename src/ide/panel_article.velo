@@ -121,7 +121,7 @@ pub fn page() {
   let count = {eq: 0, fig: 0, table: 0}
   let mine = own().sections ?? {}
   let R = S.results
-  let field = (k, label, cls) => { let e = h("input", {class: "in bare " + cls, "aria-label": label, placeholder: label, "data-key": "art-" + k})
+  let field = (k, label, cls) => { let e = h(k == "title" ? "textarea" : "input", {rows: 1, class: "in bare " + cls, "aria-label": label, placeholder: label, "data-key": "art-" + k})
     e.value = a[k] ?? ""
     e.addEventListener("change", _ => set_own([k], e.value.trim() == "" ? nil : e.value))
     return e }

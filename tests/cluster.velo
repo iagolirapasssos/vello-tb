@@ -1,0 +1,46 @@
+# The cluster program, its token and two computers that work together. Build first: velo run build.velo
+use test
+use "../src/tb/tightbinding" as tb
+use "../src/work/remote" { cluster_pool, hello }
+use js "node:child_process" as child
+
+let TOKEN = "a-token-only-for-this-test"
+let PORT = 7391
+let start = list => child.spawn("node", ["dist/tb-cluster.mjs"] + list, {stdio: ["ignore", "pipe", "inherit"]})
+let heard = (p, words) => Promise((done, fail) => { var all = ""
+  let late = setTimeout(() => fail(Error("silent: " + all)), 15000)
+  p.stdout.on("data", d => { all += d
+    if all.includes(words) { clearTimeout(late)
+      done(all) } }) })
+let one = start(["--cores", "1", "--port", str(PORT), "--token", TOKEN])
+await heard(one, "Paste this line")
+let two = start(["join", "http://127.0.0.1:{PORT}", "--token", TOKEN, "--cores", "1"])
+await heard(two, "Working for")
+let base = "http://127.0.0.1:{PORT}"
+let ask = async (path, o = {}) => (await fetch(base + path, o)).status
+let mine = {"Authorization": "Bearer " + TOKEN}
+let config = {model: "graphene-pz", structure: {build: {kind: "ribbon", edge: "zigzag", width: 6, cap: "H", sheet: {prototype: "honeycomb", a: 2.46, elements: ["C"]}}}, study: {optics: false, energy: false, relax: false}}
+
+await test.run("the token, the origin and the tasks are checked", async fn() {
+  test.equal(await ask("/hello"), 401)
+  test.equal(await ask("/hello", {headers: mine}), 200)
+  test.equal(await ask("/hello", {headers: mine + {"Origin": "https://example.com"}}), 403)
+  test.equal(await ask("/hello", {headers: mine + {"Origin": "https://iagolirapasssos.github.io"}}), 200)
+  test.equal(await ask("/map", {method: "POST", headers: mine, body: JSON.stringify({task: "constructor", id: "x", args: []})}), 400)
+  test.equal(await ask("/map", {method: "POST", headers: mine, body: JSON.stringify({task: "levels", id: "nobody", args: []})}), 409)
+  test.equal(await ask("/put", {method: "POST", headers: mine, body: "not json"}), 400)
+})
+await test.run("a study on two computers gives the numbers of this one", async fn() {
+  let info = await hello(base, TOKEN)
+  test.equal(info.cores, 2)
+  test.equal(info.machines, 2)
+  let pool = await cluster_pool(base, TOKEN)
+  let there = await tb.study(config, pool)
+  let here = await tb.study(config, tb.local_pool())
+  test.ok(Math.abs(there.fermi - here.fermi) < 1e-9)
+  test.ok(Math.abs(there.gap.value - here.gap.value) < 1e-9)
+  for i in 0..here.dos.total.length { test.ok(Math.abs(there.dos.total[i] - here.dos.total[i]) < 1e-9) }
+})
+one.kill()
+two.kill()
+exit(0)

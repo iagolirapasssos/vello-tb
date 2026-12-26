@@ -1,0 +1,47 @@
+# A model written by hand: own orbitals, hoppings with distance, overlap, charges, doping and a field.
+format: vellotb
+name: Doped ribbon with my own model
+structure:
+  build:
+    kind: ribbon
+    edge: zigzag
+    width: 8
+    sheet: {prototype: honeycomb, a: 2.46, elements: [C]}
+  steps:
+    - {op: supercell, n: [4, 1, 1]}                                  # multiply the cell
+    - {op: substitute, with: N, fraction: 0.05, sublattice: A, seed: 7}  # dope 5%, always the same atoms
+    - {op: vacancy, count: 1, seed: 3}
+model:
+  title: My model
+  species:
+    C:
+      electrons: 1
+      gamma_u: 9.9                 # eV, for the self-consistent charges
+      hubbard: {p: 2.7}
+      orbitals:                    # as many orbitals as wanted: l, m and an energy for each
+        - {shell: p, l: 1, m: 0, e: 0.0}
+    N: {basis: pz, onsite: {p: -0.9}, electrons: 2, gamma_u: 11.7, hubbard: {p: 2.7}}
+  pairs:
+    C-C:
+      radial: {type: exponential, r0: 1.42, delta: 0.45}   # constant, harrison, exponential, gsp, polynomial, nrl, table
+      values: {pp_pi: -2.7}
+      overlap: {pp_pi: 0.05}
+    C-N:
+      radial: {type: harrison, r0: 1.42, n: 2.0}
+      values: {pp_pi: -2.6}
+      overlap: {pp_pi: 0.05}
+  range: {cutoff: 1.8, smooth: 0.2}     # or {shells: 2}
+  orthogonal: false                     # H c = E S c
+terms:
+  scc: {on: true, mixing: broyden, alpha: 0.3, tolerance: 0.000001}
+  soc: false
+  hubbard: false
+fields:
+  electric: [0.0, 0.05, 0.0]            # V per angstrom, across the ribbon
+kspace: {mesh: [16, 1, 1]}
+smearing: {kind: fermi, width: 0.025}
+solver: {kind: auto}                    # dense, or Chebyshev for thousands of atoms
+study:
+  bands: {on: true, fat: element}
+  dos: true
+  transport: false

@@ -1,6 +1,7 @@
 # state.velo - what the IDE knows: the project, its history, what was calculated, and the workers that calculate.
 use dom
 use "./ui" { t, set_lang, toast }
+use "./words" { local }
 use "../tb/tb_config" { DEFAULTS, merge }
 
 pub let S = {
@@ -191,7 +192,7 @@ pub fn run_study() {
       S.comparison = nil
       tell("results", {fresh: true}) }
     if m.t == "failed" { end_run()
-      toast(m.error, "bad")
+      toast(local(m.error), "bad")
       tell("run") }
   })
   S.cluster = cluster

@@ -1,0 +1,57 @@
+# words.velo - the messages of the library in the language of the person. The library speaks English; here each
+# sentence has its translations, and what it does not know stays as it came.
+use "./ui" { get_lang }
+
+# [English with * for the parts that change, Portuguese, Spanish]
+let TABLE = [
+  ["Energies, forces and elastic constants come from another model, *, because * has no total energy.", "Energias, forças e constantes elásticas vêm de outro modelo, $1, porque $2 não tem energia total.", "Las energías, fuerzas y constantes elásticas vienen de otro modelo, $1, porque $2 no tiene energía total."],
+  ["Some vibrations near q = 0 come out slightly imaginary (down to * THz). *", "Algumas vibrações perto de q = 0 saem levemente imaginárias (até $1 THz). Em geral é o tamanho da supercélula dos fônons: aumente-a para conferir.", "Algunas vibraciones cerca de q = 0 salen levemente imaginarias (hasta $1 THz). Suele ser el tamaño de la supercelda de los fonones: agrándela para comprobar."],
+  ["Some vibrations have imaginary frequencies (down to * THz)*", "Algumas vibrações têm frequências imaginárias (até $1 THz): a estrutura não é estável neste modelo, ou a supercélula dos fônons é pequena demais.", "Algunas vibraciones tienen frecuencias imaginarias (hasta $1 THz): la estructura no es estable en este modelo, o la supercelda de los fonones es demasiado pequeña."],
+  ["Some strained cells did not finish relaxing*", "Algumas células deformadas não terminaram de relaxar: as constantes elásticas podem estar um pouco altas.", "Algunas celdas deformadas no terminaron de relajarse: las constantes elásticas pueden estar un poco altas."],
+  ["Spin-orbit coupling is on, but no species has a strength*", "O spin-órbita está ligado, mas nenhum elemento tem intensidade: escreva um λ no modelo.", "El espín-órbita está activo, pero ningún elemento tiene intensidad: escriba un λ en el modelo."],
+  ["The Chern number is not computed for two separate spins.", "O número de Chern não é calculado para dois spins separados.", "El número de Chern no se calcula para dos espines separados."],
+  ["The Chern number needs a gap*", "O número de Chern precisa de um gap no nível de Fermi, e este material não tem.", "El número de Chern necesita un gap en el nivel de Fermi, y este material no lo tiene."],
+  ["The large-system solver looks at k = 0 only*", "O solver de sistemas grandes olha só k = 0, e esta célula é pequena: multiplique-a ou use o solver exato.", "El solver de sistemas grandes mira solo k = 0, y esta celda es pequeña: multiplíquela o use el solver exacto."],
+  ["The pz orbitals point along the normal*", "Os orbitais pz apontam na direção normal à superfície em cada átomo.", "Los orbitales pz apuntan en la dirección normal a la superficie en cada átomo."],
+  ["The relaxation stopped after * steps with a force of * eV/Å left.", "A relaxação parou depois de $1 passos com uma força restante de $2 eV/Å.", "La relajación se detuvo tras $1 pasos con una fuerza restante de $2 eV/Å."],
+  ["The self-consistent loop stopped after * steps with a change of **", "O ciclo autoconsistente parou depois de $1 passos com variação de $2: o resultado não convergiu. Tente uma mistura menor ou mais passos.", "El ciclo autoconsistente se detuvo tras $1 pasos con un cambio de $2: el resultado no convergió. Pruebe una mezcla menor o más pasos."],
+  ["There are no hoppings between * and * in this model*", "Este modelo não tem hoppings entre $1 e $2, então essas ligações contam como zero.", "Este modelo no tiene hoppings entre $1 y $2, así que esos enlaces cuentan como cero."],
+  ["Transport uses the hoppings without*", "O transporte usa os hoppings sem os potenciais autoconsistentes.", "El transporte usa los hoppings sin los potenciales autoconsistentes."],
+  ["* atoms have no orbitals in this model: they only close the edges in the drawing.", "Átomos de $1 não têm orbitais neste modelo: só fecham as bordas no desenho.", "Los átomos de $1 no tienen orbitales en este modelo: solo cierran los bordes en el dibujo."],
+  ["the structure has *, and the model has no orbitals for it.*", "a estrutura tem $1, e o modelo não tem orbitais para ele. Dê a ele uma base e energias on-site, ou escolha um modelo que o conheça.", "la estructura tiene $1, y el modelo no tiene orbitales para él. Déle una base y energías on-site, o elija un modelo que lo conozca."],
+  ["there are no atoms", "não há átomos", "no hay átomos"],
+  ["this lattice has no point called '*'. It has *", "esta rede não tem um ponto chamado '$1'. Ela tem $2", "esta red no tiene un punto llamado '$1'. Tiene $2"],
+  ["a field of * T puts less than one flux quantum in this cell. Use a larger supercell, or a field of at least * T", "um campo de $1 T põe menos de um quantum de fluxo nesta célula. Use uma supercélula maior, ou um campo de ao menos $2 T", "un campo de $1 T pone menos de un cuanto de flujo en esta celda. Use una supercelda mayor, o un campo de al menos $2 T"],
+  ["an electric field along a direction that repeats*", "um campo elétrico em uma direção que se repete faria o potencial crescer sem fim: use uma direção em que o material termina", "un campo eléctrico en una dirección que se repite haría crecer el potencial sin fin: use una dirección donde el material termina"],
+  ["the ring is too small for this tube*(ring radius *, tube radius * angstrom)", "o anel é pequeno demais para este tubo: use mais células (raio do anel $2 Å, raio do tubo $3 Å)", "el anillo es demasiado pequeño para este tubo: use más celdas (radio del anillo $2 Å, radio del tubo $3 Å)"],
+  ["the walls do not repeat together*", "as paredes não se repetem juntas ao longo do eixo. Escolha paredes do mesmo tipo, como (5,5) e (10,10)", "las paredes no se repiten juntas a lo largo del eje. Elija paredes del mismo tipo, como (5,5) y (10,10)"],
+  ["the tube indices cannot be both zero", "os índices do tubo não podem ser os dois zero", "los índices del tubo no pueden ser ambos cero"],
+  ["this sheet has no lattice vector at right angles to (*, *)*", "esta folha não tem um vetor perpendicular a ($1, $2) que seja curto o bastante: tente outros índices", "esta lámina no tiene un vector perpendicular a ($1, $2) que sea lo bastante corto: pruebe otros índices"],
+  ["m and r should have no common factor", "m e r não devem ter fator comum", "m y r no deben tener factor común"],
+  ["r should not be a multiple of 3 here", "r não deve ser múltiplo de 3 aqui", "r no debe ser múltiplo de 3 aquí"],
+  ["two atoms sit at the same place: *", "dois átomos estão no mesmo lugar: $1", "dos átomos están en el mismo lugar: $1"],
+  ["* electrons do not fit in * orbitals*", "$1 elétrons não cabem em $2 orbitais: confira os elétrons de cada elemento e a dopagem", "$1 electrones no caben en $2 orbitales: compruebe los electrones de cada elemento y el dopaje"],
+  ["atom * does not exist: this structure has * atoms", "o átomo $1 não existe: esta estrutura tem $2 átomos", "el átomo $1 no existe: esta estructura tiene $2 átomos"],
+  ["self-consistent charges need the Hubbard parameter of *: *", "cargas autoconsistentes precisam do parâmetro U de $1: escreva-o na interação do elemento, no Modelo", "las cargas autoconsistentes necesitan el parámetro U de $1: escríbalo en la interacción del elemento, en Modelo"],
+  ["forces need orbitals on the axes of the crystal*", "as forças precisam de orbitais nos eixos do cristal: um modelo pz que segue uma superfície curva não serve. Use um modelo sp3, como o de carbono de Xu et al.", "las fuerzas necesitan orbitales en los ejes del cristal: un modelo pz que sigue una superficie curva no sirve. Use un modelo sp3, como el de carbono de Xu et al."],
+  ["forces are not ready for *", "as forças ainda não existem para campos magnéticos, hoppings complexos ou blindados: desligue-os para este estudo", "las fuerzas aún no existen para campos magnéticos, hoppings complejos o apantallados: apáguelos para este estudio"],
+  ["the device should be 3 or more lead cells long*", "o dispositivo deve ter 3 ou mais células do contato", "el dispositivo debe tener 3 o más celdas del contacto"],
+  ["the first and last cells of the device must be like the leads*", "a primeira e a última célula do dispositivo devem ser iguais aos contatos. Use um dispositivo maior, ou ponha o defeito mais perto do meio", "la primera y la última celda del dispositivo deben ser iguales a los contactos. Use un dispositivo mayor, o ponga el defecto más cerca del medio"],
+  ["the magnetic field points along z*", "o campo magnético aponta em z: gire a estrutura para que ela fique no plano xy", "el campo magnético apunta en z: gire la estructura para que quede en el plano xy"],
+  ["the overlap matrix S is not positive definite*", "a matriz de overlap S não é positiva: os overlaps são grandes demais para estas distâncias. Diminua-os, ou encurte o alcance", "la matriz de overlap S no es positiva: los overlaps son demasiado grandes para estas distancias. Redúzcalos, o acorte el alcance"],
+  ["the overlap needs a positive*", "o overlap deve ser positivo", "el overlap debe ser positivo"]
+]
+let escape_ = x => x.replace(RegExp("[.*+?^$\{\}()|\\[\\]\\\\]", "g"), "\\$&")
+let RULES = TABLE.map(x => [RegExp("^" + x[0].split("*").map(escape_).join("([\\s\\S]*?)") + "$"), x[1], x[2]])
+pub fn local(text) {
+  let lang = get_lang()
+  if lang == "en" or text == nil { return text }
+  # several problems come one to a line, each after its place
+  if text.includes("\n") { return text.split("\n").map(local).join("\n") }
+  for r in RULES { let m = text.match(r[0])
+    if m != nil { return (lang == "pt" ? r[1] : r[2]).replace(RegExp("\\$(\\d)", "g"), (_, n) => m[Number(n)] ?? "") } }
+  let at = text.match(RegExp("^([\\w.]+): (.+)$"))
+  if at != nil { let rest = local(at[2])
+    if rest != at[2] { return "{at[1]}: {rest}" } }
+  return text
+}

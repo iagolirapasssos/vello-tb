@@ -13,6 +13,7 @@ use "./ide/panel_results" as results_page
 use "./ide/panel_article" as article_page
 use "./ide/panel_script" as script_page
 use "./ide/panel_cluster" as cluster_panel
+use "./ide/words" { local }
 use "./tb/tb_elements" { element }
 
 let REPO = "https://github.com/iagolirapasssos/vello-tb"
@@ -375,7 +376,7 @@ fn measure() {
 fn draw_status() {
   let o = S.open
   let s = o?.structure
-  if s == nil { box.status.replaceChildren(h("span", {class: "bad"}, (o?.problems ?? []).map(p => p.text).slice(0, 1).join("")))
+  if s == nil { box.status.replaceChildren(h("span", {class: "bad"}, (o?.problems ?? []).map(p => local(p.text)).slice(0, 1).join("")))
     return nil }
   let L = s.cell.map(v => Math.hypot(...v))
   let i = over_atom >= 0 and over_atom < s.atoms.length ? over_atom : -1

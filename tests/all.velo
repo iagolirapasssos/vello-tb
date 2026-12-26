@@ -1,0 +1,18 @@
+# Every test: velo run build.velo, then velo run tests/all.velo. Add "browser" for the ones in a real browser,
+# which need Playwright: npm install --no-save playwright && npx playwright install chromium
+use os
+
+let files = ["tests/library.velo", "tests/cluster.velo"] + (argv.includes("browser") ? ["tests/browser.velo"] : [])
+var good = 0
+var bad = 0
+for f in files {
+  let r = os.run("node", ["node_modules/velo-lang/src/cli/velo.js", "run", f])
+  let rows = r.out.split("\n")
+  let fails = rows.filter(l => l.includes("FAIL")).length
+  good += rows.filter(l => l.includes("PASS")).length
+  bad += r.code != 0 and fails == 0 ? 1 : fails
+  print("{f}: {r.code == 0 and fails == 0 ? "ok" : "failed"}")
+  if r.code != 0 or fails > 0 { print(r.out + r.err) }
+}
+print("\n{good} passed, {bad} failed")
+if bad > 0 { exit(1) }

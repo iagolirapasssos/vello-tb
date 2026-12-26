@@ -4,6 +4,7 @@ use "./state" { S, on, tell, copy_of, ask, set_project, run_study, stale, change
 use "./panel_study" { stage_name }
 use "./panel_structure" { file_name }
 use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, transport_spec, thermo_spec, phonon_spec, phonon_dos_spec, heat_spec, eos_spec, relax_spec, scf_spec, dos_compare_spec, natural_window, svg_of }
+use "./words" { local }
 use "../tb/tb_export" { tables, csv_of }
 use "../tb/tb_compare" { compare_bands, compare_dos }
 
@@ -126,7 +127,7 @@ pub fn specs(R) {
   if c?.dos != nil { out["dos-comparison"] = dos_compare_spec(c.dos) }
   return out
 }
-pub fn notes_of(R) = R.notes == nil or R.notes.length == 0 ? nil : h("div", {class: "problems soft"}, h("b", {}, t("Notes of the calculation", "Notas do cálculo", "Notas del cálculo")), h("ul", {}, R.notes.map(x => h("li", {}, x))))
+pub fn notes_of(R) = R.notes == nil or R.notes.length == 0 ? nil : h("div", {class: "problems soft"}, h("b", {}, t("Notes of the calculation", "Notas do cálculo", "Notas del cálculo")), h("ul", {}, R.notes.map(x => h("li", {}, local(x)))))
 pub fn progress_box() {
   let r = S.running
   if r == nil { return nil }

@@ -7,6 +7,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "build": "velo run build.velo",
+    "icons": "velo run scripts/icons.velo",
     "test": "velo run --release tests/all.velo",
     "test:browser": "velo run --release tests/browser.velo"
   },

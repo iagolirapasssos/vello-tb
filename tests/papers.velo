@@ -1,0 +1,18 @@
+# Writes papers with every kind of section into out/, for LaTeX to compile.
+use fs
+use "../src/tb/tightbinding" as tb
+
+fs.mkdir("out")
+let light = {kspace: {points_per_segment: 12}, study: {elastic: false, phonons: false, eos: false, energy: false, dos: {on: true, mesh_factor: 2}, optics: {on: true, mesh_factor: 2}}}
+let cases = {
+  pt: {name: "Fita zigzag com $ e _ no nome", model: "graphene-pz", structure: {build: {kind: "ribbon", edge: "zigzag", width: 4, cap: "H", sheet: {prototype: "honeycomb", a: 2.46, elements: ["C"]}}}, terms: {hubbard: true}} + light,
+  es: {name: "Silicio 100% & más", model: "silicon-nrl", structure: {build: tb.MODELS["silicon-nrl"].structure}, fields: {doping: 0.01}} + light + {study: light.study + {eos: true, energy: true}},
+  soc: {name: "MoS2", model: "mos2", structure: {build: tb.MODELS["mos2"].structure}, study: light.study + {optics: false}, kspace: light.kspace}
+}
+for name, config in cases {
+  let r = await tb.study(config, tb.local_pool())
+  let cmp = r.bands == nil ? nil : tb.compare_bands(r.bands, r.fermi, {kind: "bands", x: r.bands.x, bands: [r.bands.channels[0].bands.map(b => Array.from(b).map(e => e + 0.05))], fermi: r.fermi}, {window: [-4, 4]})
+  let paper = tb.draft(config, r, {lang: name == "soc" ? "en" : name, comparison: cmp == nil ? nil : cmp + {source: "test_file.dat"}, authors: "A. Author; B. Author", affiliation: "Lab & School"})
+  fs.write("out/{name}.tex", tb.to_tex(paper, tb.tex_figures(r, cmp)))
+  print("out/{name}.tex", r.times.total)
+}
