@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:05.079
+A browser is comfortable, but a big study belongs on a big machine.
+
+00:00:05.079 --> 00:00:11.233
+VelloTB can turn the study on the screen into a program for Linux, Windows or Mac.
+
+00:00:11.283 --> 00:00:13.103
+This is a twisted bilayer.
+
+00:00:13.103 --> 00:00:19.333
+Open the tab Cluster, choose the system of the other computer, and how many cores to use.
+
+00:00:19.383 --> 00:00:21.711
+Press Generate the executable.
+
+00:00:21.711 --> 00:00:26.600
+The page joins the program and the study, and saves one folder.
+
+00:00:26.650 --> 00:00:29.153
+On the other computer, extract it.
+
+00:00:29.153 --> 00:00:36.367
+There is the program, the study as a text file, and scripts that start it, also for Slurm and PBS.
+
+00:00:36.417 --> 00:00:36.894
+Run it.
+
+00:00:36.894 --> 00:00:41.733
+It uses the cores that you asked for, and shows each part of the study.
+
+00:00:41.783 --> 00:00:47.441
+Any number of the study can change in the command line, without opening the file.
+
+00:00:47.441 --> 00:00:50.933
+Here, a finer mesh, and only two kinds of results.
+
+00:00:50.983 --> 00:00:54.919
+On a cluster, the queue starts one copy on each computer.
+
+00:00:54.919 --> 00:01:00.098
+The copies find each other, the first one plans, and all of them calculate.
+
+00:01:00.098 --> 00:01:02.100
+This is the script for Slurm.
+
+00:01:02.150 --> 00:01:06.472
+Without a queue, start the copies yourself with the same name.
+
+00:01:06.472 --> 00:01:10.933
+Here, two copies, side by side on this machine, share one study.
+
+00:01:10.983 --> 00:01:12.945
+Now bring the results home.
+
+00:01:12.945 --> 00:01:20.500
+In Study, Project file, open results dot vellotb, and the page shows every chart, as if it had run here.
+
+00:01:20.550 --> 00:01:23.493
+One study, many computers, the same numbers.
+
+00:01:23.493 --> 00:01:25.299
+How many cores do you have?
+
+00:01:25.299 --> 00:01:29.513
+Tell me in the comments, and thank you for watching the series.

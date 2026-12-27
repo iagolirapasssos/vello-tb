@@ -213,8 +213,12 @@ pub async fn refresh(place = false) {
   turn_number += 1
   let mine = turn_number
   var x = nil
+  holder.dataset.ready = "no"
+  let late = setTimeout(() => { holder.dataset.wait = "yes" }, 180)
   try { x = await compose(clock) } catch e { toast(e.message, "bad") }
+  clearTimeout(late)
   if mine != turn_number { return nil }
+  holder.dataset.wait = "no"
   now = x
   if x == nil { return nil }
   let mark = "{fig.show.startsWith("state") or fig.show == "spin" or fig.show == "charge" ? "cloud" : fig.show}|{S.results_of.length}|{x.structure.atoms.length}|{x.plot != nil}|{fig.shape}|{copies_of(x.structure).join()}"

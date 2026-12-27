@@ -1,0 +1,103 @@
+1
+00:00:00,050 --> 00:00:04,967
+Nesta aula criamos estruturas novas só com o mouse. Nenhum código.
+
+2
+00:00:05,017 --> 00:00:07,996
+A aba Estrutura começa com uma lista de formas.
+
+3
+00:00:07,996 --> 00:00:12,433
+Escolha uma e os números dela aparecem embaixo. Aqui está um nanotubo.
+
+4
+00:00:12,483 --> 00:00:16,585
+Os dois números, n e m, dizem como a folha foi enrolada.
+
+5
+00:00:16,585 --> 00:00:21,200
+Oito e dois fazem um tubo quiral, e a célula se ajusta sozinha.
+
+6
+00:00:21,250 --> 00:00:24,194
+A mesma folha pode ser de outro material.
+
+7
+00:00:24,194 --> 00:00:28,933
+Volte ao cristal, aperte os elementos e escolha boro e nitrogênio.
+
+8
+00:00:28,983 --> 00:00:33,750
+Um defeito precisa de espaço em volta, então multiplique a célula primeiro.
+
+9
+00:00:33,750 --> 00:00:34,767
+Cinco por cinco.
+
+10
+00:00:34,817 --> 00:00:38,417
+Agora troque átomos com as ferramentas sobre o desenho.
+
+11
+00:00:38,417 --> 00:00:42,933
+O pincel coloca o elemento escolhido, aqui carbono, onde você clicar.
+
+12
+00:00:42,983 --> 00:00:46,306
+A borracha tira átomos e deixa uma vacância.
+
+13
+00:00:46,306 --> 00:00:52,800
+Cada mudança é uma linha na lista, e cada linha pode ser editada, movida ou desligada.
+
+14
+00:00:52,850 --> 00:00:57,103
+Para espalhar defeitos ao acaso, use os botões Dopar e Vacâncias.
+
+15
+00:00:57,103 --> 00:01:02,600
+Eles pedem uma porcentagem e guardam a semente, então o resultado pode ser repetido.
+
+16
+00:01:02,650 --> 00:01:04,293
+Camadas também são formas.
+
+17
+00:01:04,293 --> 00:01:10,233
+Camadas empilhadas recebe letras para a ordem, e a distância entre cada par pode ser digitada.
+
+18
+00:01:10,283 --> 00:01:13,028
+E se nenhuma forma servir, desenhe.
+
+19
+00:01:13,028 --> 00:01:16,242
+Aperte Desenhar, escolha o mais e clique.
+
+20
+00:01:16,242 --> 00:01:19,300
+Cada clique no espaço vazio é um átomo.
+
+21
+00:01:19,350 --> 00:01:23,169
+Seis carbonos, e Fechar ligações põe os hidrogênios.
+
+22
+00:01:23,169 --> 00:01:26,400
+É um anel de benzeno, pronto para um estudo.
+
+23
+00:01:26,450 --> 00:01:29,123
+Você também pode abrir arquivos.
+
+24
+00:01:29,123 --> 00:01:33,800
+XYZ, CIF e POSCAR entram com os átomos e a célula deles.
+
+25
+00:01:33,850 --> 00:01:36,312
+Que estrutura você gostaria de montar?
+
+26
+00:01:36,312 --> 00:01:41,300
+Conte nos comentários, e até a próxima aula, em que escrevemos uma em código.

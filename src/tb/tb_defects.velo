@@ -146,6 +146,13 @@ fn stone_wales(s, o) {
   return out
 }
 # Hydrogen (or another element) on every atom with fewer bonds than it should have
+# A small molecule may have no complete atom to compare with, like a ring of six carbons: then the angle tells
+fn usual(el, v, most: int) -> int {
+  if most > 2 or not ["C", "Si", "Ge"].includes(el) or v.length == 0 { return 0 }
+  if v.length == 1 { return el == "C" ? 3 : 4 }
+  let angle = Math.acos(Math.max(-1, Math.min(1, v[0][0] * v[1][0] + v[0][1] * v[1][1] + v[0][2] * v[1][2]))) * 180 / Math.PI
+  return angle > 150 ? 2 : angle > 114 and el == "C" ? 3 : 4
+}
 pub fn passivate(s, o = {}) {
   let cap = o.with ?? "H"
   let want = o.bonds ?? nil
@@ -156,10 +163,10 @@ pub fn passivate(s, o = {}) {
   for i in 0..s.count() {
     if s.el[i] == cap { continue }
     let have = nl.first[i + 1] - nl.first[i]
-    let need = (want ?? most[s.el[i]]) - have
+    let v = Array.from({length: have}, (_, k) => unit3([nl.d[4 * (nl.first[i] + k)], nl.d[4 * (nl.first[i] + k) + 1], nl.d[4 * (nl.first[i] + k) + 2]]))
+    let need = (want ?? Math.max(most[s.el[i]], usual(s.el[i], v, most[s.el[i]]))) - have
     if need <= 0 { continue }
     let r = element(cap).radius + element(s.el[i]).radius
-    let v = Array.from({length: have}, (_, k) => unit3([nl.d[4 * (nl.first[i] + k)], nl.d[4 * (nl.first[i] + k) + 1], nl.d[4 * (nl.first[i] + k) + 2]]))
     let sum = v.reduce((a, b) => add3(a, b), [0.0, 0.0, 0.0])
     let away = norm3(sum) > 0.2 ? unit3(sum).map(x => -x) : (v.length > 1 ? unit3(cross3(v[0], v[1])) : [0.0, 0.0, 1.0])
     let normal = s.normals == nil ? nil : s.normals[i]

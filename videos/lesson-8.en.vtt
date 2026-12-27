@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:02.595
+How far is one atom from the next?
+
+00:00:02.595 --> 00:00:08.433
+VelloTB can show it, hide it, and change it, with a ruler in three dimensions.
+
+00:00:08.483 --> 00:00:12.535
+First, make the cell four by four, and look from the top.
+
+00:00:12.535 --> 00:00:16.871
+The button with a small ruler shows the length of every bond.
+
+00:00:17.050 --> 00:00:20.634
+One angstrom and forty two hundredths, everywhere.
+
+00:00:20.634 --> 00:00:27.300
+The same menu hides the numbers again, or keeps only the ones of the atoms that you selected.
+
+00:00:27.350 --> 00:00:30.780
+Now take the ruler. Click one atom, then another.
+
+00:00:30.780 --> 00:00:36.100
+The ruler appears between them, with marks, and a card with the exact value.
+
+00:00:36.150 --> 00:00:40.373
+Type the distance that you want, with up to four decimals.
+
+00:00:40.373 --> 00:00:42.267
+Here, one point five five.
+
+00:00:42.317 --> 00:00:44.630
+Which atoms move is your choice.
+
+00:00:44.630 --> 00:00:52.367
+One side of the material, only the second atom, both of them, or the whole material in the same proportion.
+
+00:00:52.417 --> 00:00:57.048
+Or do it by hand. Pull the end of the ruler, and the atom follows.
+
+00:00:57.048 --> 00:00:59.433
+The number changes while you move.
+
+00:00:59.483 --> 00:01:00.326
+One warning.
+
+00:01:00.326 --> 00:01:05.383
+If the hopping of your model is a constant, the electrons do not notice.
+
+00:01:05.383 --> 00:01:10.300
+The card says so, and one press makes the hopping follow the distance.
+
+00:01:10.350 --> 00:01:14.961
+The change is a line in the list of the Structure tab, like any other.
+
+00:01:14.961 --> 00:01:17.267
+Edit it, switch it off, or undo it.
+
+00:01:17.317 --> 00:01:20.426
+And a study can walk through many distances.
+
+00:01:20.426 --> 00:01:26.856
+In Sweep of the gap, choose this distance, from one point three to one point five, and run.
+
+00:01:28.350 --> 00:01:32.975
+A chain of carbon. When the two bonds are equal, the gap closes.
+
+00:01:32.975 --> 00:01:34.926
+When they differ, it opens.
+
+00:01:34.926 --> 00:01:38.900
+One number, and the chain goes from metal to insulator.
+
+00:01:38.950 --> 00:01:42.623
+What would you stretch first? Tell me in the comments.

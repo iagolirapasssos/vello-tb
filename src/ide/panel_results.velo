@@ -24,7 +24,7 @@ pub fn numbers(R) {
   let g = R.gap
   if g != nil { out.push(fact("Gap", g.metal ? "0" : "{show(g.value, 3)} eV", g.at_gamma == true ? t("among the levels at k = 0", "entre os níveis em k = 0", "entre los niveles en k = 0") : g.metal ? t("metal or semimetal", "metal ou semimetal", "metal o semimetal") : R.system.dims == 0 ? "HOMO-LUMO" : g.direct ? t("direct", "direto", "directo") : t("indirect; vertical {show(g.direct_value, 3)} eV", "indireto; vertical {show(g.direct_value, 3)} eV", "indirecto; vertical {show(g.direct_value, 3)} eV")))
     if not g.metal and g.at_gamma != true and g.k_top != nil and R.system.dims > 0 { out.push(fact(t("Band edges at", "Bordas das bandas em", "Bordes de las bandas en"), "{point_name(R, g.k_top)} → {point_name(R, g.k_bottom)}")) } }
-  if R.fermi != nil { out.push(fact(t("Fermi level", "Nível de Fermi", "Nivel de Fermi"), "{show(R.fermi, 4)} eV")) }
+  if R.fermi != nil { out.push(fact(t("Fermi level", "Nível de Fermi", "Nivel de Fermi"), "{show(Math.abs(R.fermi) < 5e-7 ? 0.0 : R.fermi, 4)} eV")) }
   if R.velocity != nil { out.push(fact(t("Fermi velocity", "Velocidade de Fermi", "Velocidad de Fermi"), "{(R.velocity.value / 1e6).toFixed(3)} × 10⁶ m/s")) }
   if R.masses != nil { for k in ["conduction", "valence"] { let m = R.masses[k]
     if m.length > 0 { out.push(fact(k == "conduction" ? t("Electron mass", "Massa do elétron", "Masa del electrón") : t("Hole mass", "Massa do buraco", "Masa del hueco"), m[0].directions != nil ? m.map(q => mass(q.masses[0])).join(" / ") : m[0].masses.map(mass).join(" / "), m[0].directions != nil ? t("bands that meet, along [100]", "bandas que se tocam, em [100]", "bandas que se tocan, en [100]") : t("in electron masses", "em massas do elétron", "en masas del electrón"))) } } }

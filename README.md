@@ -9,7 +9,7 @@ Everything here is written in [VelloScript](https://github.com/iagolirapasssos/v
 
 ## Video lessons
 
-Four short lessons, spoken in English with Portuguese subtitles. They also play inside the IDE and on [their page](https://iagolirapasssos.github.io/vello-tb/videos/).
+Eleven short lessons, spoken in English with Portuguese subtitles. They also play inside the IDE and on [their page](https://iagolirapasssos.github.io/vello-tb/videos/).
 
 | | |
 |---|---|
@@ -17,6 +17,14 @@ Four short lessons, spoken in English with Portuguese subtitles. They also play 
 | **1. Ribbons, doping and defects.** Zigzag, armchair, nitrogen, vacancies, tubes, layers | **2. Writing the cells of a paper.** PRB 95, 195124, atom by atom in VelloScript |
 | [![Lesson 3](videos/lesson-3.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-3) | [![Lesson 4](videos/lesson-4.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-4) |
 | **3. Finding the graphs of the paper.** Bands, states, the width where the gap closes, maps, DFT files | **4. Sending the work to a cluster.** One file, one line to paste, more computers |
+| [![Lesson 5](videos/lesson-5.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-5) | [![Lesson 6](videos/lesson-6.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-6) |
+| **5. New structures without programming.** Shapes, dopants, holes, layers, and atoms drawn by hand | **6. New structures with a few lines of code.** A sheet with a hole, a twisted ribbon, twelve studies in a loop |
+| [![Lesson 7](videos/lesson-7.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-7) | [![Lesson 8](videos/lesson-8.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-8) |
+| **7. More precise results.** The mesh, the hoppings, the orbitals, and DFT beside them | **8. The distance between two atoms.** The 3D ruler, and the gap that follows it |
+| [![Lesson 9](videos/lesson-9.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-9) | [![Lesson 10](videos/lesson-10.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-10) |
+| **9. Spin and charge polarization.** Magnetic edges, a ribbon in a field, the dipole | **10. Figures and animations for a paper.** Orbitals, 1200 dpi, vectors, MP4 and GIF |
+| [![Lesson 11](videos/lesson-11.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-11) |  |
+| **11. An executable for the cluster.** Linux, Windows and Mac, with options for cores and Slurm |  |
 
 ## What it does
 

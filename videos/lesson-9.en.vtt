@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:08.428
+Electrons can gather on one side of a material, or choose one spin on one edge and the other spin on the other edge.
+
+00:00:08.428 --> 00:00:12.400
+That is polarization, and here we calculate both kinds.
+
+00:00:12.450 --> 00:00:17.100
+First, spin. Press New, and open the magnetic zigzag ribbon.
+
+00:00:17.150 --> 00:00:20.430
+In the Model tab, look at the term Hubbard U.
+
+00:00:20.430 --> 00:00:25.095
+It is the energy that two electrons pay to sit on the same atom.
+
+00:00:25.095 --> 00:00:27.500
+Without it there is no magnetism.
+
+00:00:27.550 --> 00:00:32.279
+Leave it empty to use the value of the model, or type your own.
+
+00:00:32.279 --> 00:00:35.357
+First moments says how the search begins:
+
+00:00:35.357 --> 00:00:37.533
+alternating, or all parallel.
+
+00:00:37.583 --> 00:00:38.596
+Run the study.
+
+00:00:38.596 --> 00:00:46.407
+The calculation repeats until the spins stop changing, and the results show the gap and the magnetic moment.
+
+00:00:46.407 --> 00:00:49.733
+The sum is zero, because the two edges cancel.
+
+00:00:49.783 --> 00:00:53.236
+Now open Figures, and choose Spin polarization.
+
+00:00:53.236 --> 00:00:58.967
+Red is spin up, blue is spin down, and the arrows have the size of the moment.
+
+00:00:59.017 --> 00:01:03.803
+Each edge is a magnet, and the two edges point in opposite directions.
+
+00:01:03.803 --> 00:01:06.333
+In the middle, the moments are small.
+
+00:01:06.383 --> 00:01:09.924
+To see how U creates the magnetism, animate it.
+
+00:01:09.924 --> 00:01:17.833
+In What changes, choose a field or a strain, then Hubbard U, from zero to five, and calculate the frames.
+
+00:01:17.883 --> 00:01:19.864
+Each frame is its own study.
+
+00:01:19.864 --> 00:01:23.967
+The moment appears, grows, and the small chart follows it.
+
+00:01:24.017 --> 00:01:27.449
+Now, charge. This ribbon has the armchair edge.
+
+00:01:27.449 --> 00:01:34.533
+In the Model tab, turn on self consistent charges, and write an electric field across the ribbon.
+
+00:01:34.583 --> 00:01:39.172
+Without the self consistent charges the field would be too strong,
+
+00:01:39.172 --> 00:01:43.900
+because in a real material the electrons move and screen part of it.
+
+00:01:43.950 --> 00:01:46.618
+Run, and choose Charge polarization.
+
+00:01:46.618 --> 00:01:54.400
+Blue has more electrons, red has fewer, and the golden arrow is the dipole, with its value in the corner.
+
+00:01:54.450 --> 00:02:01.433
+And with the field going from zero to half a volt per angstrom, the charge walks from one edge to the other.
+
+00:02:01.483 --> 00:02:04.763
+You do not need a field to have polarization.
+
+00:02:04.763 --> 00:02:09.062
+Boron nitride, nitrogen in graphene, or an edge are enough.
+
+00:02:09.062 --> 00:02:12.633
+Which one would you like to see? Leave a comment.

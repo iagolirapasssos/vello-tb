@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:03.403
+Some structures do not exist in any menu.
+
+00:00:03.403 --> 00:00:08.800
+For those, VelloTB has a programming language inside, VelloScript.
+
+00:00:08.850 --> 00:00:10.544
+Open the tab VelloScript.
+
+00:00:10.544 --> 00:00:15.967
+The program goes on the left, and what it prints and plots appears on the right.
+
+00:00:16.017 --> 00:00:19.440
+Let us make a sheet of graphene with a round hole.
+
+00:00:19.440 --> 00:00:24.300
+The first lines build the sheet, and repeat it nine times on each side.
+
+00:00:24.350 --> 00:00:29.221
+An atom is a list: its element, and then x, y and z in angstroms.
+
+00:00:29.221 --> 00:00:33.867
+So we measure how far each one is from the middle of the cell.
+
+00:00:33.917 --> 00:00:42.107
+We keep the atoms outside a radius of six angstroms, and turn the ones on the edge of the hole into nitrogen.
+
+00:00:42.107 --> 00:00:42.933
+Then, open.
+
+00:00:42.983 --> 00:00:46.872
+Here it is, in the Structure tab, like any other structure.
+
+00:00:46.872 --> 00:00:50.167
+You can still dope it, stretch it, or run a study.
+
+00:00:50.217 --> 00:00:52.228
+Curved shapes are formulas.
+
+00:00:52.228 --> 00:00:58.711
+This program takes a flat ribbon and gives each atom an angle that grows along the way.
+
+00:01:05.050 --> 00:01:07.771
+And a program can also run the studies.
+
+00:01:07.771 --> 00:01:14.120
+Here the width of the ribbon goes from three to fourteen, and the gap of each one is saved.
+
+00:01:15.150 --> 00:01:18.113
+Three families appear, one after the other.
+
+00:01:18.113 --> 00:01:21.833
+The known result for these ribbons, from twenty lines.
+
+00:01:21.883 --> 00:01:28.391
+The button Examples has more programs, and the documentation of the language is one click away.
+
+00:01:28.391 --> 00:01:31.679
+What would you like to program? Leave a comment.

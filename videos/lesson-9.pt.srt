@@ -1,0 +1,119 @@
+1
+00:00:00,050 --> 00:00:08,411
+Os elétrons podem se juntar em um lado do material, ou escolher um spin em uma borda e o outro spin na outra.
+
+2
+00:00:08,411 --> 00:00:12,400
+Isso é polarização, e aqui calculamos os dois tipos.
+
+3
+00:00:12,450 --> 00:00:17,100
+Primeiro, o spin. Aperte Novo e abra a fita zigzag magnética.
+
+4
+00:00:17,150 --> 00:00:20,271
+Na aba Modelo, olhe o termo Hubbard U.
+
+5
+00:00:20,271 --> 00:00:25,364
+É a energia que dois elétrons pagam para ficar no mesmo átomo.
+
+6
+00:00:25,364 --> 00:00:27,500
+Sem ele não há magnetismo.
+
+7
+00:00:27,550 --> 00:00:31,961
+Deixe vazio para usar o valor do modelo, ou digite o seu.
+
+8
+00:00:31,961 --> 00:00:35,212
+Momentos iniciais diz como a busca começa:
+
+9
+00:00:35,212 --> 00:00:37,533
+alternados ou todos paralelos.
+
+10
+00:00:37,583 --> 00:00:38,608
+Rode o estudo.
+
+11
+00:00:38,608 --> 00:00:46,147
+O cálculo se repete até os spins pararem de mudar, e os resultados mostram o gap e o momento magnético.
+
+12
+00:00:46,147 --> 00:00:49,733
+A soma é zero, porque as duas bordas se cancelam.
+
+13
+00:00:49,783 --> 00:00:53,092
+Agora abra Figuras e escolha Polarização de spin.
+
+14
+00:00:53,092 --> 00:00:58,967
+Vermelho é spin para cima, azul é spin para baixo, e as setas têm o tamanho do momento.
+
+15
+00:00:59,017 --> 00:01:03,846
+Cada borda é um ímã, e as duas bordas apontam em sentidos opostos.
+
+16
+00:01:03,846 --> 00:01:06,333
+No meio, os momentos são pequenos.
+
+17
+00:01:06,383 --> 00:01:10,271
+Para ver como o U cria o magnetismo, faça uma animação.
+
+18
+00:01:10,271 --> 00:01:17,833
+Em O que muda, escolha um campo ou uma deformação, depois Hubbard U, de zero a cinco, e calcule os quadros.
+
+19
+00:01:17,883 --> 00:01:20,023
+Cada quadro é um estudo próprio.
+
+20
+00:01:20,023 --> 00:01:23,967
+O momento aparece, cresce, e o pequeno gráfico o acompanha.
+
+21
+00:01:24,017 --> 00:01:27,573
+Agora, a carga. Esta fita tem a borda armchair.
+
+22
+00:01:27,573 --> 00:01:34,533
+Na aba Modelo, ligue as cargas autoconsistentes e escreva um campo elétrico através da fita.
+
+23
+00:01:34,583 --> 00:01:39,419
+Sem as cargas autoconsistentes o campo seria forte demais, porque em
+
+24
+00:01:39,419 --> 00:01:43,900
+um material real os elétrons se movem e blindam uma parte dele.
+
+25
+00:01:43,950 --> 00:01:46,844
+Rode e escolha Polarização de carga.
+
+26
+00:01:46,844 --> 00:01:54,400
+Azul tem mais elétrons, vermelho tem menos, e a seta dourada é o dipolo, com o valor no canto.
+
+27
+00:01:54,450 --> 00:02:01,433
+E com o campo indo de zero a meio volt por angstrom, a carga caminha de uma borda à outra.
+
+28
+00:02:01,483 --> 00:02:04,858
+Não é preciso um campo para haver polarização.
+
+29
+00:02:04,858 --> 00:02:09,186
+Nitreto de boro, nitrogênio no grafeno ou uma borda bastam.
+
+30
+00:02:09,186 --> 00:02:12,633
+Qual você gostaria de ver? Deixe um comentário.

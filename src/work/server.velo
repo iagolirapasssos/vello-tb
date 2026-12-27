@@ -52,7 +52,7 @@ pub async fn serve(o, all) {
       member.hands.push(all.add(port, member.host))
     }
     members.set(id, member)
-    say("{member.host} joined with {member.ports.length} cores. Now: {all.size} cores in {machines()} computers.")
+    say("{member.host} joined with {member.ports.length} {member.ports.length == 1 ? "core" : "cores"}. Now: {all.size} cores in {machines()} computers.")
     return id
   }
   let farewell = member => { members.delete(member.id)

@@ -1,0 +1,131 @@
+1
+00:00:00,050 --> 00:00:04,808
+Quão bom é um resultado de tight binding? Depende de três escolhas:
+
+2
+00:00:04,808 --> 00:00:08,500
+a quantidade de pontos k, os hoppings e os orbitais.
+
+3
+00:00:08,550 --> 00:00:10,330
+Comece pelos pontos k.
+
+4
+00:00:10,330 --> 00:00:14,620
+Na aba Estudo, abra Pontos k e escreva a malha à mão.
+
+5
+00:00:14,620 --> 00:00:17,533
+Vamos tentar uma fraca, dez por dez.
+
+6
+00:00:17,583 --> 00:00:22,650
+Sozinho, o VelloTB usa uma malha mais fina na densidade de estados.
+
+7
+00:00:22,650 --> 00:00:27,793
+Para ver o efeito cru, abra as opções dela e ponha esse fator em um.
+
+8
+00:00:27,793 --> 00:00:28,700
+Depois rode.
+
+9
+00:00:28,750 --> 00:00:31,708
+A densidade de estados está em pedaços.
+
+10
+00:00:31,708 --> 00:00:35,500
+Essas ondas não são física, são pontos que faltam.
+
+11
+00:00:35,550 --> 00:00:37,892
+Agora duzentos por duzentos.
+
+12
+00:00:37,892 --> 00:00:42,828
+Os dois picos e as retas perto de zero são a resposta real.
+
+13
+00:00:48,383 --> 00:00:53,232
+A regra é simples. Aumente a malha até o resultado parar de mudar.
+
+14
+00:00:53,232 --> 00:00:57,200
+No automático, o VelloTB escolhe uma segura para você.
+
+15
+00:00:57,250 --> 00:00:59,286
+Segunda escolha, o hopping.
+
+16
+00:00:59,286 --> 00:01:05,922
+Ele diz com que facilidade um elétron pula de um átomo para o vizinho, em elétron-volts.
+
+17
+00:01:05,922 --> 00:01:08,033
+Abra Hoppings na aba Modelo.
+
+18
+00:01:08,083 --> 00:01:12,424
+Aqui ele é menos 2,7. Muitos artigos usam menos 3.
+
+19
+00:01:12,424 --> 00:01:14,333
+Digite e rode de novo.
+
+20
+00:01:14,383 --> 00:01:21,261
+A velocidade de Fermi foi de 0,87 para 0,97 milhão de metros por segundo.
+
+21
+00:01:21,261 --> 00:01:25,500
+Ela cresce com o hopping, na mesma proporção.
+
+22
+00:01:25,550 --> 00:01:27,914
+Um vizinho muitas vezes não basta.
+
+23
+00:01:27,914 --> 00:01:34,867
+Este modelo pronto tem três números, um para cada camada de vizinhos, ajustados a cálculos melhores.
+
+24
+00:01:34,917 --> 00:01:36,531
+Rode e olhe as bandas.
+
+25
+00:01:36,531 --> 00:01:42,767
+Acima e abaixo de zero elas já não são um espelho uma da outra, como no grafeno real.
+
+26
+00:01:42,817 --> 00:01:45,268
+Terceira escolha, os orbitais.
+
+27
+00:01:45,268 --> 00:01:50,088
+Um orbital pi descreve os elétrons perto do nível de Fermi.
+
+28
+00:01:50,088 --> 00:01:54,255
+Para as ligações do plano, use um modelo com s e p.
+
+29
+00:01:55,017 --> 00:02:01,026
+E se você tem bandas do Quantum ESPRESSO, do VASP ou do SIESTA, carregue aqui.
+
+30
+00:02:01,026 --> 00:02:06,033
+O VelloTB mostra as duas juntas, e o erro médio em elétron-volts.
+
+31
+00:02:06,083 --> 00:02:09,527
+Mais orbitais e mais vizinhos custam mais tempo.
+
+32
+00:02:09,527 --> 00:02:12,900
+Use o menor modelo que responde à sua pergunta.
+
+33
+00:02:12,900 --> 00:02:16,200
+Que material você estuda? Deixe um comentário.

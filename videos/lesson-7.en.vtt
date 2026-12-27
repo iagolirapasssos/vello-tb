@@ -1,0 +1,100 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:04.595
+How good is a tight binding result? It depends on three choices:
+
+00:00:04.595 --> 00:00:08.500
+the number of k points, the hoppings, and the orbitals.
+
+00:00:08.550 --> 00:00:10.377
+Start with the k points.
+
+00:00:10.377 --> 00:00:14.945
+In the Study tab, open k points, and write the mesh by hand.
+
+00:00:14.945 --> 00:00:17.533
+Let us try a poor one, ten by ten.
+
+00:00:17.583 --> 00:00:22.665
+On its own, VelloTB uses a finer mesh for the density of states.
+
+00:00:22.665 --> 00:00:27.985
+To see the raw effect, open its options and set that factor to one.
+
+00:00:27.985 --> 00:00:28.700
+Then run.
+
+00:00:28.750 --> 00:00:31.812
+The density of states is broken into pieces.
+
+00:00:31.812 --> 00:00:35.500
+Those bumps are not physics, they are missing points.
+
+00:00:35.550 --> 00:00:37.852
+Now two hundred by two hundred.
+
+00:00:37.852 --> 00:00:42.828
+The two peaks and the straight lines near zero are the real answer.
+
+00:00:48.383 --> 00:00:53.476
+The rule is simple. Raise the mesh until the result stops changing.
+
+00:00:53.476 --> 00:00:57.200
+On automatic, VelloTB chooses a safe one for you.
+
+00:00:57.250 --> 00:00:59.330
+Second choice, the hopping.
+
+00:00:59.330 --> 00:01:05.646
+It says how easily an electron jumps from one atom to the next, in electron volts.
+
+00:01:05.646 --> 00:01:08.033
+Open Hoppings in the Model tab.
+
+00:01:08.083 --> 00:01:12.642
+Here it is minus two point seven. Many papers use minus three.
+
+00:01:12.642 --> 00:01:14.333
+Type it, and run again.
+
+00:01:14.383 --> 00:01:21.867
+The Fermi velocity went from zero point eight seven to zero point nine seven million meters per second.
+
+00:01:21.867 --> 00:01:25.500
+It grows with the hopping, in the same proportion.
+
+00:01:25.550 --> 00:01:27.914
+One neighbour is often not enough.
+
+00:01:27.914 --> 00:01:34.867
+This ready model has three numbers, one for each shell of neighbours, fitted to better calculations.
+
+00:01:34.917 --> 00:01:36.982
+Run it, and look at the bands.
+
+00:01:36.982 --> 00:01:42.767
+Above and below zero they are no longer a mirror of each other, as in real graphene.
+
+00:01:42.817 --> 00:01:44.947
+Third choice, the orbitals.
+
+00:01:44.947 --> 00:01:49.679
+One pi orbital describes the electrons near the Fermi level.
+
+00:01:49.679 --> 00:01:54.255
+For the bonds inside the plane, take a model with s and p.
+
+00:01:55.017 --> 00:02:00.913
+And if you have bands from Quantum ESPRESSO, VASP or SIESTA, load them here.
+
+00:02:00.913 --> 00:02:06.033
+VelloTB shows both together, and the mean error in electron volts.
+
+00:02:06.083 --> 00:02:09.526
+More orbitals and more neighbours cost more time.
+
+00:02:09.526 --> 00:02:13.039
+Use the smallest model that answers your question.
+
+00:02:13.039 --> 00:02:16.200
+Which material do you study? Leave a comment.

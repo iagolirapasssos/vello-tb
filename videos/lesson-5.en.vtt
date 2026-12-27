@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:03.956
+In this lesson we make new structures only with the mouse.
+
+00:00:03.956 --> 00:00:04.967
+No code at all.
+
+00:00:05.017 --> 00:00:08.244
+The Structure tab begins with a list of shapes.
+
+00:00:08.244 --> 00:00:12.433
+Choose one, and its numbers appear below. Here is a nanotube.
+
+00:00:12.483 --> 00:00:16.478
+Its two numbers, n and m, say how the sheet was rolled.
+
+00:00:16.478 --> 00:00:21.200
+Eight and two make a chiral tube, and the cell follows by itself.
+
+00:00:21.250 --> 00:00:23.902
+The same sheet can be another material.
+
+00:00:23.902 --> 00:00:28.933
+Go back to the crystal, press the elements, and choose boron and nitrogen.
+
+00:00:28.983 --> 00:00:33.708
+A defect needs room around it, so multiply the cell first.
+
+00:00:33.708 --> 00:00:34.767
+Five by five.
+
+00:00:34.817 --> 00:00:38.245
+Now change atoms with the tools over the drawing.
+
+00:00:38.245 --> 00:00:42.933
+The brush puts the chosen element, here carbon, wherever you click.
+
+00:00:42.983 --> 00:00:46.520
+The eraser takes atoms away and leaves a vacancy.
+
+00:00:46.520 --> 00:00:52.800
+Every change is a line in the list, and each line can be edited, moved or switched off.
+
+00:00:52.850 --> 00:00:57.269
+To place defects at random, use the buttons Dope and Vacancies.
+
+00:00:57.269 --> 00:01:02.600
+They ask for a percentage, and keep the seed, so the result can be repeated.
+
+00:01:02.650 --> 00:01:04.113
+Layers are shapes too.
+
+00:01:04.113 --> 00:01:10.233
+Stacked layers takes letters for the order, and the distance between each pair can be typed.
+
+00:01:10.283 --> 00:01:13.097
+And if no shape fits, draw it yourself.
+
+00:01:13.097 --> 00:01:16.631
+Press Draw it myself, choose the plus, and click.
+
+00:01:16.631 --> 00:01:19.300
+Each click on empty space is an atom.
+
+00:01:19.350 --> 00:01:23.110
+Six carbons, and Close bonds adds the hydrogens.
+
+00:01:23.110 --> 00:01:26.400
+This is a benzene ring, ready for a study.
+
+00:01:26.450 --> 00:01:28.455
+You can also open files.
+
+00:01:28.455 --> 00:01:33.800
+X Y Z, C I F and POSCAR come in with their atoms and their cell.
+
+00:01:33.850 --> 00:01:36.253
+Which structure would you like to build?
+
+00:01:36.253 --> 00:01:41.300
+Tell me in the comments, and see you in the next lesson, where we write one in code.

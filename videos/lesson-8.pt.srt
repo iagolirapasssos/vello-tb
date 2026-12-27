@@ -1,0 +1,103 @@
+1
+00:00:00,050 --> 00:00:02,775
+A que distância um átomo está do outro?
+
+2
+00:00:02,775 --> 00:00:08,433
+O VelloTB mostra, esconde e muda essa distância, com uma régua em três dimensões.
+
+3
+00:00:08,483 --> 00:00:12,339
+Primeiro, faça a célula quatro por quatro e olhe de cima.
+
+4
+00:00:12,339 --> 00:00:16,871
+O botão com uma pequena régua mostra o comprimento de cada ligação.
+
+5
+00:00:17,050 --> 00:00:21,271
+Um angstrom e quarenta e dois centésimos, em todo lugar.
+
+6
+00:00:21,271 --> 00:00:27,300
+O mesmo menu esconde os números de novo, ou deixa só os dos átomos selecionados.
+
+7
+00:00:27,350 --> 00:00:31,315
+Agora pegue a régua. Clique em um átomo e depois em outro.
+
+8
+00:00:31,315 --> 00:00:36,100
+A régua aparece entre eles, com marcas, e um cartão com o valor exato.
+
+9
+00:00:36,150 --> 00:00:41,370
+Digite a distância que você quer, com até quatro casas decimais.
+
+10
+00:00:41,370 --> 00:00:42,267
+Aqui, 1,55.
+
+11
+00:00:42,317 --> 00:00:45,165
+Quais átomos se movem é escolha sua.
+
+12
+00:00:45,165 --> 00:00:52,367
+Um lado do material, só o segundo átomo, os dois, ou o material inteiro na mesma proporção.
+
+13
+00:00:52,417 --> 00:00:56,970
+Ou faça com a mão. Puxe a ponta da régua e o átomo acompanha.
+
+14
+00:00:56,970 --> 00:00:59,433
+O número muda enquanto você move.
+
+15
+00:00:59,483 --> 00:01:00,210
+Um aviso.
+
+16
+00:01:00,210 --> 00:01:05,457
+Se o hopping do seu modelo é constante, os elétrons não percebem.
+
+17
+00:01:05,457 --> 00:01:10,300
+O cartão avisa, e um toque faz o hopping seguir a distância.
+
+18
+00:01:10,350 --> 00:01:15,321
+A mudança é uma linha na lista da aba Estrutura, como qualquer outra.
+
+19
+00:01:15,321 --> 00:01:17,267
+Edite, desligue ou desfaça.
+
+20
+00:01:17,317 --> 00:01:21,184
+E um estudo pode percorrer muitas distâncias.
+
+21
+00:01:21,184 --> 00:01:26,856
+Em Varredura do gap, escolha esta distância, de 1,3 a 1,5, e rode.
+
+22
+00:01:28,350 --> 00:01:29,918
+Uma cadeia de carbono.
+
+23
+00:01:29,918 --> 00:01:33,340
+Quando as duas ligações são iguais, o gap fecha.
+
+24
+00:01:33,340 --> 00:01:35,621
+Quando são diferentes, ele abre.
+
+25
+00:01:35,621 --> 00:01:38,900
+Um número, e a cadeia vai de metal a isolante.
+
+26
+00:01:38,950 --> 00:01:42,623
+O que você esticaria primeiro? Conte nos comentários.

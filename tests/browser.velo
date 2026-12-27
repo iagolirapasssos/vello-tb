@@ -184,7 +184,7 @@ await part("the video lessons, in the IDE and on their page", async fn() {
   test.ok((await g.locator("dialog video").getAttribute("src")).endsWith("lesson-2.mp4"))
   test.equal(await g.evaluate("fetch('videos/lesson-2.mp4').then(r => r.status)"), 200)
   await g.goto(URL_ + "videos/pt/")
-  test.equal(await g.locator("video").count(), 4)
+  test.equal(await g.locator("video").count(), 11)
   # the text over the video, both in the same column
   let head = await g.locator("main h2").first().boundingBox()
   let film = await g.locator("video").first().boundingBox()

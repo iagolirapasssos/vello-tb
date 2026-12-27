@@ -1,0 +1,87 @@
+1
+00:00:00,050 --> 00:00:05,347
+O navegador é confortável, mas um estudo grande pede uma máquina grande.
+
+2
+00:00:05,347 --> 00:00:11,233
+O VelloTB transforma o estudo da tela em um programa para Linux, Windows ou Mac.
+
+3
+00:00:11,283 --> 00:00:13,351
+Esta é uma bicamada torcida.
+
+4
+00:00:13,351 --> 00:00:19,333
+Abra a aba Cluster, escolha o sistema do outro computador e quantos núcleos usar.
+
+5
+00:00:19,383 --> 00:00:21,700
+Aperte Gerar o executável.
+
+6
+00:00:21,700 --> 00:00:26,600
+A página junta o programa e o estudo e salva uma pasta.
+
+7
+00:00:26,650 --> 00:00:28,737
+No outro computador, extraia.
+
+8
+00:00:28,737 --> 00:00:36,367
+Ali estão o programa, o estudo em um arquivo de texto e os scripts que o iniciam, também para Slurm e PBS.
+
+9
+00:00:36,417 --> 00:00:41,733
+Rode. Ele usa os núcleos que você pediu e mostra cada parte do estudo.
+
+10
+00:00:41,783 --> 00:00:47,149
+Qualquer número do estudo pode mudar na linha de comando, sem abrir o arquivo.
+
+11
+00:00:47,149 --> 00:00:50,933
+Aqui, uma malha mais fina e só dois tipos de resultado.
+
+12
+00:00:50,983 --> 00:00:55,430
+Em um cluster, a fila inicia uma cópia em cada computador.
+
+13
+00:00:55,430 --> 00:01:00,030
+As cópias se encontram, a primeira planeja e todas calculam.
+
+14
+00:01:00,030 --> 00:01:02,100
+Este é o script para Slurm.
+
+15
+00:01:02,150 --> 00:01:06,400
+Sem uma fila, inicie as cópias você mesmo, com o mesmo nome.
+
+16
+00:01:06,400 --> 00:01:10,933
+Aqui, duas cópias, lado a lado nesta máquina, dividem um estudo.
+
+17
+00:01:10,983 --> 00:01:13,194
+Agora traga os resultados para casa.
+
+18
+00:01:13,194 --> 00:01:16,755
+Em Estudo, Arquivo do projeto, abra o results.vellotb, e a
+
+19
+00:01:16,755 --> 00:01:20,500
+página mostra todos os gráficos, como se tivesse rodado aqui.
+
+20
+00:01:20,550 --> 00:01:23,945
+Um estudo, muitos computadores, os mesmos números.
+
+21
+00:01:23,945 --> 00:01:25,643
+Quantos núcleos você tem?
+
+22
+00:01:25,643 --> 00:01:29,513
+Conte nos comentários, e obrigado por acompanhar a série.

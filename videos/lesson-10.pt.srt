@@ -1,0 +1,99 @@
+1
+00:00:00,050 --> 00:00:03,749
+Um bom cálculo merece uma boa figura. Nesta aula:
+
+2
+00:00:03,749 --> 00:00:09,033
+imagens, orbitais e animações, prontas para um artigo ou uma palestra.
+
+3
+00:00:09,083 --> 00:00:14,533
+Aqui está um nanotubo oito zero. Rode o estudo e abra a aba Figuras.
+
+4
+00:00:14,583 --> 00:00:17,413
+A imagem tem sombras reais entre os átomos.
+
+5
+00:00:17,413 --> 00:00:23,400
+Arraste para girar, use a roda para aproximar, e ela fica mais nítida enquanto você espera.
+
+6
+00:00:23,450 --> 00:00:28,233
+Em Aparência você escolhe o acabamento, como acetinado, brilhante, metálico
+
+7
+00:00:28,233 --> 00:00:32,633
+ou um desenho com contornos, e o fundo branco, preto ou transparente.
+
+8
+00:00:32,683 --> 00:00:35,606
+Os estados junto ao gap estão na lista.
+
+9
+00:00:35,606 --> 00:00:41,900
+O orbital aparece no espaço, vermelho onde a onda é positiva e azul onde é negativa.
+
+10
+00:00:41,950 --> 00:00:45,977
+Parte dentro diz quanto do elétron a superfície contém.
+
+11
+00:00:45,977 --> 00:00:48,467
+Oitenta por cento é um bom começo.
+
+12
+00:00:48,517 --> 00:00:54,512
+Em Tamanho no papel, escolha uma coluna ou duas, e até 1200 pontos por polegada.
+
+13
+00:00:54,512 --> 00:00:58,333
+As letras mantêm o tamanho em pontos que você pede.
+
+14
+00:00:58,383 --> 00:01:03,330
+O botão Imagem salva um PNG, um desenho em vetor para editar no
+
+15
+00:01:03,330 --> 00:01:08,433
+Inkscape ou Illustrator, ou um arquivo cube para o VESTA e o VMD.
+
+16
+00:01:08,483 --> 00:01:12,332
+Para mover a câmera, escolha dá a volta ou balança.
+
+17
+00:01:12,332 --> 00:01:15,878
+Para mover o estado, escolha o estado no tempo.
+
+18
+00:01:15,878 --> 00:01:19,500
+Depois aperte Animação e salve um MP4 ou um GIF.
+
+19
+00:01:19,550 --> 00:01:20,716
+É isto que sai.
+
+20
+00:01:20,716 --> 00:01:26,467
+A onda do elétron troca de sinal, de novo e de novo, enquanto o tubo gira.
+
+21
+00:01:26,517 --> 00:01:32,167
+Uma vibração do grafeno pode ser vista do mesmo jeito, com a frequência no canto.
+
+22
+00:01:32,217 --> 00:01:40,200
+Se preferir não apertar nada, vá em Estudo e, em Quando terminar, escolha fazer todas as figuras e as animações.
+
+23
+00:01:40,250 --> 00:01:48,000
+E o botão Tudo junta figuras, animações, gráficos, tabelas, coordenadas e o artigo em um só arquivo zip.
+
+24
+00:01:48,050 --> 00:01:54,548
+Os gráficos da página Resultados também são salvos em vetor ou em 1200 pontos por polegada.
+
+25
+00:01:54,548 --> 00:01:58,333
+Que figura você poria na capa? Conte nos comentários.

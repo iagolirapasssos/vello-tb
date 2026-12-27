@@ -1,0 +1,79 @@
+1
+00:00:00,050 --> 00:00:03,349
+Algumas estruturas não existem em menu nenhum.
+
+2
+00:00:03,349 --> 00:00:08,800
+Para elas, o VelloTB tem uma linguagem de programação dentro, a VelloScript.
+
+3
+00:00:08,850 --> 00:00:10,503
+Abra a aba VelloScript.
+
+4
+00:00:10,503 --> 00:00:15,967
+O programa fica à esquerda, e o que ele imprime e desenha aparece à direita.
+
+5
+00:00:16,017 --> 00:00:19,557
+Vamos fazer uma folha de grafeno com um furo redondo.
+
+6
+00:00:19,557 --> 00:00:24,300
+As primeiras linhas montam a folha e a repetem nove vezes em cada lado.
+
+7
+00:00:24,350 --> 00:00:29,259
+Um átomo é uma lista: o elemento, e depois x, y e z em angstroms.
+
+8
+00:00:29,259 --> 00:00:33,867
+Então medimos a que distância cada um está do meio da célula.
+
+9
+00:00:33,917 --> 00:00:41,905
+Guardamos os átomos fora de um raio de seis angstroms, e trocamos os da borda do furo por nitrogênio.
+
+10
+00:00:41,905 --> 00:00:42,933
+Depois, open.
+
+11
+00:00:42,983 --> 00:00:46,680
+Aqui está ela, na aba Estrutura, como qualquer outra.
+
+12
+00:00:46,680 --> 00:00:50,167
+Você ainda pode dopar, esticar ou rodar um estudo.
+
+13
+00:00:50,217 --> 00:00:52,283
+Formas curvas são fórmulas.
+
+14
+00:00:52,283 --> 00:00:58,711
+Este programa pega uma fita plana e dá a cada átomo um ângulo que cresce no caminho.
+
+15
+00:01:05,050 --> 00:01:08,300
+E um programa também pode rodar os estudos.
+
+16
+00:01:08,300 --> 00:01:14,120
+Aqui a largura da fita vai de três a catorze, e o gap de cada uma é guardado.
+
+17
+00:01:15,150 --> 00:01:18,062
+Três famílias aparecem, uma depois da outra.
+
+18
+00:01:18,062 --> 00:01:21,833
+O resultado conhecido para essas fitas, com vinte linhas.
+
+19
+00:01:21,883 --> 00:01:27,846
+O botão Exemplos tem mais programas, e a documentação da linguagem está a um clique.
+
+20
+00:01:27,846 --> 00:01:31,679
+O que você gostaria de programar? Deixe um comentário.

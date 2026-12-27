@@ -339,6 +339,11 @@ await timed("the distance between layers", async fn() {
   test.equal(tb.layers_of(tb.build({kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]})).gaps.length, 0)
   test.throws(() => tb.apply(tb.build({kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]}), {op: "layers", gap: 3}))
 })
+await timed("closed bonds: benzene, and a ribbon as before", fn() {
+  let ring = tb.from_json({atoms: Array.from({length: 6}, (_, k) => ["C", 1.4 * Math.cos(k * Math.PI / 3), 1.4 * Math.sin(k * Math.PI / 3), 0.0]), cell: [[20, 0, 0], [0, 20, 0], [0, 0, 20]], pbc: [false, false, false]})
+  test.equal(tb.passivate(ring).formula(), "C6H6")
+  test.equal(tb.build({kind: "ribbon", edge: "zigzag", width: 4, cap: "H"}).formula(), "C8H2")
+})
 await timed("the ruler: distances between atoms", async fn() {
   # ethane-like chain drawn by hand: four atoms in a line
   let chain = tb.from_json({cell: [[20, 0, 0], [0, 20, 0], [0, 0, 20]], pbc: [false, false, false], atoms: [["C", 0, 0, 0], ["C", 1.5, 0, 0], ["C", 3.0, 0, 0], ["C", 3.0, 1.5, 0]]})
