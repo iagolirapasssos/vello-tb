@@ -1,0 +1,143 @@
+1
+00:00:00,050 --> 00:00:01,523
+Agora vamos calcular.
+
+2
+00:00:01,523 --> 00:00:07,767
+O objetivo é achar, com um modelo simples, os gráficos do artigo sobre fulerenos abertos.
+
+3
+00:00:07,817 --> 00:00:12,827
+Em New há um projeto pronto: Ribbon of opened C60.
+
+4
+00:00:12,827 --> 00:00:15,833
+É a fita l-AB da aula passada.
+
+5
+00:00:15,883 --> 00:00:17,499
+Primeiro, o modelo.
+
+6
+00:00:17,499 --> 00:00:23,028
+No artigo, as bandas perto do gap são dos orbitais pi do carbono.
+
+7
+00:00:23,028 --> 00:00:26,600
+Então basta um orbital pz em cada carbono.
+
+8
+00:00:26,650 --> 00:00:27,780
+E um só número:
+
+9
+00:00:27,780 --> 00:00:32,600
+um hopping de menos três elétron-volts entre primeiros vizinhos.
+
+10
+00:00:32,650 --> 00:00:37,624
+Em Study, a varredura do gap está ligada. A largura vai de um a oito.
+
+11
+00:00:39,283 --> 00:00:40,759
+Rode.
+
+12
+00:00:42,417 --> 00:00:44,918
+Aqui estão as bandas da fita.
+
+13
+00:00:44,918 --> 00:00:48,798
+O gap é de 1,25 elétron-volt, direto em gama.
+
+14
+00:00:48,798 --> 00:00:53,800
+O artigo achou 1,3 com a teoria do funcional da densidade.
+
+15
+00:00:53,850 --> 00:00:55,565
+Onde moram esses estados?
+
+16
+00:00:55,565 --> 00:01:01,533
+Os círculos mostram a parte de cada átomo no último estado ocupado e no primeiro vazio.
+
+17
+00:01:01,583 --> 00:01:05,658
+E este é o gráfico principal: o gap em função da largura.
+
+18
+00:01:05,658 --> 00:01:11,233
+Ele cai depressa e, na largura de sete unidades, fecha, bem onde o artigo diz.
+
+19
+00:01:11,283 --> 00:01:15,054
+As folhas pedem mais do que uma linha da zona.
+
+20
+00:01:15,054 --> 00:01:18,497
+Abra o projeto Sheet of opened C60 e rode.
+
+21
+00:01:19,083 --> 00:01:25,300
+Este mapa mostra a última banda ocupada e a primeira vazia em toda a zona de Brillouin.
+
+22
+00:01:25,350 --> 00:01:29,421
+Em 3D você pode girar. As duas superfícies nunca se tocam:
+
+23
+00:01:29,421 --> 00:01:31,667
+a Sheet-2 tem gap em toda parte.
+
+24
+00:01:31,717 --> 00:01:35,403
+Mas o modelo está certo? A página de resultados responde.
+
+25
+00:01:35,403 --> 00:01:38,767
+Ela põe estes números ao lado dos números do artigo.
+
+26
+00:01:38,817 --> 00:01:44,859
+Na menor largura, os gaps das seis fitas ficam a até 0,12 elétron-volt da teoria
+
+27
+00:01:44,859 --> 00:01:50,600
+do funcional da densidade, e as três famílias fecham nas larguras do artigo.
+
+28
+00:01:50,650 --> 00:01:54,243
+Ela também diz onde o modelo erra:
+
+29
+00:01:54,243 --> 00:02:00,267
+o gap da Sheet-2 sai pequeno demais, 0,60 em vez de 0,76.
+
+30
+00:02:00,317 --> 00:02:04,622
+Para ir além, leve a célula a um programa de DFT.
+
+31
+00:02:04,622 --> 00:02:09,367
+De volta à IDE, em Files, escolha Files to run in DFT.
+
+32
+00:02:09,417 --> 00:02:11,869
+SIESTA, Quantum ESPRESSO ou VASP:
+
+33
+00:02:11,869 --> 00:02:17,368
+os átomos, a célula, os pontos k e as linhas das bandas já estão escritos.
+
+34
+00:02:17,368 --> 00:02:20,267
+Você só acrescenta os pseudopotenciais.
+
+35
+00:02:20,317 --> 00:02:23,774
+Na última aula, mandamos esse trabalho para um cluster.
+
+36
+00:02:23,774 --> 00:02:27,733
+Qual artigo devemos reproduzir a seguir? Conte nos comentários.

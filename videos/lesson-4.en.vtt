@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:02.513
+Small studies run in the browser.
+
+00:00:02.513 --> 00:00:08.333
+For the big ones, VelloTB can use another computer, a server, or many of them.
+
+00:00:08.383 --> 00:00:09.958
+Open the Cluster tab.
+
+00:00:09.958 --> 00:00:15.208
+There are three steps, and the first one is to download a single file.
+
+00:00:15.208 --> 00:00:18.133
+The other computer needs only Node J S.
+
+00:00:18.183 --> 00:00:19.991
+On that computer, run it.
+
+00:00:19.991 --> 00:00:26.067
+The program finds the cores and prints one line, with an address and a secret token.
+
+00:00:26.117 --> 00:00:30.898
+Copy the line, paste it in the third step, and connect. That is all.
+
+00:00:30.898 --> 00:00:32.867
+No account, no installation.
+
+00:00:32.917 --> 00:00:36.211
+The page now says how many cores it has there.
+
+00:00:36.211 --> 00:00:41.367
+Every study you start goes to that computer, and the browser only draws.
+
+00:00:41.417 --> 00:00:45.277
+Do you have a second computer? Run the join line there.
+
+00:00:45.277 --> 00:00:47.733
+It adds its cores to the first one.
+
+00:00:47.783 --> 00:00:49.576
+Now transfer some work.
+
+00:00:49.576 --> 00:00:55.500
+We open the ribbon of opened C sixty, and ask for ten widths instead of six.
+
+00:00:55.550 --> 00:00:58.818
+Press Run, as always. Each width is one job.
+
+00:00:58.818 --> 00:01:04.833
+The page sends atoms and numbers, never your program, and the energies come back.
+
+00:01:04.883 --> 00:01:09.300
+Look below the title: the study ran on the cores of the cluster.
+
+00:01:09.350 --> 00:01:12.909
+And the same graph is here, now with ten widths.
+
+00:01:12.909 --> 00:01:15.800
+After seven units the gap stays closed.
+
+00:01:15.850 --> 00:01:19.508
+For a server far away, open a tunnel with S S H.
+
+00:01:19.508 --> 00:01:25.833
+The command is in the panel, ready to copy, so the token never travels in the open.
+
+00:01:25.883 --> 00:01:29.913
+That is the end of this series. VelloTB is free and open.
+
+00:01:29.913 --> 00:01:34.367
+What should the next lesson calculate? Tell me in the comments.

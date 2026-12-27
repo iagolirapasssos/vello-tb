@@ -1,0 +1,147 @@
+1
+00:00:00,050 --> 00:00:01,288
+Now we calculate.
+
+2
+00:00:01,288 --> 00:00:07,767
+The goal is to find, with one simple model, the graphs of the paper on opened fullerenes.
+
+3
+00:00:07,817 --> 00:00:12,564
+Under New there is a ready project: Ribbon of opened C sixty.
+
+4
+00:00:12,564 --> 00:00:15,833
+It is the l A B ribbon of the last lesson.
+
+5
+00:00:15,883 --> 00:00:17,579
+The model comes first.
+
+6
+00:00:17,579 --> 00:00:23,208
+In the paper, the bands near the gap belong to the pi orbitals of carbon.
+
+7
+00:00:23,208 --> 00:00:26,600
+So one p z orbital on each carbon is enough.
+
+8
+00:00:26,650 --> 00:00:28,067
+And a single number:
+
+9
+00:00:28,067 --> 00:00:32,600
+a hopping of minus three electronvolts between first neighbours.
+
+10
+00:00:32,650 --> 00:00:35,279
+In Study, the sweep of the gap is on.
+
+11
+00:00:35,279 --> 00:00:37,624
+The width goes from one to eight.
+
+12
+00:00:39,283 --> 00:00:40,759
+Run.
+
+13
+00:00:42,417 --> 00:00:44,809
+Here are the bands of the ribbon.
+
+14
+00:00:44,809 --> 00:00:49,232
+The gap is one point two five electronvolts, direct at gamma.
+
+15
+00:00:49,232 --> 00:00:53,800
+The paper found one point three with density functional theory.
+
+16
+00:00:53,850 --> 00:00:55,593
+Where do these states live?
+
+17
+00:00:55,593 --> 00:01:01,533
+The circles show the share of each atom in the last filled state and in the first empty one.
+
+18
+00:01:01,583 --> 00:01:05,253
+And this is the main graph: the gap against the width.
+
+19
+00:01:05,253 --> 00:01:11,233
+It falls quickly, and at a width of seven units it closes, exactly where the paper says.
+
+20
+00:01:11,283 --> 00:01:14,700
+The sheets need more than a line of the zone.
+
+21
+00:01:14,700 --> 00:01:18,497
+Open the project Sheet of opened C sixty, and run.
+
+22
+00:01:19,083 --> 00:01:25,300
+This map shows the last filled band and the first empty band over the whole Brillouin zone.
+
+23
+00:01:25,350 --> 00:01:29,441
+In three D you can turn it. The two surfaces never touch:
+
+24
+00:01:29,441 --> 00:01:31,667
+Sheet two has a gap everywhere.
+
+25
+00:01:31,717 --> 00:01:35,276
+But is the model right? The page of results answers.
+
+26
+00:01:35,276 --> 00:01:38,767
+It puts these numbers beside the ones of the paper.
+
+27
+00:01:38,817 --> 00:01:45,001
+At the smallest width, the gaps of the six ribbons stay within zero point one two electronvolts
+
+28
+00:01:45,001 --> 00:01:50,600
+of density functional theory, and the three families close at the widths of the paper.
+
+29
+00:01:50,650 --> 00:01:53,364
+It also says where the model fails:
+
+30
+00:01:53,364 --> 00:02:00,267
+the gap of Sheet two comes out too small, zero point six instead of zero point seven six.
+
+31
+00:02:00,317 --> 00:02:04,376
+To go further, take the cell to a D F T program.
+
+32
+00:02:04,376 --> 00:02:09,367
+Back in the IDE, under Files, choose Files to run in D F T.
+
+33
+00:02:09,417 --> 00:02:11,836
+Siesta, Quantum Espresso or Vasp:
+
+34
+00:02:11,836 --> 00:02:17,774
+the atoms, the cell, the k points and the lines of the bands are already written.
+
+35
+00:02:17,774 --> 00:02:20,267
+You only add the pseudopotentials.
+
+36
+00:02:20,317 --> 00:02:23,664
+In the last lesson, we send this work to a cluster.
+
+37
+00:02:23,664 --> 00:02:27,733
+Which paper should we reproduce next? Tell me in the comments.

@@ -1,0 +1,115 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:05.897
+Welcome to Velo T B, a workshop for the tight-binding method that runs in your browser.
+
+00:00:05.897 --> 00:00:10.467
+In this lesson we build ribbons, dope them, and break them a little.
+
+00:00:10.517 --> 00:00:15.203
+On the right is the material, and on the left, the panel that builds it.
+
+00:00:15.203 --> 00:00:16.700
+We start from graphene.
+
+00:00:16.750 --> 00:00:20.609
+To cut a ribbon, choose Ribbon in the list of shapes.
+
+00:00:20.609 --> 00:00:22.867
+The first one has zigzag edges.
+
+00:00:22.917 --> 00:00:24.676
+Edge and width are here.
+
+00:00:24.676 --> 00:00:30.467
+A width of eight means eight zigzag chains, closed with hydrogen on both sides.
+
+00:00:30.517 --> 00:00:35.367
+Press Run. The work goes to other cores, so the page never freezes.
+
+00:00:35.417 --> 00:00:38.917
+In the bands, look at the flat lines close to zero.
+
+00:00:38.917 --> 00:00:40.633
+They belong to the edges.
+
+00:00:40.683 --> 00:00:45.141
+And this picture proves it. The circles show where each state sits:
+
+00:00:45.141 --> 00:00:49.133
+on the atoms of the border, on opposite sides of the ribbon.
+
+00:00:49.183 --> 00:00:54.115
+Now the armchair edge. Back in Structure, change only the edge.
+
+00:00:54.317 --> 00:00:59.934
+Armchair ribbons are semiconductors or almost metals, depending on the width.
+
+00:00:59.934 --> 00:01:03.800
+A sweep shows it: in Study, turn on Sweep of the gap.
+
+00:01:03.850 --> 00:01:07.864
+What changes is the width, from three to sixteen.
+
+00:01:10.117 --> 00:01:13.733
+Each width is one job, and the cores share them.
+
+00:01:13.783 --> 00:01:17.193
+There are the three families of armchair ribbons:
+
+00:01:17.193 --> 00:01:20.533
+every third width, the gap falls almost to zero.
+
+00:01:20.583 --> 00:01:25.413
+Next, doping. We go back to a sheet and multiply the cell:
+
+00:01:25.413 --> 00:01:26.496
+five by five.
+
+00:01:30.050 --> 00:01:35.524
+Pick the paint tool, choose nitrogen in the periodic table, and click an atom.
+
+00:01:35.524 --> 00:01:36.367
+It is doped.
+
+00:01:36.417 --> 00:01:38.054
+Or ask for a percentage:
+
+00:01:38.054 --> 00:01:44.533
+Dope, then the element, how much, in which sublattice, and how far apart the atoms should stay.
+
+00:01:44.583 --> 00:01:46.533
+Defects work the same way:
+
+00:01:46.533 --> 00:01:54.333
+vacancies, and the Stone-Wales rotation, which turns four hexagons into two pentagons and two heptagons.
+
+00:01:54.383 --> 00:01:56.534
+Every change stays in this list.
+
+00:01:56.534 --> 00:02:00.633
+You can edit it, switch it off, change the order, or undo it.
+
+00:02:00.683 --> 00:02:03.813
+Ribbons and sheets are only the beginning:
+
+00:02:03.813 --> 00:02:08.433
+tubes, tori, coils, cones and quantum dots are one click away.
+
+00:02:08.483 --> 00:02:09.232
+Layers too.
+
+00:02:09.232 --> 00:02:15.700
+Choose Stacked layers, and the distance between each pair of layers is a number you can change.
+
+00:02:15.750 --> 00:02:18.246
+The bands follow it, if the model does.
+
+00:02:18.246 --> 00:02:22.533
+One click picks a model where the coupling depends on the distance.
+
+00:02:22.583 --> 00:02:26.362
+In the next lesson we write the cells of a published paper.
+
+00:02:26.362 --> 00:02:30.333
+Which material would you study first? Tell me in the comments.

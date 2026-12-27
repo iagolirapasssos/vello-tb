@@ -1,0 +1,155 @@
+1
+00:00:00,050 --> 00:00:05,960
+Bem-vindo ao VelloTB, uma oficina do método tight binding que roda no navegador.
+
+2
+00:00:05,960 --> 00:00:10,467
+Nesta aula montamos fitas, dopamos e fazemos alguns defeitos.
+
+3
+00:00:10,517 --> 00:00:14,974
+À direita está o material e, à esquerda, o painel que o monta.
+
+4
+00:00:14,974 --> 00:00:16,700
+Começamos com o grafeno.
+
+5
+00:00:16,750 --> 00:00:20,780
+Para cortar uma fita, escolha Ribbon na lista de formas.
+
+6
+00:00:20,780 --> 00:00:22,867
+A primeira tem bordas zigzag.
+
+7
+00:00:22,917 --> 00:00:24,952
+A borda e a largura ficam aqui.
+
+8
+00:00:24,952 --> 00:00:30,467
+Largura oito quer dizer oito cadeias zigzag, fechadas com hidrogênio dos dois lados.
+
+9
+00:00:30,517 --> 00:00:31,258
+Aperte Run.
+
+10
+00:00:31,258 --> 00:00:35,367
+O trabalho vai para outros núcleos, então a página não trava.
+
+11
+00:00:35,417 --> 00:00:38,917
+Nas bandas, repare nas linhas planas perto do zero.
+
+12
+00:00:38,917 --> 00:00:40,633
+Elas pertencem às bordas.
+
+13
+00:00:40,683 --> 00:00:45,724
+E esta figura prova isso. Os círculos mostram onde cada estado está:
+
+14
+00:00:45,724 --> 00:00:49,133
+nos átomos da borda, em lados opostos da fita.
+
+15
+00:00:49,183 --> 00:00:54,115
+Agora a borda armchair. De volta a Structure, mude só a borda.
+
+16
+00:00:54,317 --> 00:00:59,522
+Fitas armchair são semicondutoras ou quase metálicas, conforme a largura.
+
+17
+00:00:59,522 --> 00:01:03,800
+Uma varredura mostra isso: em Study, ligue Sweep of the gap.
+
+18
+00:01:03,850 --> 00:01:07,864
+O que muda é a largura, de três a dezesseis.
+
+19
+00:01:10,117 --> 00:01:13,733
+Cada largura é uma tarefa, e os núcleos dividem todas.
+
+20
+00:01:13,783 --> 00:01:17,158
+Aí estão as três famílias das fitas armchair:
+
+21
+00:01:17,158 --> 00:01:20,533
+a cada três larguras, o gap cai quase a zero.
+
+22
+00:01:20,583 --> 00:01:25,251
+Agora, a dopagem. Voltamos à folha e multiplicamos a célula:
+
+23
+00:01:25,251 --> 00:01:26,496
+cinco por cinco.
+
+24
+00:01:30,050 --> 00:01:35,524
+Pegue o pincel, escolha o nitrogênio na tabela periódica e clique em um átomo.
+
+25
+00:01:35,524 --> 00:01:36,367
+Está dopado.
+
+26
+00:01:36,417 --> 00:01:38,125
+Ou peça uma porcentagem:
+
+27
+00:01:38,125 --> 00:01:44,533
+Dope, depois o elemento, quanto, em qual sub-rede e a que distância os átomos devem ficar.
+
+28
+00:01:44,583 --> 00:01:47,089
+Os defeitos funcionam do mesmo jeito:
+
+29
+00:01:47,089 --> 00:01:54,333
+vacâncias e a rotação de Stone-Wales, que transforma quatro hexágonos em dois pentágonos e dois heptágonos.
+
+30
+00:01:54,383 --> 00:01:56,589
+Cada mudança fica nesta lista.
+
+31
+00:01:56,589 --> 00:02:00,633
+Você pode editar, desligar, trocar a ordem ou desfazer.
+
+32
+00:02:00,683 --> 00:02:03,135
+Fitas e folhas são só o começo:
+
+33
+00:02:03,135 --> 00:02:08,433
+tubos, toroides, molas, cones e pontos quânticos estão a um clique.
+
+34
+00:02:08,483 --> 00:02:09,459
+Camadas também.
+
+35
+00:02:09,459 --> 00:02:15,700
+Escolha Stacked layers, e a distância entre cada par de camadas é um número que você pode mudar.
+
+36
+00:02:15,750 --> 00:02:18,641
+As bandas acompanham, se o modelo também acompanhar.
+
+37
+00:02:18,641 --> 00:02:22,533
+Um clique escolhe um modelo em que o acoplamento depende da distância.
+
+38
+00:02:22,583 --> 00:02:26,458
+Na próxima aula escrevemos as células de um artigo publicado.
+
+39
+00:02:26,458 --> 00:02:30,333
+Qual material você estudaria primeiro? Conte nos comentários.

@@ -7,6 +7,17 @@
 
 Everything here is written in [VelloScript](https://github.com/iagolirapasssos/velo-lang) ([documentation](https://iagolirapasssos.github.io/velo-lang/)): the page, the 3D viewer, the numerical library, the workers, the cluster program, the build and the tests. The interface speaks English, Portuguese and Spanish.
 
+## Video lessons
+
+Four short lessons, spoken in English with Portuguese subtitles. They also play inside the IDE and on [their page](https://iagolirapasssos.github.io/vello-tb/videos/).
+
+| | |
+|---|---|
+| [![Lesson 1](videos/lesson-1.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-1) | [![Lesson 2](videos/lesson-2.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-2) |
+| **1. Ribbons, doping and defects.** Zigzag, armchair, nitrogen, vacancies, tubes, layers | **2. Writing the cells of a paper.** PRB 95, 195124, atom by atom in VelloScript |
+| [![Lesson 3](videos/lesson-3.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-3) | [![Lesson 4](videos/lesson-4.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-4) |
+| **3. Finding the graphs of the paper.** Bands, states, the width where the gap closes, maps, DFT files | **4. Sending the work to a cluster.** One file, one line to paste, more computers |
+
 ## What it does
 
 - **Structures.** Crystals and sheets, ribbons, flakes, nanotubes with any (n, m) and several walls, tori, coils, cones, fullerenes, ribbons and sheets of opened C60 ([PRB 95, 195124](https://doi.org/10.1103/PhysRevB.95.195124)), scrolls, Möbius strips, ripples, stacked and twisted layers, slabs, nanowires, quantum dots. Or draw atom by atom with the mouse, or open XYZ, CIF and POSCAR files.

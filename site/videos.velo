@@ -1,0 +1,21 @@
+# videos.velo - the page videos/: the lessons, with their subtitles as files
+use "./page" { frame, t3, esc }
+use "../src/ide/lessons" { lessons }
+
+pub fn videos_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let at = up + "videos/"
+  let one = (x, i) => """<section class="lesson" id="{x.file}">
+<h2>{i + 1}. {esc(x.title)}</h2>
+<p>{esc(x.about)}</p>
+<video controls preload="none" playsinline poster="{at}{x.file}.jpg"><source src="{at}{x.file}.mp4" type="video/mp4"><track kind="captions" src="{at}{x.file}.en.vtt" srclang="en" label="English"></video>
+<p class="files">{x.time} · <a href="{at}{x.file}.mp4" download>{t("Download the video", "Baixar o vídeo", "Descargar el video")}</a> · <a href="{at}{x.file}.pt.srt" download>{t("Subtitles in Portuguese", "Legenda em português", "Subtítulos en portugués")}</a> · <a href="{at}{x.file}.en.srt" download>{t("Subtitles in English", "Legenda em inglês", "Subtítulos en inglés")}</a></p>
+</section>"""
+  let body = """<style>.lesson\{margin-top:44px;max-width:900px\}main.doc .lesson h2\{margin:0 0 6px\}.lesson video\{margin:14px 0 8px;aspect-ratio:16/9\}.files\{font-size:14px;color:var(--soft)\}</style>
+<h1>{t("Video lessons", "Videoaulas", "Videoclases")}</h1>
+<p class="lead">{t("Four short lessons recorded in the IDE itself, from the first ribbon to a study on a cluster. Spoken in English, with Portuguese subtitles in the picture.", "Quatro aulas curtas gravadas na própria IDE, da primeira fita a um estudo em um cluster. Faladas em inglês, com legenda em português na imagem.", "Cuatro clases cortas grabadas en la propia IDE, desde la primera cinta hasta un estudio en un clúster. Habladas en inglés, con subtítulos en portugués en la imagen.")}</p>
+{lessons(t).map(one).join("\n")}
+<h2>{t("Follow along", "Acompanhe", "Siga los pasos")}</h2>
+<p>{t("Every step of the lessons works in", "Todos os passos das aulas funcionam", "Todos los pasos de las clases funcionan en")} <a href="{up}">{t("the IDE", "na IDE", "la IDE")}</a>. {t("The numbers of lesson 3 are explained in", "Os números da aula 3 são explicados em", "Los números de la clase 3 se explican en")} <a href="{up}results/{lang == "en" ? "" : lang + "/"}">{t("the page of results", "a página de resultados", "la página de resultados")}</a>.</p>"""
+  return frame({lang: lang, title: t("VelloTB video lessons", "Videoaulas do VelloTB", "Videoclases de VelloTB"), about: t("Learn tight-binding studies with VelloTB: ribbons, doping, the cells of a paper, its graphs, and a cluster.", "Aprenda estudos com tight binding no VelloTB: fitas, dopagem, as células de um artigo, os gráficos dele e um cluster.", "Aprenda estudios con tight binding en VelloTB: cintas, dopaje, las celdas de un artículo, sus gráficos y un clúster."), body: body, up: up, others: others, dark: dark})
+}

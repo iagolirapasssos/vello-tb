@@ -1,0 +1,95 @@
+1
+00:00:00,050 --> 00:00:02,689
+Estudos pequenos rodam no navegador.
+
+2
+00:00:02,689 --> 00:00:08,333
+Para os grandes, o VelloTB pode usar outro computador, um servidor ou vários.
+
+3
+00:00:08,383 --> 00:00:09,967
+Abra a aba Cluster.
+
+4
+00:00:09,967 --> 00:00:14,383
+São três passos, e o primeiro é baixar um só arquivo.
+
+5
+00:00:14,383 --> 00:00:18,133
+O outro computador precisa apenas do Node.js.
+
+6
+00:00:18,183 --> 00:00:20,446
+Nesse computador, rode o arquivo.
+
+7
+00:00:20,446 --> 00:00:26,067
+O programa acha os núcleos e mostra uma linha, com um endereço e um token secreto.
+
+8
+00:00:26,117 --> 00:00:30,747
+Copie a linha, cole no terceiro passo e conecte. É só isso.
+
+9
+00:00:30,747 --> 00:00:32,867
+Sem conta e sem instalação.
+
+10
+00:00:32,917 --> 00:00:35,779
+A página agora diz quantos núcleos tem lá.
+
+11
+00:00:35,779 --> 00:00:41,367
+Todo estudo que você iniciar vai para aquele computador, e o navegador só desenha.
+
+12
+00:00:41,417 --> 00:00:45,036
+Você tem um segundo computador? Rode nele a linha join.
+
+13
+00:00:45,036 --> 00:00:47,733
+Ele soma os núcleos dele aos do primeiro.
+
+14
+00:00:47,783 --> 00:00:50,278
+Agora vamos transferir trabalho.
+
+15
+00:00:50,278 --> 00:00:55,500
+Abrimos a fita de C60 aberto e pedimos dez larguras em vez de seis.
+
+16
+00:00:55,550 --> 00:00:59,278
+Aperte Run, como sempre. Cada largura é uma tarefa.
+
+17
+00:00:59,278 --> 00:01:04,833
+A página envia átomos e números, nunca o seu programa, e as energias voltam.
+
+18
+00:01:04,883 --> 00:01:09,300
+Olhe embaixo do título: o estudo rodou nos núcleos do cluster.
+
+19
+00:01:09,350 --> 00:01:12,704
+E o mesmo gráfico está aqui, agora com dez larguras.
+
+20
+00:01:12,704 --> 00:01:15,800
+Depois de sete unidades, o gap continua fechado.
+
+21
+00:01:15,850 --> 00:01:19,613
+Para um servidor distante, abra um túnel com SSH.
+
+22
+00:01:19,613 --> 00:01:25,833
+O comando está no painel, pronto para copiar, e assim o token nunca viaja aberto.
+
+23
+00:01:25,883 --> 00:01:29,894
+Aqui termina esta série. O VelloTB é livre e aberto.
+
+24
+00:01:29,894 --> 00:01:34,367
+O que a próxima aula deve calcular? Conte nos comentários.

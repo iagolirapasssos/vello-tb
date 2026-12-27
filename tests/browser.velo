@@ -141,6 +141,14 @@ await part("files to run in DFT, and a paper after a program was written", async
   await g.keyboard.press("Escape")
   # a program saved in the project must not stop the paper
   await tab(g, "script")
+  # one that opens another project stays in the editor
+  let code = "open(\{name: \"Tube\", model: \"graphene-pz\", structure: \{build: \{kind: \"nanotube\", n: 5, m: 5\}\}\})"
+  await g.fill(".editor textarea", code)
+  await g.locator(".editor textarea").press("Control+Enter")
+  await g.waitForSelector("#status b >> text=C20", {state: "attached", timeout: 15000})
+  await tab(g, "structure")
+  await tab(g, "script")
+  test.equal(await g.inputValue(".editor textarea"), code)
   await g.fill(".editor textarea", "print(1)")
   await g.waitForTimeout(300)
   await g.click("#head .run")
@@ -162,6 +170,17 @@ await part("the distance between two layers", async fn() {
   await box.press("Enter")
   await g.waitForSelector("#panel .steps >> text=3.6", {timeout: 10000})
   test.equal(await g.locator("#panel .steps li").count(), 1)
+  await g.context().close()
+})
+await part("the video lessons, in the IDE and on their page", async fn() {
+  let g = await fresh()
+  await g.click("#head button[title='Video lessons']")
+  await g.locator("dialog .lesson").nth(1).click()
+  test.ok((await g.locator("dialog video").getAttribute("src")).endsWith("lesson-2.mp4"))
+  test.equal(await g.evaluate("fetch('videos/lesson-2.mp4').then(r => r.status)"), 200)
+  await g.goto(URL_ + "videos/pt/")
+  test.equal(await g.locator("video").count(), 4)
+  test.ok((await g.locator("h1").innerText()).includes("Videoaulas"))
   await g.context().close()
 })
 await part("a study can be stopped", async fn() {

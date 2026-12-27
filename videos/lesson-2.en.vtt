@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:04.996
+Welcome back. In this lesson we write the cells of a published paper:
+
+00:00:04.996 --> 00:00:12.667
+ribbons and sheets made of opened carbon sixty cages, Physical Review B ninety-five, from twenty seventeen.
+
+00:00:12.717 --> 00:00:17.933
+The IDE already knows them. In Structure, choose Opened C sixty.
+
+00:00:17.983 --> 00:00:22.017
+Two flat molecules are the bricks. This is molecule A:
+
+00:00:22.017 --> 00:00:26.200
+three naphthalene units, each one crosswise to the next.
+
+00:00:26.250 --> 00:00:30.200
+And this is molecule B, turned by ninety degrees.
+
+00:00:30.250 --> 00:00:35.101
+In a line, A and B make the ribbon l A B. Its width is a field:
+
+00:00:35.101 --> 00:00:36.333
+one, two, three.
+
+00:00:36.383 --> 00:00:38.654
+The other assemblies are here too:
+
+00:00:38.654 --> 00:00:42.328
+the t ribbons, the slanted o ribbons, and three sheets.
+
+00:00:42.328 --> 00:00:45.333
+This one is Sheet two, with its square pores.
+
+00:00:45.383 --> 00:00:49.651
+But what if your cell is not in any list? Then you write it.
+
+00:00:49.651 --> 00:00:53.633
+Open the VelloScript tab. We will build l A B from zero.
+
+00:00:53.683 --> 00:00:58.783
+First, three lengths. The carbon bond, one point four two angstroms.
+
+00:00:58.783 --> 00:01:00.883
+Half the width of a hexagon.
+
+00:01:00.883 --> 00:01:04.333
+And d, the distance from one unit to the next.
+
+00:01:04.383 --> 00:01:06.297
+Now one unit of naphthalene.
+
+00:01:06.297 --> 00:01:10.533
+Two carbons in the middle, and eight around them, by symmetry.
+
+00:01:10.583 --> 00:01:14.071
+The function put copies this unit to any place.
+
+00:01:14.071 --> 00:01:17.633
+When the unit is crossed, x and y change places.
+
+00:01:17.683 --> 00:01:22.202
+Each row of the ribbon has two units, one straight and one crossed.
+
+00:01:22.202 --> 00:01:24.900
+The next row starts the other way round.
+
+00:01:24.950 --> 00:01:25.984
+Then the cell.
+
+00:01:25.984 --> 00:01:33.000
+It repeats along x every two d, and the function passivate closes the open bonds with hydrogen.
+
+00:01:33.050 --> 00:01:34.276
+Last, the model:
+
+00:01:34.276 --> 00:01:39.945
+one hopping of minus three electronvolts, up to one point seven angstroms.
+
+00:01:39.945 --> 00:01:42.933
+And open puts everything on the screen.
+
+00:01:42.983 --> 00:01:43.509
+Run it.
+
+00:01:43.509 --> 00:01:49.664
+Twenty carbons and eight hydrogens in each cell, the same formula as in the paper.
+
+00:01:49.717 --> 00:01:52.467
+To widen the ribbon, change one number.
+
+00:01:52.467 --> 00:01:56.627
+Width three, run again, and the rows weave into each other.
+
+00:01:56.627 --> 00:01:59.800
+This program is also in the list of examples.
+
+00:01:59.850 --> 00:02:04.832
+In the next lesson we calculate these ribbons and look for the graphs of the paper.
+
+00:02:04.832 --> 00:02:08.733
+Which structure would you write by hand? Tell me in the comments.

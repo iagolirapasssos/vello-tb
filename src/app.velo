@@ -1,6 +1,7 @@
 # app.velo - the page: the drawing in the middle, one panel at a time beside it, and the pages of results.
 # Nothing here calculates: every answer comes from a worker or from a cluster.
 use dom
+use "./ide/lessons" { lessons }
 use "./ide/ui" { t, get_lang, h, icon, button, tool, num, text, choice, check, seg, grid, note, redraw, toast, dialog, menu, link, show, save_file, heading }
 use "./ide/state" { S, on, tell, load_settings, set_setting, is_dark, set_project, change, add_step, undo, redo, can_undo, can_redo, copy_of, last_project, reopen, run_study, stop_run, stale, cores, keep }
 use "./ide/viewer" { viewer }
@@ -41,6 +42,7 @@ fn draw_head() { redraw(box.head, () => {
     button(c == nil ? cores() == 1 ? t("1 core here", "1 núcleo aqui", "1 núcleo aquí") : t("{cores()} cores here", "{cores()} núcleos aqui", "{cores()} núcleos aquí") : "{c.info.host}: {c.info.cores}", c == nil ? "memory" : "dns", _ => go("cluster"), {class: "quiet chip-btn" + (c == nil ? "" : " on"), title: t("Where studies run", "Onde os estudos rodam", "Dónde corren los estudios")}),
     tool("folder_open", t("Project", "Projeto", "Proyecto"), e => menu(e.currentTarget, [["add", t("New project", "Novo projeto", "Nuevo proyecto"), () => start_dialog()], ["upload_file", t("Open a project", "Abrir um projeto", "Abrir un proyecto"), () => study_panel.open_project()], ["download", t("Save as YAML", "Salvar em YAML", "Guardar en YAML"), () => { study_panel.save_project("yaml") }], ["download", t("Save as JSON", "Salvar em JSON", "Guardar en JSON"), () => { study_panel.save_project("json") }]])),
     tool("settings", t("Settings", "Configurações", "Configuración"), e => menu(e.currentTarget, [t("Language", "Idioma", "Idioma")] + [["en", "English"], ["pt", "Português"], ["es", "Español"]].map(x => [S.settings.lang == x[0] ? "check" : "translate", x[1], () => set_setting("lang", x[0])]) + [t("Theme", "Tema", "Tema"), [S.settings.theme == "auto" ? "check" : "contrast", t("Same as the system", "Igual ao sistema", "Igual al sistema"), () => set_setting("theme", "auto")], [S.settings.theme == "light" ? "check" : "light_mode", t("Light", "Claro", "Claro"), () => set_setting("theme", "light")], [S.settings.theme == "dark" ? "check" : "dark_mode", t("Dark", "Escuro", "Oscuro"), () => set_setting("theme", "dark")]])),
+    tool("smart_display", t("Video lessons", "Videoaulas", "Videoclases"), _ => videos()),
     tool("help", t("Help and links", "Ajuda e links", "Ayuda y enlaces"), _ => about()),
     S.running != nil ? button(t("Stop", "Parar", "Detener"), "stop", _ => stop_run(), {class: "main run"}) : button(t("Run", "Rodar", "Correr"), "play_arrow", _ => { run_study()
       if not WIDE.includes(S.tab) { draw_strip() } }, {class: "main run", disabled: problems, title: problems ? t("Something needs fixing: see Study", "Algo precisa de correção: veja Estudo", "Algo necesita corrección: vea Estudio") : t("Run the study (Ctrl+Enter)", "Rodar o estudo (Ctrl+Enter)", "Correr el estudio (Ctrl+Enter)")})]
@@ -94,7 +96,7 @@ fn shown_copies() {
   let s = S.open.structure
   let d = s.pbc.filter(p => p).length
   if d == 0 or s.atoms.length == 0 { return [1, 1, 1] }
-  let n = Math.max(1, Math.min([3, 5, 2][d - 1], Math.floor(Math.pow(70 / s.atoms.length, 1 / d) + 0.2)))
+  let n = Math.max(1, Math.min([3, 5, 2][d - 1], Math.floor(Math.pow(160 / s.atoms.length, 1 / d) + 0.2)))
   return s.pbc.map(p => p ? n : 1)
 }
 fn draw_scene() {
@@ -409,11 +411,31 @@ fn open_project(config) {
   set_project(copy_of(config), {fit: true})
   if WIDE.includes(S.tab) { go("structure") }
 }
+# The lessons play inside the IDE; the page videos/ has them too, with the subtitles as files
+fn videos() {
+  let list = lessons(t)
+  dialog(t("Video lessons", "Videoaulas", "Videoclases"), (close, body) => {
+    let player = h("div", {class: "player"})
+    let rows = h("div", {class: "lessons"})
+    let show_ = (x, go) => {
+      let v = h("video", {controls: "", playsinline: "", preload: go ? "auto" : "none", poster: "videos/{x.file}.jpg", src: "videos/{x.file}.mp4"}, h("track", {kind: "captions", src: "videos/{x.file}.en.vtt", srclang: "en", label: "English"}))
+      player.replaceChildren(v, h("p", {class: "note"}, x.about))
+      for b in Array.from(rows.children) { b.setAttribute("aria-pressed", str(b.dataset.file == x.file)) }
+      if go { v.play().catch(_ => nil) }
+    }
+    for i, x in list { let b = h("button", {type: "button", class: "lesson", "data-file": x.file}, h("b", {}, str(i + 1)), h("span", {}, x.title), h("small", {}, x.time))
+      b.addEventListener("click", _ => show_(x, true))
+      rows.append(b) }
+    show_(list[0], false)
+    return [player, rows, h("p", {class: "note"}, t("Spoken in English, with Portuguese subtitles in the picture.", "Falados em inglês, com legenda em português na imagem.", "Hablados en inglés, con subtítulos en portugués en la imagen."), " ", h("a", {href: "videos/" + (get_lang() == "en" ? "" : get_lang() + "/"), target: "_blank", rel: "noopener"}, t("Page of the lessons, with downloads", "Página das aulas, com downloads", "Página de las clases, con descargas")))]
+  }, {class: "wide"})
+}
 fn about() {
   dialog("VelloTB", close => [
     h("p", {}, t("A workshop for tight-binding studies: draw or build a material, choose a model, and get its electronic, optical, transport and mechanical properties, with a paper that explains the calculation.", "Uma oficina para estudos com tight binding: desenhe ou monte um material, escolha um modelo e obtenha as propriedades eletrônicas, ópticas, de transporte e mecânicas, com um artigo que explica o cálculo.", "Un taller para estudios con tight binding: dibuje o construya un material, elija un modelo y obtenga sus propiedades electrónicas, ópticas, de transporte y mecánicas, con un artículo que explica el cálculo.")),
     h("p", {}, t("The page, the library, the workers and the cluster program are written in VelloScript. Files and projects stay on your computer.", "A página, a biblioteca, os workers e o programa do cluster são escritos em VelloScript. Arquivos e projetos ficam no seu computador.", "La página, la biblioteca, los workers y el programa del clúster están escritos en VelloScript. Los archivos y proyectos quedan en su computadora.")),
-    h("div", {class: "tiles two"}, link(t("VelloScript on GitHub", "VelloScript no GitHub", "VelloScript en GitHub"), script_page.GITHUB, "code"), link(t("VelloScript documentation", "Documentação da VelloScript", "Documentación de VelloScript"), script_page.DOCS, "menu_book"), link(t("A paper reproduced", "Um artigo reproduzido", "Un artículo reproducido"), "results/" + (get_lang() == "en" ? "" : get_lang() + "/"), "fact_check"), link(t("VelloTB on GitHub", "VelloTB no GitHub", "VelloTB en GitHub"), REPO, "code"), link(t("Tight-binding library", "Biblioteca de tight binding", "Biblioteca de tight binding"), script_page.GITHUB + "/tree/main/libs/tightbinding", "library_books")),
+    h("div", {class: "tiles two"}, link(t("VelloScript on GitHub", "VelloScript no GitHub", "VelloScript en GitHub"), script_page.GITHUB, "code"), link(t("VelloScript documentation", "Documentação da VelloScript", "Documentación de VelloScript"), script_page.DOCS, "menu_book"), link(t("A paper reproduced", "Um artigo reproduzido", "Un artículo reproducido"), "results/" + (get_lang() == "en" ? "" : get_lang() + "/"), "fact_check"), button(t("Video lessons", "Videoaulas", "Videoclases"), "smart_display", _ => { close()
+      videos() }, {class: "tile"}), link(t("VelloTB on GitHub", "VelloTB no GitHub", "VelloTB en GitHub"), REPO, "code"), link(t("Tight-binding library", "Biblioteca de tight binding", "Biblioteca de tight binding"), script_page.GITHUB + "/tree/main/libs/tightbinding", "library_books")),
     h("h3", {class: "sub"}, t("Keys", "Teclas", "Teclas")), h("dl", {class: "help"}, [["Ctrl + Enter", t("run the study", "rodar o estudo", "correr el estudio")], ["Ctrl + Z / Ctrl + Y", t("undo, redo", "desfazer, refazer", "deshacer, rehacer")], ["Ctrl + S", t("save the project", "salvar o projeto", "guardar el proyecto")], ["1 – 6", t("drawing tools", "ferramentas de desenho", "herramientas de dibujo")], ["Delete", t("remove the selected atoms", "remover os átomos selecionados", "quitar los átomos seleccionados")], ["F", t("see everything", "ver tudo", "ver todo")]].flatMap(x => [h("dt", {}, h("kbd", {}, x[0])), h("dd", {}, x[1])])),
     h("p", {class: "note"}, "VelloTB VERSION · Apache-2.0 · Francisco Iago Lira Passos".replace("VERSION", document.documentElement.dataset.version ?? ""))
   ])

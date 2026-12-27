@@ -52,6 +52,47 @@ for i in 0..60 \{
 \}
 open(\{name: "Double helix", model: "harrison", structure: \{cell: [[20, 0, 0], [0, 20, 0], [0, 0, 40]], pbc: [false, false, false], atoms: atoms\}\})
 """
+let PAPER = """# The l-AB ribbon of Phys. Rev. B 95, 195124, atom by atom
+let cc = 1.42                    # carbon bond, in angstroms
+let h = cc * Math.sqrt(3) / 2
+let d = 5.244                    # from one unit to the next
+
+# ten carbons: one naphthalene unit
+let unit = [[0, cc / 2], [0, -cc / 2]]
+for x in [1, -1] \{ for y in [1, -1] \{
+  unit.push([x * h, y * cc], [2 * x * h, y * cc / 2])
+\} \}
+
+let atoms = []
+fn put(x, y, crossed) \{
+  for p in unit \{
+    let q = crossed ? [-p[1], p[0]] : p
+    atoms.push(["C", x + q[0], y + q[1], 0])
+  \}
+\}
+
+let width = 1
+for j in 0..width \{
+  put(0, j * d, j % 2 == 1)
+  put(d, j * d, j % 2 == 0)
+\}
+
+let flat = tb.from_json(\{
+  cell: [[2 * d, 0, 0], [0, 60, 0], [0, 0, 20]],
+  pbc: [true, false, false], atoms: atoms
+\})
+let ribbon = tb.passivate(flat, \{with: "H"\})
+print(ribbon.formula())
+
+let model = \{
+  use: "graphene-pz", range: \{cutoff: 1.7\},
+  pairs: \{"C-C": \{values: \{"pp_pi": [-3.0]\}\}\}
+\}
+open(\{
+  name: "My l-AB ribbon", model: model,
+  structure: ribbon.to_json()
+\})
+"""
 let LIBRARY = """# The library itself: H(k), eigenvalues, and a Chern number across a phase transition
 let phase = []
 let number = []
@@ -95,7 +136,7 @@ fn hamiltonian(sys) \{
   return tb.edit_hoppings(sys, (x, t) => x.r == 0 and x.a == x.b ? t + W * random(x.i) : t)
 \}
 """
-fn examples() = view.tab == "program" ? [[t("Gap and width of ribbons", "Gap e largura de fitas", "Gap y ancho de cintas"), RIBBON], [t("Disorder in a nanotube", "Desordem em um nanotubo", "Desorden en un nanotubo"), DISORDER], [t("A structure of your own", "Uma estrutura sua", "Una estructura propia"), MOLECULE], [t("Chern number and mass", "Número de Chern e massa", "Número de Chern y masa"), LIBRARY]] : [[t("Stronger bonds in one direction", "Ligações mais fortes em uma direção", "Enlaces más fuertes en una dirección"), HOOK_KEKULE], [t("A bump on the sheet", "Uma saliência na folha", "Una protuberancia en la lámina"), HOOK_BUMP], [t("Random energies (Anderson)", "Energias aleatórias (Anderson)", "Energías aleatorias (Anderson)"), HOOK_DISORDER]]
+fn examples() = view.tab == "program" ? [[t("Gap and width of ribbons", "Gap e largura de fitas", "Gap y ancho de cintas"), RIBBON], [t("Disorder in a nanotube", "Desordem em um nanotubo", "Desorden en un nanotubo"), DISORDER], [t("A structure of your own", "Uma estrutura sua", "Una estructura propia"), MOLECULE], [t("The cell of a paper, atom by atom", "A célula de um artigo, átomo por átomo", "La celda de un artículo, átomo por átomo"), PAPER], [t("Chern number and mass", "Número de Chern e massa", "Número de Chern y masa"), LIBRARY]] : [[t("Stronger bonds in one direction", "Ligações mais fortes em uma direção", "Enlaces más fuertes en una dirección"), HOOK_KEKULE], [t("A bump on the sheet", "Uma saliência na folha", "Una protuberancia en la lámina"), HOOK_BUMP], [t("Random energies (Anderson)", "Energias aleatórias (Anderson)", "Energías aleatorias (Anderson)"), HOOK_DISORDER]]
 fn code_now() = (S.config.script is map ? S.config.script[view.tab] : nil) ?? (view.tab == "program" ? RIBBON : HOOK_KEKULE)
 fn save_code(v) { let old = S.config.script is map ? S.config.script : {}
   change("script", old + {[view.tab]: v}, {quiet: true}) }
@@ -166,7 +207,8 @@ async fn start(code) {
   run_program(r.code, m => {
     if m.t == "print" { add_out({t: "text", text: m.text}) }
     if m.t == "plot" or m.t == "table" { add_out(m) }
-    if m.t == "open" { let c = m.config
+    # a program that opens a whole project stays in the editor, unless that project brings its own
+    if m.t == "open" { let c = S.config.script == nil ? m.config : {script: S.config.script} + m.config
       set_project(c.structure != nil and c.model == nil ? copy_of(S.config) + {structure: c.structure} : c.structure == nil ? copy_of(S.config) + c : c, {fit: true}) }
     if m.t == "results" { S.results = m.results
       S.results_of = "script"

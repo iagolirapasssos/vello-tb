@@ -1,0 +1,12 @@
+# lessons.velo - the video lessons: the same list for the IDE and for the page videos/. The files are in the folder
+# videos/ of the repository: English voice, Portuguese subtitles in the picture.
+pub fn lessons(t) = [
+  {file: "lesson-1", time: "2:30", title: t("Ribbons, doping and defects", "Fitas, dopagem e defeitos", "Cintas, dopaje y defectos"),
+    about: t("Zigzag and armchair ribbons, the gap against the width, nitrogen, vacancies, Stone-Wales, tubes, tori and the distance between layers.", "Fitas zigzag e armchair, o gap em função da largura, nitrogênio, vacâncias, Stone-Wales, tubos, toroides e a distância entre as camadas.", "Cintas zigzag y armchair, el gap en función del ancho, nitrógeno, vacantes, Stone-Wales, tubos, toroides y la distancia entre capas.")},
+  {file: "lesson-2", time: "2:09", title: t("Writing the cells of a paper", "Escrever as células de um artigo", "Escribir las celdas de un artículo"),
+    about: t("The opened fullerenes of Phys. Rev. B 95, 195124: first with a click, then atom by atom in VelloScript.", "Os fulerenos abertos do Phys. Rev. B 95, 195124: primeiro com um clique, depois átomo por átomo em VelloScript.", "Los fullerenos abiertos de Phys. Rev. B 95, 195124: primero con un clic, después átomo por átomo en VelloScript.")},
+  {file: "lesson-3", time: "2:28", title: t("Finding the graphs of the paper", "Achar os gráficos do artigo", "Encontrar los gráficos del artículo"),
+    about: t("Bands, states on the atoms, the width where the gap closes, maps of the whole zone, the comparison with the paper, and files for DFT.", "Bandas, estados nos átomos, a largura em que o gap fecha, mapas da zona inteira, a comparação com o artigo e arquivos para DFT.", "Bandas, estados en los átomos, el ancho en que se cierra el gap, mapas de toda la zona, la comparación con el artículo y archivos para DFT.")},
+  {file: "lesson-4", time: "1:34", title: t("Sending the work to a cluster", "Mandar o trabalho para um cluster", "Enviar el trabajo a un clúster"),
+    about: t("One file, one line to paste, a second computer that joins, and a study that runs there.", "Um arquivo, uma linha para colar, um segundo computador que se junta e um estudo que roda lá.", "Un archivo, una línea para pegar, una segunda computadora que se une y un estudio que corre allí.")}
+]
