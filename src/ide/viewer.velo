@@ -24,7 +24,7 @@ void main() \{
   float w = eye > 0.0 ? (eye - p.z) / eye : 1.0;
   gl_FragDepth = clamp((-p.z / 4000.0) * 0.5 + 0.5, 0.0, 1.0);
   vec3 col = lit(color.rgb, n);
-  if (color.a > 1.5) \{ float r = 1.0 - abs(n.z); col = mix(col, mark, smoothstep(0.35, 0.6, r)); \}
+  if (color.a > 1.5) \{ float r = 1.0 - abs(n.z); col = mix(col, mark, color.a > 1.9 ? max(smoothstep(0.35, 0.6, r), 0.62) : 0.45 * smoothstep(0.35, 0.6, r)); \}
   float f = clamp((fog.x - p.z) / fog.y, 0.0, 1.0) * 0.55;
   if (color.a < 0.9) f = max(f, 0.45);
   pixel = vec4(mix(col, back, f), 1.0);
@@ -201,7 +201,7 @@ pub fn viewer(canvas, over) {
         c.arc(p[0], p[1], r, 0, 2 * Math.PI)
         c.fill()
         if balls[q + 7] > 1.5 { c.strokeStyle = css(mark)
-          c.lineWidth = Math.max(2, r * 0.22)
+          c.lineWidth = Math.max(2, r * 0.22) * (balls[q + 7] > 1.9 ? 1.0 : 0.5)
           c.stroke() }
       } else {
         let a = project([sticks[q], sticks[q + 1], sticks[q + 2]], s)

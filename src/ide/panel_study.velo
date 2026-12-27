@@ -4,6 +4,7 @@ use "./state" { S, change, read, set_project, copy_of, ask, load_results, cores,
 use "./panel_structure" { file_name }
 use "./words" { local }
 use "./plots" { sweep_name }
+use "./trouble" { explain }
 use "../tb/tb_jobs" { unpack as tb_unpack }
 use "../tb/tb_config" { sweep_values }
 use "../tb/tb_models" { MODELS }
@@ -167,7 +168,7 @@ pub fn panel() {
   let near = read("solver.near")
   return [
     heading(t("Study", "Estudo", "Estudio")),
-    problems.length == 0 ? nil : h("div", {class: "problems", role: "alert"}, h("b", {}, t("To fix before running", "Para corrigir antes de rodar", "Para corregir antes de correr")), h("ul", {}, problems.map(x => h("li", {}, h("code", {}, x.where), " " + local(x.text))))),
+    problems.length == 0 ? nil : h("div", {class: "problems", role: "alert"}, h("b", {}, t("To fix before running", "Para corrigir antes de rodar", "Para corregir antes de correr")), h("ul", {}, problems.map(x => h("li", {}, local(x.text)))), button(t("Explain and fix", "Explicar e resolver", "Explicar y resolver"), "help", _ => explain(problems), {class: "quiet"})),
     p == nil ? nil : h("dl", {class: "facts"}, ...[[t("Atoms", "Átomos", "Átomos"), str(p.atoms)], [t("Orbitals", "Orbitais", "Orbitales"), str(p.orbitals)], [t("Matrix", "Matriz", "Matriz"), "{p.size} × {p.size}"], [t("Solver", "Solver", "Solver"), p.solver == "dense" ? t("exact", "exato", "exacto") : p.solver == "kpm" ? "Chebyshev (KPM)" : p.solver]].flatMap(x => [h("dt", {}, x[0]), h("dd", {}, x[1])])),
     h("h3", {class: "sub"}, t("Electrons", "Elétrons", "Electrones")),
     part("bands", t("Energies along the lines of the Brillouin zone", "Energias ao longo das linhas da zona de Brillouin", "Energías a lo largo de las líneas de la zona de Brillouin"), [choice(t("Colors of the bands", "Cores das bandas", "Colores de las bandas"), read("study.bands.fat"), kinds_groups() + [["none", t("Plain", "Sem projeção", "Sin proyección")]], v => change("study.bands.fat", v), {wide: true})]),

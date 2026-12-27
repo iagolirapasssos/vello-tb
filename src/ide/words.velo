@@ -49,6 +49,18 @@ let TABLE = [
   ["The levels against the field use the hoppings without*", "Os níveis em função do campo usam os hoppings sem os potenciais autoconsistentes.", "Los niveles en función del campo usan los hoppings sin los potenciales autoconsistentes."],
   ["the magnetic field points along z*", "o campo magnético aponta em z: gire a estrutura para que ela fique no plano xy", "el campo magnético apunta en z: gire la estructura para que quede en el plano xy"],
   ["the overlap matrix S is not positive definite*", "a matriz de overlap S não é positiva: os overlaps são grandes demais para estas distâncias. Diminua-os, ou encurte o alcance", "la matriz de overlap S no es positiva: los overlaps son demasiado grandes para estas distancias. Redúzcalos, o acorte el alcance"],
+  ["line *: '*' needs numbers in its last columns*", "linha $1: '$2' precisa de números nas últimas colunas, com ponto nas casas decimais", "línea $1: '$2' necesita números en las últimas columnas, con punto en los decimales"],
+  ["line *: '*' should begin with a pair such as*", "linha $1: '$2' deve começar com um par, como C-C ou B-N", "línea $1: '$2' debe empezar con un par, como C-C o B-N"],
+  ["line *: '*' should be: pair, integral*", "linha $1: '$2' deve ter: par, integral, distância, hopping e, se houver, overlap", "línea $1: '$2' debe tener: par, integral, distancia, hopping y, si hay, overlap"],
+  ["line *: '*' has an integral that does not exist*", "linha $1: '$2' tem uma integral que não existe: escreva como ss_sigma, sp_sigma, pp_pi ou dd_delta", "línea $1: '$2' tiene una integral que no existe: escríbala como ss_sigma, sp_sigma, pp_pi o dd_delta"],
+  ["line *: '*' needs a distance above zero", "linha $1: '$2' precisa de uma distância maior que zero", "línea $1: '$2' necesita una distancia mayor que cero"],
+  ["line *: '*' should be: element, shell, energy*", "linha $1: '$2' deve ter: elemento, camada, energia; ou par, integral, distância, hopping", "línea $1: '$2' debe tener: elemento, capa, energía; o par, integral, distancia, hopping"],
+  ["line *: '*' has a shell that does not exist*", "linha $1: '$2' tem uma camada que não existe: escreva s, p, d, f ou um orbital, como dz2", "línea $1: '$2' tiene una capa que no existe: escriba s, p, d, f o un orbital, como dz2"],
+  ["there are no values here.*", "não há valores aqui. Uma linha é assim: C-C pp_pi 1.42 -2.7", "no hay valores aquí. Una línea es así: C-C pp_pi 1.42 -2.7"],
+  ["*-* and *-* are the same pair*", "$1-$2 e $3-$4 são o mesmo par: escreva todos os valores com um nome só", "$1-$2 y $3-$4 son el mismo par: escriba todos sus valores con un solo nombre"],
+  ["* has two values of * at * Å", "$1 tem dois valores de $2 em $3 Å", "$1 tiene dos valores de $2 en $3 Å"],
+  ["the radial part of * in * needs n*", "a forma de $1 em $2 precisa de n, um número inteiro, e de um ζ maior que zero para cada coeficiente", "la forma de $1 en $2 necesita n, un número entero, y un ζ mayor que cero para cada coeficiente"],
+  ["the shape of the * orbital of * is not in the table*", "a forma do orbital $1 de $2 não está na tabela: escreva n e ζ dele em Modelo, Orbitais de cada elemento", "la forma del orbital $1 de $2 no está en la tabla: escriba su n y su ζ en Modelo, Orbitales de cada elemento"],
   ["the overlap needs a positive*", "o overlap deve ser positivo", "el overlap debe ser positivo"]
 ]
 let escape_ = x => x.replace(RegExp("[.*+?^$\{\}()|\\[\\]\\\\]", "g"), "\\$&")

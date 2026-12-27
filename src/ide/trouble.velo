@@ -1,0 +1,79 @@
+# trouble.velo - when a study cannot run: a window that says why, in ordinary words, and has the buttons that fix it.
+use "./ui" { t, h, icon, button, dialog, note }
+use "./state" { S, change, tell }
+use "./words" { local }
+use "./panel_model" { choose_model }
+use "../tb/tb_config" { model_of }
+use "../tb/tb_models" { MODELS }
+use "../tb/tb_huckel" { ORBITALS }
+
+fn element_name(e) {
+  let names = {H: ["hydrogen", "hidrogênio", "hidrógeno"], B: ["boron", "boro", "boro"], C: ["carbon", "carbono", "carbono"], N: ["nitrogen", "nitrogênio", "nitrógeno"], O: ["oxygen", "oxigênio", "oxígeno"], F: ["fluorine", "flúor", "flúor"], Al: ["aluminium", "alumínio", "aluminio"], Si: ["silicon", "silício", "silicio"], P: ["phosphorus", "fósforo", "fósforo"], S: ["sulfur", "enxofre", "azufre"], Ga: ["gallium", "gálio", "galio"], Ge: ["germanium", "germânio", "germanio"], As: ["arsenic", "arsênio", "arsénico"], Se: ["selenium", "selênio", "selenio"], Mo: ["molybdenum", "molibdênio", "molibdeno"], W: ["tungsten", "tungstênio", "wolframio"], Li: ["lithium", "lítio", "litio"], Na: ["sodium", "sódio", "sodio"], K: ["potassium", "potássio", "potasio"], Fe: ["iron", "ferro", "hierro"], Zn: ["zinc", "zinco", "zinc"], X: nil}[e]
+  return names == nil ? e : "{t(names[0], names[1], names[2])} ({e})"
+}
+fn listed(list) = list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + t(" and ", " e ", " y ") + list[list.length - 1]
+# the part of the page that a problem speaks of: [tab, its name]
+fn place_of(where) {
+  let w = str(where ?? "")
+  if w.startsWith("structure") { return ["structure", t("Structure", "Estrutura", "Estructura")] }
+  if w.startsWith("model") or w.startsWith("terms") or w.startsWith("fields") { return ["model", t("Model", "Modelo", "Modelo")] }
+  return ["study", t("Study", "Estudo", "Estudio")]
+}
+fn missing_elements(problems) = Array.from(set(problems.map(p => RegExp("^the structure has (\\S+), and the model has no orbitals").exec(p.text)?.[1]).filter(e => e != nil)))
+
+fn about_elements(lost, close) {
+  let model = model_of(S.config.model)
+  let kinds = Array.from(set((S.open?.structure?.atoms ?? []).map(a => a[0]).filter(e => e != "H")))
+  let known = keys(model.species ?? {})
+  let fits = keys(MODELS).filter(k => k != "extended-huckel" and kinds.every(e => MODELS[k].species[e] != nil))
+  let whole = kinds.every(e => ORBITALS[e] != nil)
+  let use_ = (name, words, first) => button(words, first ? "check" : "swap_horiz", _ => { close()
+    change("model", name) }, first ? {class: "main"} : {})
+  let fixes = fits.slice(0, 3).map((k, i) => use_(k, t("Use “{MODELS[k].title}”", "Usar “{MODELS[k].title}”", "Usar “{MODELS[k].title}”"), i == 0))
+  if whole { fixes.push(use_("extended-huckel", t("Work it out from the orbitals", "Calcular a partir dos orbitais", "Calcular a partir de los orbitales"), fixes.length == 0)) }
+  fixes.push(button(t("See all the models", "Ver todos os modelos", "Ver todos los modelos"), "category", _ => { close()
+    choose_model() }, {class: "quiet"}))
+  let who = listed(lost.map(element_name))
+  return [
+    h("h3", {class: "sub"}, t("Why", "Por quê", "Por qué")),
+    h("p", {}, t("Your drawing has {who}. The model in use, “{model.title ?? ""}”, only has numbers for {listed(known.slice(0, 12))}.", "Seu desenho tem {who}. O modelo em uso, “{model.title ?? ""}”, só tem números para {listed(known.slice(0, 12))}.", "Su dibujo tiene {who}. El modelo en uso, “{model.title ?? ""}”, solo tiene números para {listed(known.slice(0, 12))}.")),
+    h("p", {}, t("A model is the table with the energy of the electron in each kind of atom and the hoppings between them. Without the line of an element, there is nothing to calculate with.", "O modelo é a tabela com a energia do elétron em cada tipo de átomo e os hoppings entre eles. Sem a linha de um elemento, não há com o que calcular.", "El modelo es la tabla con la energía del electrón en cada tipo de átomo y los hoppings entre ellos. Sin la línea de un elemento, no hay con qué calcular.")),
+    h("h3", {class: "sub"}, t("How to fix it", "Como resolver", "Cómo resolverlo")),
+    h("p", {}, fits.length > 0 ? t("Choose a model that knows every element of the drawing. These do:", "Escolha um modelo que conheça todos os elementos do desenho. Estes conhecem:", "Elija un modelo que conozca todos los elementos del dibujo. Estos los conocen:") : whole ? t("No ready table has all of these elements, but the hoppings can be worked out from the orbitals of each atom.", "Nenhuma tabela pronta tem todos esses elementos, mas os hoppings podem ser calculados a partir dos orbitais de cada átomo.", "Ninguna tabla lista tiene todos esos elementos, pero los hoppings se pueden calcular a partir de los orbitales de cada átomo.") : t("No ready model has all of these elements. Change the drawing, or write the numbers in Model, Orbitals of each element, Add an element.", "Nenhum modelo pronto tem todos esses elementos. Mude o desenho, ou escreva os números em Modelo, Orbitais de cada elemento, Adicionar elemento.", "Ningún modelo listo tiene todos esos elementos. Cambie el dibujo, o escriba los números en Modelo, Orbitales de cada elemento, Añadir elemento.")),
+    h("div", {class: "row wrap"}, fixes)
+  ]
+}
+# problems: what `check` found before running, each {where, text}
+pub fn explain(problems) {
+  if problems.length == 0 { return nil }
+  dialog(t("This study cannot run yet", "Este estudo ainda não pode rodar", "Este estudio todavía no puede correr"), close => {
+    let lost = missing_elements(problems)
+    let rest = problems.filter(p => not RegExp("^the structure has (\\S+), and the model has no orbitals").test(p.text))
+    let out = lost.length > 0 ? about_elements(lost, close) : []
+    if rest.length > 0 { out.push(h("h3", {class: "sub"}, lost.length > 0 ? t("Also to fix", "Também precisa de correção", "También hay que corregir") : t("Why", "Por quê", "Por qué")))
+      for p in rest { let at = place_of(p.where)
+        out.push(h("div", {class: "trouble"}, h("p", {}, sentence(local(p.text))), h("div", {class: "row"}, button(t("Go to {at[1]}", "Ir para {at[1]}", "Ir a {at[1]}"), "arrow_forward", _ => { close()
+          tell("go", at[0]) }, {class: rest.length == 1 and lost.length == 0 ? "main" : ""}), h("small", {class: "soft"}, t("setting: ", "ajuste: ", "ajuste: "), h("code", {}, p.where))))) } }
+    return out
+  })
+}
+fn sentence(x) { let s = str(x).trim()
+  let q = s == "" ? s : s[0].toUpperCase() + s.slice(1)
+  return q == "" or [".", "!", "?"].includes(q[q.length - 1]) ? q : q + "." }
+# A study that began and stopped: what the program said, and what usually helps
+pub fn explain_failure(message) {
+  let raw = str(message ?? "")
+  # the same problems that the page finds before running, one to a line, each after its place
+  let lines = raw.split("\n").filter(x => x.trim() != "").map(x => RegExp("^([a-z][\\w.]*): (.+)$").exec(x.trim()))
+  if lines.length > 0 and lines.every(m => m != nil and RegExp("^(structure|model|terms|fields|kspace|smearing|solver|study)").test(m[1])) { return explain(lines.map(m => ({where: m[1], text: m[2]}))) }
+  let low = raw.toLowerCase()
+  let help = low.includes("memory") or low.includes("allocation") or low.includes("too large") or low.includes("array length") ? t("The matrices did not fit in the memory. Use a smaller cell, fewer orbitals in each atom, a shorter range in Model, or the Chebyshev solver in Study.", "As matrizes não couberam na memória. Use uma célula menor, menos orbitais por átomo, alcance menor em Modelo, ou o solver de Chebyshev em Estudo.", "Las matrices no cupieron en la memoria. Use una celda menor, menos orbitales por átomo, un alcance menor en Modelo, o el solver de Chebyshev en Estudio.")
+    : low.includes("positive definite") or low.includes("overlap") ? t("The overlaps of the model are too large for these distances: two atoms may be too close, or the range of the overlaps too short. Look at the distances in Structure and at Range and basis in Model.", "As sobreposições do modelo são grandes demais para estas distâncias: dois átomos podem estar perto demais, ou o alcance das sobreposições é curto demais. Veja as distâncias em Estrutura e Alcance e base em Modelo.", "Los solapamientos del modelo son demasiado grandes para estas distancias: dos átomos pueden estar demasiado cerca, o el alcance de los solapamientos es demasiado corto. Mire las distancias en Estructura y Alcance y base en Modelo.")
+    : t("Undo the last change with Ctrl + Z and run again: if that works, the change is the cause. The project itself is safe.", "Desfaça a última mudança com Ctrl + Z e rode de novo: se funcionar, a causa é essa mudança. O projeto está salvo.", "Deshaga el último cambio con Ctrl + Z y corra de nuevo: si funciona, la causa es ese cambio. El proyecto está a salvo.")
+  dialog(t("The study stopped", "O estudo parou", "El estudio se detuvo"), close => [
+    h("h3", {class: "sub"}, t("Why", "Por quê", "Por qué")), h("p", {}, sentence(local(raw))),
+    h("h3", {class: "sub"}, t("What usually helps", "O que costuma resolver", "Lo que suele resolver")), h("p", {}, help),
+    h("footer", {}, button(t("Go to Study", "Ir para Estudo", "Ir a Estudio"), "arrow_forward", _ => { close()
+      tell("go", "study") }, {class: "quiet"}), button(t("Close", "Fechar", "Cerrar"), "check", _ => close(), {class: "main"}))
+  ])
+}

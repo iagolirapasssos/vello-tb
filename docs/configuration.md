@@ -59,7 +59,36 @@ Which atoms: `atoms: [1, 5]` (numbers from 1), or `fraction`, or `count`, with `
 | `nrl` | (e + f r + g r² + d r³) exp(-h² r) | e, f, g, h, d |
 | `table` | through the points of a table | r, values |
 
-`range` is `{shells: 2}`, `{cutoff: 5.0, smooth: 0.5}` or `{distances: [1.42, 2.46], tolerance: 0.1}`. `environment.screening` and `environment.onsite` correct for surfaces and defects. `hoppings` is a list of single matrix elements, `{i, j, a, b, R, t, ti}`.
+`range` is `{shells: 2}`, `{cutoff: 5.0, smooth: 0.5}` or `{distances: [1.42, 2.46], tolerance: 0.1}`. A pair can have its own `cutoff`, and then its own `smooth` (0 when it is not written). `environment.screening` and `environment.onsite` correct for surfaces and defects. `hoppings` is a list of single matrix elements, `{i, j, a, b, R, t, ti}`.
+
+### Hoppings worked out from the orbitals
+
+A model with `integrals` needs no numbers for its pairs. The hopping and the overlap of two atoms come from their orbitals, `r^(n-1) exp(-ζ r)`, integrated over space: `S = <a|b>` and `H = K S (E_a + E_b) / 2`. It is off in every model of a paper, and on in `extended-huckel` (62 elements) and `carbon-huckel` (graphene and nanotubes).
+
+```yaml
+model:
+  use: extended-huckel
+  species: {C: {basis: pz}}                 # only the pi bands; without this line, s and p
+  integrals: {from: orbitals, K: 1.75, weighted: true}
+  pairs:                                    # a pair written by hand takes the place of the calculated one
+    C-C: {type: constant, values: {pp_pi: -2.7}, overlap: {pp_pi: 0.1}, cutoff: 1.6}
+```
+
+`weighted` is the formula of [Ammeter et al. (1978)](https://doi.org/10.1021/ja00480a005), in which K grows when the two energies differ. The energies and shapes of the orbitals are in the table of the library; `species.X.onsite` and `species.X.radial`, such as `{p: {n: 2, zeta: 1.6}}` or `{d: {n: 3, zeta: [5.75, 2.2], c: [0.58, 0.58]}}`, change them. A shape written there is used as it is.
+
+In the IDE: **Model > Hoppings > Work out the hoppings from the orbitals**.
+
+### Values already calculated
+
+**Model > Hoppings > Paste values already calculated** reads one value to a line: the pair, the integral, the distance in Å, the hopping in eV and, if there is one, the overlap. A line with an element, a shell and an energy sets the on-site energy.
+
+```
+C    p      -0.45
+C-C  pp_pi  1.42  -2.78   0.117
+C-C  pp_pi  2.46  -0.15   0.004
+```
+
+In a program, `tb.read_values(text)` gives the same model and `tb.write_values(model)` writes it back. A file from Wannier90 (`_hr.dat`) or DFTB+ (`.skf`) goes in through **Models from files**.
 
 ## Study and numerics
 
@@ -73,6 +102,10 @@ Which atoms: `atoms: [1, 5]` (numbers from 1), or `fraction`, or `count`, with `
 
 - `study.fan`: `{on: false, at: gamma, from: 0, to: auto, points: 61}`. The levels at one point of the zone (`gamma`, `valley` for a carbon nanotube, or `[k1, k2, k3]`) while the magnetic field goes from `from` to `to`, in tesla.
 - `study.kp`: `{on: false, order: 2, waves: auto}`. For one carbon nanotube, one cell long: the bands of the k·p theory of [Ajiki and Ando (1996)](https://doi.org/10.1143/JPSJ.65.505), to first or second order, over the tight-binding ones.
+
+## Sheets with two kinds of carbon
+
+`{kind: crystal, prototype: penta}` is penta-graphene, with `a: 3.64`, `u: 0.1302` (where the outer atoms are) and `height: 0.6`. `elements: [C1, C2]` lets a model treat the two kinds of carbon apart.
 
 ## Fields
 

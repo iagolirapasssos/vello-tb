@@ -17,6 +17,9 @@
 | Landau levels of graphene | ∝ √(nB) | v√(2eħnB) | same as graphene |
 | Haldane model, Chern number | 1 and 0 across the transition | ±1 and 0 | Haldane, Phys. Rev. Lett. 61, 2015 (1988) |
 | Rock salt, Madelung constant | 1.747565 | 1.747565 | standard value |
+| Extended Hückel, overlaps of s and p orbitals | equal to 10⁻¹³ | closed formulas | Mulliken et al., J. Chem. Phys. 17, 1248 (1949) |
+| Extended Hückel, levels of molecules with s, p and d orbitals | equal to 2 × 10⁻⁶ eV | the same molecules in RDKit | YAeHMOP, in RDKit |
+| Carbon from its orbitals, gap of tubes (6,0) / (9,0) / (10,0) / (13,0) / (16,0) | 0.120 / 0.074 / 0.911 / 0.716 / 0.586 eV | 0.12 / 0.075 / 0.91 / 0.71 / 0.59 eV | Kienle, Cerda and Ghosh, J. Appl. Phys. 100, 043714 (2006) |
 | Forces against differences of the energy | 10⁻⁴ eV/Å or better | | |
 
 Not checked against outside data yet: `.skf` files from real DFTB+ sets, `vasprun.xml` and `DOSCAR` from real runs (the readers were tested with small files written for the tests), and thermopower.

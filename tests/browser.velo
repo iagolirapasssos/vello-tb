@@ -77,6 +77,86 @@ await part("multiply the cell, dope with the mouse, undo", async fn() {
   await until(g, "document.querySelector('#status').innerText.includes('C32')", 5000)
   await g.context().close()
 })
+# where the pointer finds an atom: up to `most` places, far from each other
+async fn atoms_on_screen(g, most) {
+  let box = await g.locator("#scene").boundingBox()
+  let out = []
+  for i in 0..600 { if out.length == most { break }
+    let x = box.x + box.width * (0.24 + 0.02 * (i % 27))
+    let y = box.y + box.height * (0.28 + 0.02 * (i // 27))
+    if out.some(p => Math.hypot(p[0] - x, p[1] - y) < 40) { continue }
+    await g.mouse.move(x, y)
+    if (await g.evaluate("document.querySelector('#scene').style.cursor || getComputedStyle(document.querySelector('#scene')).cursor")) == "pointer" { out.push([x, y]) } }
+  return out
+}
+await part("one atom at a time: any copy of the cell, more with shift, and only one of the copies", async fn() {
+  let g = await fresh()
+  await g.keyboard.press("2")
+  let at = await atoms_on_screen(g, 9)
+  test.equal(at.length, 9)
+  for p in at { await g.mouse.click(p[0], p[1])
+    await until(g, "document.querySelector('#status').innerText.includes('1 selected')", 1500)
+    test.ok(not await g.locator("#picked").isHidden())
+    await g.keyboard.press("Escape") }
+  await g.mouse.click(at[4][0], at[4][1])
+  await g.click("#picked button")
+  await until(g, "document.querySelector('#status').innerText.includes('50 atoms')", 5000)
+  test.ok((await status(g)).includes("1 selected") and await g.locator("#picked").isHidden())
+  await g.keyboard.press("Delete")
+  await until(g, "document.querySelector('#status').innerText.includes('49 atoms')", 5000)
+  let left = await atoms_on_screen(g, 3)
+  await g.mouse.click(left[0][0], left[0][1])
+  await g.keyboard.down("Shift")
+  await g.mouse.click(left[1][0], left[1][1])
+  await g.keyboard.up("Shift")
+  await until(g, "document.querySelector('#status').innerText.match(/[0-9]\\.[0-9]\{4\} Å/)", 1500)
+  await g.context().close()
+})
+await part("a study that cannot run says why, and a button fixes it", async fn() {
+  let g = await fresh()
+  await tab(g, "model")
+  await g.click("button:has-text('Choose a model')")
+  await g.click(".card:has-text('MoS2, d and p orbitals') button:has-text('Use this model')")
+  await until(g, "document.querySelector('#head .run').classList.contains('blocked')", 5000)
+  await g.click("#head .run")
+  let words = await g.locator("dialog[open]").innerText()
+  test.ok(words.includes("carbon (C)") and words.includes("MoS2") and words.includes("Why") and words.includes("How to fix it"), words)
+  if env.has("SHOTS") { await g.screenshot({path: env.get("SHOTS") + "/trouble.png"}) }
+  await g.click("dialog[open] .btn.main")
+  await until(g, "!document.querySelector('#head .run').classList.contains('blocked')", 5000)
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 60000})
+  # any other mistake: what it is, and the way to the place
+  await tab(g, "structure")
+  await g.click("#tools button >> nth=0")
+  await g.context().close()
+})
+await part("hoppings worked out from the orbitals, a pair by hand, and values already calculated", async fn() {
+  let g = await fresh()
+  await tab(g, "model")
+  let hop = g.locator("label:has-text('Work out the hoppings from the orbitals')")
+  if not await hop.isVisible() { await g.click("summary:has-text('Hoppings')") }
+  await hop.click()
+  await until(g, "document.querySelector('table.mini') && document.querySelector('table.mini').innerText.includes('pp pi')", 5000)
+  let near = (await g.locator("table.mini tr").nth(1).innerText()).split(RegExp("\\s+"))
+  test.ok(near.includes("1.420"), near.join(" "))
+  await g.click("button:has-text('Add a pair')")
+  await until(g, "document.querySelector('[data-key=\"cut-C-C\"]')", 5000)
+  if env.has("SHOTS") { await g.screenshot({path: env.get("SHOTS") + "/orbitals.png"}) }
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 60000})
+  await tab(g, "model")
+  await g.click("button:has-text('Paste values already calculated')")
+  await g.fill("dialog[open] textarea", "C-C pp_pi one two")
+  await g.click("dialog[open] .btn.main")
+  test.ok((await g.locator("dialog[open] [role=alert]").innerText()) != "")
+  await g.fill("dialog[open] textarea", "C p 0\nC-C pp_pi 1.42 -2.7 0.0\nC-C pp_pi 2.46 0.1 0.0")
+  await g.click("dialog[open] .btn.main")
+  await until(g, "!document.querySelector('dialog[open]')", 5000)
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 60000})
+  await g.context().close()
+})
 await part("every shape builds and every icon exists", async fn() {
   let g = await fresh()
   let many = await g.locator("#panel .tiles >> nth=0").locator(".tile").count()

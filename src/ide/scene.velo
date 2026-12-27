@@ -10,6 +10,7 @@ fn diverging(v: float) {
   let f = Math.pow(Math.abs(x), 0.7)
   return [0, 1, 2].map(a => 0.72 * (1 - f) + to[a] * f)
 }
+fn same_cell(at, cell) = at == nil ? cell.every(x => x == 0) : at.every((x, k) => x == cell[k])
 # s: structure as JSON, bonds: [i, j, a, b, c, ...], o: {style, copies, color, values, selected, box, labels, colors, dark}
 pub fn make_scene(s, bonds, o) {
   let n = s.atoms.length
@@ -45,7 +46,7 @@ pub fn make_scene(s, bonds, o) {
       for k in 0..3 { lo[k] = Math.min(lo[k], q[k])
         hi[k] = Math.max(hi[k], q[k]) }
       let k = color(i)
-      balls.push(q[0], q[1], q[2], size(p[0]), k[0], k[1], k[2], real ? (o.selected != nil and o.selected.has(i) ? 2.0 : 1.0) : 0.5)
+      balls.push(q[0], q[1], q[2], size(p[0]), k[0], k[1], k[2], o.selected != nil and o.selected.has(i) ? (same_cell(o.where?.get(i), [a, b, c]) ? 2.0 : 1.75) : real ? 1.0 : 0.5)
       index.push(real ? i : -1)
       place.push([i, [a, b, c]])
     }

@@ -6,6 +6,7 @@ use "./ide/ui" { t, get_lang, h, icon, button, tool, num, text, choice, check, s
 use "./ide/state" { S, on, tell, load_settings, set_setting, is_dark, set_project, change, add_step, undo, redo, can_undo, can_redo, copy_of, last_project, reopen, run_study, stop_run, stale, cores, keep }
 use "./ide/viewer" { viewer }
 use "./ide/scene" { make_scene, to_stl }
+use "./ide/trouble" { explain, explain_failure }
 use "./ide/ruler" { ruler, put_ruler, lay_ruler, clear_ruler, check_ruler, paint_ruler, ruler_card, on_handle, drag_to, let_go, see_ruler, distance_labels }
 use "./ide/catalog" { projects }
 use "./ide/panel_structure" as structure_panel
@@ -24,7 +25,7 @@ let REPO = "https://github.com/iagolirapasssos/vello-tb"
 fn tabs() = [["structure", t("Structure", "Estrutura", "Estructura"), "hub"], ["model", t("Model", "Modelo", "Modelo"), "tune"], ["study", t("Study", "Estudo", "Estudio"), "science"], ["results", t("Results", "Resultados", "Resultados"), "query_stats"], ["figures", t("Figures", "Figuras", "Figuras"), "photo_camera"], ["article", t("Article", "Artigo", "Artículo"), "article"], ["script", "VelloScript", "code"], ["cluster", "Cluster", "dns"]]
 let WIDE = ["results", "figures", "article", "script"]
 
-let box = {head: dom.get("#head"), rail: dom.get("#rail"), panel: dom.get("#panel"), page: dom.get("#page"), stage: dom.get("#stage"), tools: dom.get("#tools"), views: dom.get("#views"), status: dom.get("#status"), hint: dom.get("#hint"), ruler: dom.get("#ruler"), run: dom.get("#run-strip")}
+let box = {head: dom.get("#head"), rail: dom.get("#rail"), panel: dom.get("#panel"), page: dom.get("#page"), stage: dom.get("#stage"), tools: dom.get("#tools"), views: dom.get("#views"), status: dom.get("#status"), hint: dom.get("#hint"), ruler: dom.get("#ruler"), picked: dom.get("#picked"), run: dom.get("#run-strip")}
 let V = viewer(dom.get("#scene"), dom.get("#over"))
 var scene = nil
 var fit_next = true
@@ -46,8 +47,9 @@ fn draw_head() { redraw(box.head, () => {
     tool("settings", t("Settings", "Configurações", "Configuración"), e => menu(e.currentTarget, [t("Language", "Idioma", "Idioma")] + [["en", "English"], ["pt", "Português"], ["es", "Español"]].map(x => [S.settings.lang == x[0] ? "check" : "translate", x[1], () => set_setting("lang", x[0])]) + [t("Theme", "Tema", "Tema"), [S.settings.theme == "auto" ? "check" : "contrast", t("Same as the system", "Igual ao sistema", "Igual al sistema"), () => set_setting("theme", "auto")], [S.settings.theme == "light" ? "check" : "light_mode", t("Light", "Claro", "Claro"), () => set_setting("theme", "light")], [S.settings.theme == "dark" ? "check" : "dark_mode", t("Dark", "Escuro", "Oscuro"), () => set_setting("theme", "dark")]])),
     tool("smart_display", t("Video lessons", "Videoaulas", "Videoclases"), _ => videos()),
     tool("help", t("Help and links", "Ajuda e links", "Ayuda y enlaces"), _ => about()),
-    S.running != nil ? button(t("Stop", "Parar", "Detener"), "stop", _ => stop_run(), {class: "main run"}) : button(t("Run", "Rodar", "Correr"), "play_arrow", _ => { run_study()
-      if not WIDE.includes(S.tab) { draw_strip() } }, {class: "main run", disabled: problems, title: problems ? t("Something needs fixing: see Study", "Algo precisa de correção: veja Estudo", "Algo necesita corrección: vea Estudio") : t("Run the study (Ctrl+Enter)", "Rodar o estudo (Ctrl+Enter)", "Correr el estudio (Ctrl+Enter)")})]
+    S.running != nil ? button(t("Stop", "Parar", "Detener"), "stop", _ => stop_run(), {class: "main run"}) : button(t("Run", "Rodar", "Correr"), "play_arrow", _ => { if problems { return explain(S.open.problems) }
+      run_study()
+      if not WIDE.includes(S.tab) { draw_strip() } }, {class: "main run" + (problems ? " blocked" : ""), title: problems ? t("Something needs fixing: click to see what", "Algo precisa de correção: clique para ver o quê", "Algo necesita corrección: haga clic para ver qué") : t("Run the study (Ctrl+Enter)", "Rodar o estudo (Ctrl+Enter)", "Correr el estudio (Ctrl+Enter)")})]
 })
   let b = box.head.querySelectorAll(".tool")
   if b.length > 1 { b[0].disabled = not can_undo()
@@ -112,7 +114,7 @@ fn draw_scene() {
   let copies = shown_copies()
   while copies[0] * copies[1] * copies[2] > room { let k = copies.indexOf(Math.max(...copies))
     copies[k] -= 1 }
-  scene = make_scene(now, o.bonds, {style: v.style, copies: copies, color: v.color, values: color_values(), selected: S.selected, box: v.box, labels: v.labels, elements: S.config.elements, dark: is_dark()})
+  scene = make_scene(now, o.bonds, {style: v.style, copies: copies, color: v.color, values: color_values(), selected: S.selected, where: S.where, box: v.box, labels: v.labels, elements: S.config.elements, dark: is_dark()})
   let how = v.distances != "none" ? v.distances : v.angles ? "selected" : nil
   if how != nil { for l in distance_labels(now, o.bonds, {how: how, selected: S.selected, angles: v.angles, digits: v.digits, cells: scene.cells}) { if v.distances != "none" or l.text.endsWith("°") { scene.labels.push(l) } } }
   scene.paint = paint
@@ -275,8 +277,13 @@ fn move_atoms(list, by) {
 # the atom under the mouse, in whichever copy of the cell: [atom, cell]
 fn place(e) { let k = V.pick(e.clientX, e.clientY)
   return k < 0 or scene == nil or k >= scene.place.length ? nil : scene.place[k] }
-fn hit(e) { let k = V.pick(e.clientX, e.clientY)
-  return k < 0 or scene == nil or k >= scene.index.length ? -1 : scene.index[k] }
+# the atom itself: a copy of the cell on the screen shows the same atoms as the cell
+fn hit(e) { let q = place(e)
+  return q == nil ? -1 : q[0] }
+fn cell_shift(c) = c == nil ? [0.0, 0.0, 0.0] : [0, 1, 2].map(k => c[0] * S.open.structure.cell[0][k] + c[1] * S.open.structure.cell[1][k] + c[2] * S.open.structure.cell[2][k])
+# where the chosen copy of atom i is drawn
+fn pos_in(i, c) { let v = cell_shift(c)
+  return pos(i).map((x, k) => x + v[k]) }
 let hands = Map()          # pointers on the drawing
 var drag = nil
 var pinch = nil
@@ -289,11 +296,12 @@ fn down(e) {
     drag = nil
     rubber = nil
     return nil }
-  let i = hit(e)
+  let q = place(e)
+  let i = q == nil ? -1 : q[0]
   if e.button == 0 and on_handle(V, e.clientX, e.clientY) { drag = {mode: "ruler-end", x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, atom: -1, moved: false, painted: set([])}
     return nil }
   let mode = S.tool == "ruler" and e.button == 0 and not e.shiftKey ? "turn" : e.button == 2 or e.button == 1 or (e.shiftKey and S.tool == "look") ? "pan" : S.tool == "look" or (i < 0 and S.tool == "move") or (i < 0 and ["swap", "erase"].includes(S.tool)) ? "turn" : S.tool
-  drag = {mode: mode, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, atom: i, moved: false, painted: set([])}
+  drag = {mode: mode, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, atom: i, cell: q == nil ? nil : q[1], moved: false, painted: set([])}
   if mode == "swap" and i >= 0 { drag.painted.add(i) }
 }
 fn middle() = scene == nil or atoms_().length == 0 ? [0.0, 0.0, 0.0] : [0, 1, 2].map(k => atoms_().reduce((x, a) => x + a[k + 1], 0) / atoms_().length)
@@ -325,17 +333,17 @@ fn go_on(e) {
       if i >= 0 and not drag.painted.has(i) { drag.painted.add(i)
         S.selected = set(Array.from(drag.painted))
         draw_scene() } }
-    "add" => { if drag.atom >= 0 and drag.moved { rubber = {from: pos(drag.atom), to: bonded(drag.atom, e)}
+    "add" => { if drag.atom >= 0 and drag.moved { rubber = {from: pos_in(drag.atom, drag.cell), to: bonded(drag.atom, e, drag.cell)}
       V.ask() } }
-    "move" => { if drag.moved { let a = pos(drag.atom)
+    "move" => { if drag.moved { let a = pos_in(drag.atom, drag.cell)
       rubber = {from: a, to: V.under(e.clientX, e.clientY, a)}
       V.ask() } }
     _ => {}
   }
 }
 # a new atom at the usual distance, in the direction of the mouse
-fn bonded(i, e) {
-  let a = pos(i)
+fn bonded(i, e, cell = nil) {
+  let a = pos_in(i, cell)
   let p = V.under(e.clientX, e.clientY, a)
   let d = [0, 1, 2].map(k => p[k] - a[k])
   let far = Math.max(1e-6, Math.hypot(...d))
@@ -357,22 +365,25 @@ fn up(e) {
     if q != nil { put_ruler(q)
       see_ruler(V) }
     return V.ask() }
-  if d.mode == "turn" and not d.moved { choose(i >= 0 ? [i] : [], e.shiftKey) }
-  if d.mode == "pan" and not d.moved and e.button == 0 and i >= 0 { choose([i], true) }
-  if d.mode == "select" { choose(d.moved ? V.inside(d.x0, d.y0, e.clientX, e.clientY).map(k => scene.index[k]).filter(k => k >= 0) : i >= 0 ? [i] : [], e.shiftKey) }
+  let one = i >= 0 ? [[i, d.cell]] : []
+  if d.mode == "turn" and not d.moved { choose(one, e.shiftKey) }
+  if d.mode == "pan" and not d.moved and e.button == 0 and i >= 0 { choose(one, true) }
+  if d.mode == "select" { let box_ = Math.min(Math.abs(e.clientX - d.x0), Math.abs(e.clientY - d.y0)) > 3 and d.moved
+    # a hand that shakes a little on a click still points at one atom
+    choose(box_ ? V.inside(d.x0, d.y0, e.clientX, e.clientY).map(k => scene.place[k]).filter(q => q != nil) : one, e.shiftKey) }
   if S.busy == true and ["add", "swap", "erase", "move"].includes(d.mode) { return V.ask() }
-  if d.mode == "add" { add_atom(i >= 0 and d.moved ? bonded(i, e) : i >= 0 ? free_side(i) : V.under(e.clientX, e.clientY, middle())) }
+  if d.mode == "add" { add_atom(i >= 0 and d.moved ? bonded(i, e, d.cell) : i >= 0 ? free_side(i, d.cell) : V.under(e.clientX, e.clientY, middle())) }
   if d.mode == "swap" { let list = Array.from(d.painted)
     S.selected = set([])
     swap_atoms(list) }
   if d.mode == "erase" and not d.moved and i >= 0 { erase_atoms(S.selected.has(i) ? Array.from(S.selected) : [i]) }
-  if d.mode == "move" and d.moved { let a = pos(i)
+  if d.mode == "move" and d.moved { let a = pos_in(i, d.cell)
     let p = V.under(e.clientX, e.clientY, a)
     move_atoms(S.selected.has(i) ? Array.from(S.selected) : [i], [0, 1, 2].map(k => p[k] - a[k])) }
   V.ask()
 }
 # clicking an atom with the drawing tool bonds a new one where there is most room, in the plane of the screen
-fn free_side(i) {
+fn free_side(i, cell = nil) {
   let a = pos(i)
   let long = (element(atoms_()[i][0], S.config.elements).radius ?? 0.76) + (element(S.element, S.config.elements).radius ?? 0.76)
   let A = V.axes()
@@ -382,13 +393,53 @@ fn free_side(i) {
     let p = [0, 1, 2].map(k => a[k] + long * (A[0][k] * Math.cos(w) + A[1][k] * Math.sin(w)))
     let room = near.length == 0 ? -q : Math.min(...near.map(x => Math.hypot(x[0] - p[0], x[1] - p[1], x[2] - p[2])))
     if best == nil or room > best.room + 1e-6 { best = {room: room, p: p} } }
-  return best.p
+  let v = cell_shift(cell)
+  return best.p.map((x, k) => x + v[k])
 }
+# list: [atom, cell] of each ball. The atom is chosen once, in the copy that was clicked; in a box, the cell itself wins
 fn choose(list, more) {
-  if more { for i in list { if S.selected.has(i) and list.length == 1 { S.selected.delete(i) } else { S.selected.add(i) } } } else { S.selected = set(list) }
+  let home = c => c == nil or c.every(x => x == 0)
+  if not more { S.selected = set([])
+    S.where = Map() }
+  if more and list.length == 1 and S.selected.has(list[0][0]) and same_place(S.where.get(list[0][0]), list[0][1]) { S.selected.delete(list[0][0])
+    S.where.delete(list[0][0]) }
+  else { for q in list { if list.length > 1 and S.selected.has(q[0]) and not home(q[1]) { continue }
+    S.selected.add(q[0])
+    S.where.set(q[0], q[1] ?? [0, 0, 0]) } }
+  draw_picked()
   draw_scene()
   draw_status()
   if S.tab == "structure" { draw_panel() }
+}
+fn same_place(a, b) = (a ?? [0, 0, 0]).every((x, k) => x == (b ?? [0, 0, 0])[k])
+# In a periodic cell each chosen atom stands for all of its copies: say so, and offer cells of their own
+var after_multiply = nil
+fn draw_picked() {
+  let n = S.selected.size
+  let copies = S.open?.structure == nil or scene == nil ? 1 : scene.place.length / Math.max(1, atoms_().length)
+  box.picked.hidden = n == 0 or copies < 1.5
+  if box.picked.hidden { return box.picked.replaceChildren() }
+  redraw(box.picked, () => [h("span", {}, n == 1 ? t("This atom repeats in every cell, so a change reaches all its copies.", "Este átomo se repete em cada célula: uma mudança vale para todas as cópias.", "Este átomo se repite en cada celda: un cambio vale para todas las copias.") : t("These {n} atoms repeat in every cell, so a change reaches all their copies.", "Estes {n} átomos se repetem em cada célula: uma mudança vale para todas as cópias.", "Estos {n} átomos se repiten en cada celda: un cambio vale para todas las copias.")),
+    button(t("Edit only this one", "Editar só este", "Editar solo este"), "filter_center_focus", _ => separate(), {class: "quiet", title: t("Makes the cells on the screen real, so each atom is on its own", "Torna reais as células da tela, e cada átomo fica independente", "Hace reales las celdas de la pantalla, y cada átomo queda independiente")})])
+}
+# the copies on the screen become a larger cell, and the same balls stay chosen
+fn separate() {
+  let n = shown_copies()
+  let start = n.map(c => -Math.floor((c - 1) / 2))
+  after_multiply = Array.from(S.selected).map(i => pos_in(i, (S.where.get(i) ?? [0, 0, 0]).map((x, k) => x - start[k])))
+  S.view.copies = nil
+  fit_next = true
+  add_step({op: "supercell", n: n})
+}
+fn choose_again() {
+  let want = after_multiply
+  after_multiply = nil
+  let list = []
+  for p in want { let i = atoms_().findIndex(a => Math.hypot(a[1] - p[0], a[2] - p[1], a[3] - p[2]) < 0.05)
+    if i >= 0 { list.push([i, [0, 0, 0]]) } }
+  S.view.copies = [1, 1, 1]
+  choose(list, false)
+  draw_views()
 }
 var over_atom = -1
 var over_place = nil
@@ -409,7 +460,7 @@ fn hover(e) { if e.pointerType == "touch" { return nil }
 
 # ---------- status ----------
 fn measure() {
-  let p = Array.from(S.selected).filter(i => i < atoms_().length).map(pos)
+  let p = Array.from(S.selected).filter(i => i < atoms_().length).map(i => pos_in(i, S.where.get(i)))
   let d = (a, b) => [0, 1, 2].map(k => b[k] - a[k])
   let dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
   let n = v => Math.hypot(...v)
@@ -487,7 +538,7 @@ fn keys_(e) {
   let c = e.ctrlKey or e.metaKey
   if c and e.key == "Enter" and S.tab != "script" and document.querySelector("dialog[open]") == nil { e.preventDefault()
     if document.activeElement?.blur != nil { document.activeElement.blur() }
-    if (S.open?.problems ?? []).length == 0 { run_study() }
+    if (S.open?.problems ?? []).length == 0 { run_study() } else { explain(S.open.problems) }
     return nil }
   if c and e.key.toLowerCase() == "s" { e.preventDefault()
     study_panel.save_project("yaml")
@@ -516,6 +567,7 @@ on("project", o => { if o?.fit == true { fit_next = true
   draw_panel()
   reopen() })
 on("open", _ => { S.busy = false
+  if after_multiply != nil { choose_again() } else { draw_picked() }
   check_ruler()
   draw_ruler()
   draw_scene()
@@ -537,6 +589,7 @@ on("ruler", _ => { draw_scene()
 on("ruler-moved", _ => { draw_scene()
   draw_ruler() })
 on("go", name => go(name))
+on("failed", message => explain_failure(message))
 on("theme", _ => { theme()
   draw_scene()
   if S.tab == "results" or S.tab == "figures" { draw_panel() } })

@@ -1,5 +1,6 @@
 # panel_model.velo - the Hamiltonian: which orbitals, which hoppings, how far they reach, and the terms that can be
 # switched on. Every number of the ready models can be changed here; the project keeps only what differs.
+use "./words" { local }
 use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, toast, show, dialog, link, pick_files, redraw }
 use "./state" { S, change, read, set_project, copy_of, ask, tell }
 use "./panel_structure" { pick_element }
@@ -7,6 +8,8 @@ use "../tb/tb_models" { MODELS, REFS }
 use "../tb/tb_config" { model_of, has_energy }
 use "../tb/tb_orbitals" { BASES, LETTERS, NAMES }
 use "../tb/tb_elements" { element }
+use "../tb/tb_huckel" { from_orbitals, integrals_at, radial_of, ORBITALS }
+use "../tb/tb_values" { read_values, write_values }
 use "../tb/tb_kp" { tube_of, field_numbers, field_for, field_for_hexagon }
 
 fn full() { try { return model_of(S.config.model) } catch e { return MODELS["graphene-pz"] } }
@@ -24,7 +27,7 @@ pub fn model_name() { let m = S.config.model
   return m == nil ? "graphene-pz" : m is str ? m : m.use ?? "" }
 
 let PURPOSE = {bands: "show_chart", energy: "bolt", phonons: "graphic_eq", transport: "cable", soc: "sync_alt", magnetism: "explore", topology: "donut_large", optics: "light_mode", doping: "bubble_chart"}
-fn choose_model() {
+pub fn choose_model() {
   dialog(t("Models", "Modelos", "Modelos"), close => {
     let kinds = Array.from(set((S.open?.structure?.atoms ?? []).map(a => a[0]).filter(e => e != "H")))
     let list = keys(MODELS).map(k => ({k: k, m: MODELS[k], fits: kinds.length > 0 and kinds.every(e => MODELS[k].species[e] != nil)})).sort((a, b) => (b.fits ? 1 : 0) - (a.fits ? 1 : 0))
@@ -45,6 +48,18 @@ fn choose_model() {
   }, {class: "wide"})
 }
 # ---------- orbitals ----------
+# r^(n-1) exp(-zeta r) of one shell, or the sum of two: what the hoppings are worked out from
+fn shape_row(s, e, q, set_) {
+  var r = nil
+  try { r = radial_of(s, e, q) } catch x { r = nil }
+  let now = r ?? {n: 2, parts: [[1.6, 1.0]]}
+  let put = (i, k, v) => { let parts = copy_of(now.parts)
+    if i == 1 and k == 0 and v == nil { parts.pop() } else { if parts.length <= i { parts.push([1.0, 0.5]) }
+      parts[i][k] = v }
+    set_(["radial", q], {n: now.n, zeta: parts.map(x => x[0]), c: parts.map(x => x[1])}) }
+  return grid(num("n {q}", now.n, v => set_(["radial", q], {n: v, zeta: now.parts.map(x => x[0]), c: now.parts.map(x => x[1])}), {whole: true, min: 1, max: 7, key: "rn-{e}-{q}"}), num("ζ₁", Number(now.parts[0][0].toPrecision(5)), v => put(0, 0, v), {unit: "1/a₀", min: 0.1, step: 0.05, key: "z1-{e}-{q}"}), num("c₁", Number(now.parts[0][1].toPrecision(5)), v => put(0, 1, v), {step: 0.05, key: "c1-{e}-{q}"}),
+    num("ζ₂", now.parts.length > 1 ? Number(now.parts[1][0].toPrecision(5)) : nil, v => put(1, 0, v), {unit: "1/a₀", empty: true, min: 0.1, step: 0.05, placeholder: "-", key: "z2-{e}-{q}"}), now.parts.length > 1 ? num("c₂", Number(now.parts[1][1].toPrecision(5)), v => put(1, 1, v), {step: 0.05, key: "c2-{e}-{q}"}) : nil)
+}
 fn species_box(m, e) {
   let s = m.species[e]
   let own = s.orbitals != nil
@@ -75,6 +90,7 @@ fn species_box(m, e) {
     if split.length > 0 { out.push(grid(...split.map(q => num("ε {q}", s.onsite[q], v => set_(["onsite", q], v), {unit: "eV", key: "on-{e}-{q}"})))) }
   }
   let ls = own ? Array.from(set(s.orbitals.map(o => o.shell ?? LETTERS[o.l ?? 0]))) : shells
+  if from_orbitals(m) { out.push(h("h4", {}, t("Shape of the orbitals", "Forma dos orbitais", "Forma de los orbitales")), h("div", {}, ls.map(q => shape_row(s, e, q, set_)))) }
   out.push(group("more-" + e, t("Interaction of {e}", "Interação de {e}", "Interacción de {e}"), [grid(num(t("U for charges", "U para cargas", "U para cargas"), s.gamma_u, v => set_(["gamma_u"], v), {unit: "eV", empty: true, min: 0, placeholder: "auto"}), ...ls.map(q => num("Hubbard U {q}", (s.hubbard ?? {})[q] ?? nil, v => set_(["hubbard", q], v), {unit: "eV", empty: true, min: 0, key: "u-{e}-{q}"})), ...ls.filter(q => q[0] != "s").map(q => num("λ {q}", (s.soc ?? {})[q] ?? nil, v => set_(["soc", q], v), {unit: "eV", empty: true, step: 0.01, key: "so-{e}-{q}"})))]))
   return group("sp-" + e, e, out, {badge: own ? "{s.orbitals.length}" : s.basis ?? "s"})
 }
@@ -127,14 +143,94 @@ fn pair_box(m, p) {
   if m.orthogonal == false { table("overlap", "Overlap") }
   return group("pair-" + p, p == "*" ? t("any pair", "qualquer par", "cualquier par") : p, rows, {badge: law})
 }
+# the distances between neighbours of each pair of elements in the open structure, the shortest three
+fn near_distances(a, b) {
+  let atoms = S.open?.structure?.atoms ?? []
+  let cell = S.open?.structure?.cell
+  let pbc = S.open?.structure?.pbc ?? [false, false, false]
+  if atoms.length == 0 or cell == nil or atoms.length > 3000 { return [] }
+  let found = []
+  let first = atoms.filter(x => x[0] == a).slice(0, 4)
+  let reach = pbc.map(p => p ? [-1, 0, 1] : [0])
+  for p in first { for q in atoms { if q[0] != b { continue }
+    for i in reach[0] { for j in reach[1] { for k in reach[2] {
+      let d = Math.hypot(...[0, 1, 2].map(c => q[c + 1] - p[c + 1] + i * cell[0][c] + j * cell[1][c] + k * cell[2][c]))
+      if d > 0.4 and d < 5.2 { found.push(d) } } } } } }
+  let out = []
+  for d in found.sort((x, y) => x - y) { if out.length == 0 or d - out[out.length - 1] > 0.05 { out.push(d) }
+    if out.length == 3 { break } }
+  return out
+}
+# Where the hoppings come from: numbers of a table, or integrals between the orbitals
+fn switch_orbitals(on) {
+  let next = copy_of(S.config)
+  if on {
+    S.before_orbitals = copy_of(next.model ?? "graphene-pz")
+    let old = full()
+    # a model of pi bands stays one
+    let species = {}
+    for el, s in (old.species ?? {}) { if ORBITALS[el] != nil and s.basis == "pz" { species[el] = {basis: "pz", electrons: s.electrons} } }
+    next.model = keys(species).length == 0 ? "extended-huckel" : {use: "extended-huckel", species: species}
+  } else { next.model = S.before_orbitals ?? "graphene-pz" }
+  set_project(next)
+}
+fn calculated_part(m) {
+  let o = m.integrals
+  let used = Array.from(set((S.open?.structure?.atoms ?? []).map(a => a[0]))).filter(e => m.species[e] != nil)
+  let out = [grid(num("K", o.K ?? 1.75, v => set_part(["integrals", "K"], v), {min: 0.1, step: 0.05, key: "huckel-K"})), check(t("K grows when the two energies differ", "K cresce quando as duas energias diferem", "K crece cuando las dos energías difieren"), o.weighted != false, v => set_part(["integrals", "weighted"], v), {note: "Ammeter et al., 1978"})]
+  let rows = []
+  for i, a in used { for b in used.slice(i) { if (m.pairs ?? {})["{a}-{b}"] != nil or (m.pairs ?? {})["{b}-{a}"] != nil { continue }
+    for d in near_distances(a, b) {
+      try { for k, v in integrals_at(m, a, b, d) { if Math.abs(v.h) >= 0.005 { rows.push([a + "-" + b, k.replace("_", " "), d.toFixed(3), v.h.toFixed(3), v.s.toFixed(4)]) } } } catch e { out.push(note(e.message, "warn")) }
+    } } }
+  if rows.length > 0 { out.push(h("div", {class: "scroll"}, h("table", {class: "mini"}, h("tr", {}, [t("pair", "par", "par"), "", "d (Å)", "H (eV)", "S"].map(x => h("th", {}, x))), rows.slice(0, 60).map(r => h("tr", {}, r.map(x => h("td", {}, x))))))) }
+  out.push(note(t("These numbers come from the orbitals above. A pair added below with its own numbers takes their place.", "Estes números vêm dos orbitais acima. Um par adicionado abaixo com números próprios toma o lugar deles.", "Estos números vienen de los orbitales de arriba. Un par añadido abajo con números propios ocupa su lugar.")))
+  return out
+}
+# Hoppings that somebody already worked out, pasted as lines
+fn paste_values(m) {
+  let sample = "# C-C  pp_pi  distance  hopping  overlap\nC    p      -0.45\nC-C  pp_pi  1.42  -2.78  0.117\nC-C  pp_pi  2.46  -0.15  0.004\nC-C  pp_pi  2.84  -0.095  0.002\n"
+  let now = m.range?.distances != nil ? write_values(m) : sample
+  dialog(t("Values already calculated", "Valores já calculados", "Valores ya calculados"), close => {
+    let area = h("textarea", {class: "in code", rows: 12, spellcheck: "false", "aria-label": t("Values", "Valores", "Valores")})
+    area.value = now
+    let said = h("p", {class: "note warn", role: "alert"})
+    let use_ = () => {
+      var v = nil
+      try { v = read_values(area.value) } catch e { said.textContent = local(e.message)
+        return }
+      let next = copy_of(S.config)
+      next.model = {title: t("My values", "Meus valores", "Mis valores"), about: t("Hoppings pasted as a table", "Hoppings colados como tabela", "Hoppings pegados como tabla"), good_for: ["bands"]} + v
+      set_project(next)
+      close()
+      toast(t("The hoppings are in the model.", "Os hoppings estão no modelo.", "Los hoppings están en el modelo."), "good")
+    }
+    return [note(t("One value to a line: pair, integral, distance in Å, hopping in eV and, if there is one, overlap. A line with an element, a shell and an energy sets the on-site energy.", "Um valor por linha: par, integral, distância em Å, hopping em eV e, se houver, overlap. Uma linha com elemento, camada e energia define a energia on-site.", "Un valor por línea: par, integral, distancia en Å, hopping en eV y, si hay, overlap. Una línea con elemento, capa y energía define la energía on-site.")), area, said, h("div", {class: "row"}, button(t("Use these values", "Usar estes valores", "Usar estos valores"), "check", _ => use_(), {class: "main"}), button(t("Open a file", "Abrir arquivo", "Abrir archivo"), "upload_file", _ => pick_files(".txt,.csv,.dat", false, files => { area.value = files[0].text }), {class: "quiet"}))]
+  }, {class: "wide"})
+}
+# A pair to edit by hand, that starts from the numbers of the integrals at the shortest distance
+fn calculated_pair(m, a, b) {
+  let near = near_distances(a, b)
+  if near.length == 0 { return nil }
+  let out = {type: "constant", values: {}, overlap: {}, cutoff: Number(((near[0] + (near[1] ?? near[0] * 1.6)) / 2).toFixed(2))}
+  try { for k, v in integrals_at(m, a, b, near[0]) { out.values[k] = Number(v.h.toFixed(4))
+    out.overlap[k] = Number(v.s.toFixed(5)) } } catch e { return nil }
+  return out
+}
 fn hopping_part(m) {
-  let kinds = keys(m.species)
-  let out = keys(m.pairs ?? {}).map(p => pair_box(m, p))
+  # the elements of the drawing first
+  let here = Array.from(set((S.open?.structure?.atoms ?? []).map(a => a[0]))).filter(e => m.species[e] != nil)
+  let kinds = here + keys(m.species).filter(e => not here.includes(e))
+  let mine = from_orbitals(m)
+  let out = [check(t("Work out the hoppings from the orbitals", "Calcular os hoppings a partir dos orbitais", "Calcular los hoppings a partir de los orbitales"), mine, v => switch_orbitals(v), {note: t("extended Hückel: integrals between the orbitals of the two atoms", "Hückel estendido: integrais entre os orbitais dos dois átomos", "Hückel extendido: integrales entre los orbitales de los dos átomos")})]
+  if mine { for x in calculated_part(m) { out.push(x) } }
+  out.push(button(t("Paste values already calculated", "Colar valores já calculados", "Pegar valores ya calculados"), "table", _ => paste_values(m), {class: "quiet"}))
+  for p in keys(m.pairs ?? {}) { out.push(pair_box(m, p)) }
   let a = h("select", {class: "in", "aria-label": "A"}, kinds.map(k => h("option", {}, k)))
   let b = h("select", {class: "in", "aria-label": "B"}, kinds.map(k => h("option", {}, k)))
   out.push(h("div", {class: "row"}, a, b, button(t("Add a pair", "Adicionar par", "Añadir par"), "add", _ => { let p = "{a.value}-{b.value}"
     if (m.pairs ?? {})[p] != nil or (m.pairs ?? {})["{b.value}-{a.value}"] != nil { return toast(t("This pair is already in the model.", "Este par já está no modelo.", "Este par ya está en el modelo."), "bad") }
-    let base = (m.pairs ?? {})["{a.value}-{a.value}"] ?? {type: "constant", values: {"ss_sigma": -1}}
+    let base = (mine ? calculated_pair(m, a.value, b.value) : nil) ?? (m.pairs ?? {})["{a.value}-{a.value}"] ?? {type: "constant", values: {"ss_sigma": -1}}
     set_part(["pairs", p], copy_of(base) + {replace: true}) }, {class: "quiet"})))
   out.push(choice(t("Pairs that are not listed", "Pares que não estão na lista", "Pares que no están en la lista"), m.missing ?? "mean", [["mean", t("mean of the two elements", "média dos dois elementos", "media de los dos elementos")], ["none", t("no hopping", "sem hopping", "sin hopping")]], v => set_part(["missing"], v == "mean" ? nil : v), {wide: true}))
   return out

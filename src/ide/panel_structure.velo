@@ -68,7 +68,7 @@ fn lattice_fields(o, on, kinds = nil) {
     set_("elements", n) }, "el-{i}")))))
   return out
 }
-let FLAT = ["honeycomb", "mx2", "phosphorene", "square", "triangular", "kagome", "lieb"]
+let FLAT = ["honeycomb", "mx2", "phosphorene", "penta", "square", "triangular", "kagome", "lieb"]
 let SOLID = ["diamond", "zincblende", "sc", "bcc", "fcc", "rocksalt", "cesium-chloride", "perovskite", "wurtzite", "hcp", "graphite"]
 fn build_fields() {
   let now = S.config.structure?.build ?? {kind: "crystal"}
