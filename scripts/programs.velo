@@ -1,0 +1,36 @@
+# programs.velo - the cluster program as an executable for each system, without Node.js. Run after build.velo:
+#   velo run scripts/programs.velo            all of them
+#   velo run scripts/programs.velo linux-x64  one
+# Bun joins its runtime and dist/tb-cluster.mjs into one file. They are kept compressed in dist/programs/, and the page
+# puts the one that a person asks for in a folder with the study.
+use fs
+use path
+use os
+
+let ALL = {"linux-x64": "bun-linux-x64-baseline", "linux-arm64": "bun-linux-arm64", "windows-x64": "bun-windows-x64-baseline", "macos-arm64": "bun-darwin-arm64", "macos-x64": "bun-darwin-x64-baseline"}
+let TMP = ".build/programs"
+let OUT = "dist/programs"
+let zlib = await extern js { import("node:zlib") }
+let node_fs = await extern js { import("node:fs") }
+let child = await extern js { import("node:child_process") }
+
+let wanted = argv.length > 0 ? argv : keys(ALL)
+fs.mkdir(TMP)
+fs.mkdir(OUT)
+let start = (cmd, list) => Promise((done, fail) => { let p = child.spawn(cmd, list, {stdio: ["ignore", "ignore", "inherit"]})
+  p.on("error", fail)
+  p.on("close", code => { if code == 0 { done(nil) } else { fail(Error("{cmd} stopped with {code}")) } }) })
+let squeeze = data => Promise((done, fail) => { zlib.gzip(data, {level: 9}, (e, z) => { if e != nil { fail(e) } else { done(z) } }) })
+let index = {version: JSON.parse(fs.read("package.json")).version, systems: {}}
+await Promise.all(wanted.map(async name => {
+  if ALL[name] == nil { throw Error("there is no system called {name}: {join(keys(ALL), ", ")}") }
+  let file = name.startsWith("windows") ? "vellotb.exe" : "vellotb"
+  fs.mkdir("{TMP}/{name}")
+  await start("bun", ["build", "--compile", "--minify", "--target={ALL[name]}", "dist/tb-cluster.mjs", "--outfile", "{TMP}/{name}/{file}"])
+  let raw = node_fs.readFileSync("{TMP}/{name}/{file}")
+  let z = await squeeze(raw)
+  node_fs.writeFileSync("{OUT}/{name}.gz", z)
+  index.systems[name] = {file: file, size: raw.length, packed: z.length}
+  print("{name.padEnd(12)} {(raw.length / 1e6).toFixed(0)} MB, {(z.length / 1e6).toFixed(0)} MB compressed")
+}))
+fs.write("{OUT}/index.json", JSON.stringify(index))

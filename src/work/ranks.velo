@@ -1,0 +1,50 @@
+# ranks.velo - several copies of the program that find each other by themselves.
+#
+# A job manager (Slurm, PBS, LSF, SGE, or mpirun) starts one copy on each computer and tells each one its number in the
+# environment. Number 0 leads: it writes its address and a new token in a file that only this user can read, in the home
+# folder that the computers of a cluster share. The others read the file and join.
+let fs = await extern js { import("node:fs") }
+let os = await extern js { import("node:os") }
+let env = extern js { process.env }
+
+fn first(...names) { for n in names { if env[n] != nil and env[n] != "" { return env[n] } }
+  return nil }
+fn whole(x) { let v = Number(x)
+  return x != nil and Number.isInteger(v) and v >= 0 ? v : nil }
+# {job, rank, size, cores}: what the manager says, or nothing when nobody started this program but a person
+pub fn manager(o) {
+  let rank = whole(o.rank ?? first("SLURM_PROCID", "PMIX_RANK", "PMI_RANK", "OMPI_COMM_WORLD_RANK", "MV2_COMM_WORLD_RANK", "PALS_RANKID")) ?? 0
+  let size = whole(o.ranks ?? first("SLURM_STEP_NUM_TASKS", "OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "MV2_COMM_WORLD_SIZE", "PALS_SIZE")) ?? 1
+  let id = first("SLURM_JOB_ID", "PBS_JOBID", "LSB_JOBID", "JOB_ID", "COBALT_JOBID")
+  let step = first("SLURM_STEP_ID")
+  let array = first("SLURM_ARRAY_TASK_ID", "PBS_ARRAY_INDEX")
+  let job = o.job ?? (id == nil ? nil : [id, step, array].filter(x => x != nil).join("-"))
+  let cores = whole(first("SLURM_CPUS_PER_TASK", "OMP_NUM_THREADS")) ?? (size > 1 ? nil : whole(first("SLURM_CPUS_ON_NODE", "PBS_NCPUS", "NCPUS", "LSB_DJOB_NUMPROC", "NSLOTS")))
+  return {job: job == nil ? nil : job.replace(RegExp("[^\\w.-]", "g"), "_"), rank: rank, size: size, cores: cores}
+}
+fn folder(o) = o.meet ?? "{os.homedir()}/.vellotb"
+fn file_of(o, job) = "{folder(o)}/{job}.json"
+# the address that other computers can use: the one of the network that leads out
+pub fn my_address(o) {
+  if o.address != nil { return o.address }
+  let nets = values(os.networkInterfaces()).flat().filter(x => x != nil and x.family == "IPv4" and not x.internal).map(x => x.address)
+  return nets.length > 0 ? nets[0] : os.hostname()
+}
+pub fn invite(o, job, port, token) {
+  fs.mkdirSync(folder(o), {recursive: true, mode: 0o700})
+  let to = file_of(o, job)
+  let tmp = "{to}.{extern js { process.pid }}"
+  fs.writeFileSync(tmp, JSON.stringify({url: "http://{my_address(o)}:{port}", token: token, at: Date.now()}), {mode: 0o600})
+  fs.renameSync(tmp, to)
+  return () => { try { fs.unlinkSync(to) } catch e { nil } }
+}
+# waits for the file of number 0
+pub async fn invitation(o, job, seconds = 180) {
+  let since = Date.now()
+  while Date.now() - since < seconds * 1000 {
+    try { let x = JSON.parse(fs.readFileSync(file_of(o, job), "utf8"))
+      if x.at > since - 600000 { return x } } catch e { nil }
+    await Promise(done => setTimeout(done, 250))
+  }
+  throw Error("no copy number 0 of the job {job} showed up in {folder(o)} after {seconds} seconds. Do the computers share that folder? --meet FOLDER chooses another")
+}

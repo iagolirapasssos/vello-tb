@@ -7,6 +7,7 @@ use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, transport
 use "./pictures" { zone_spec, states_spec }
 use "./words" { local }
 use "../tb/tb_export" { tables, csv_of }
+use "../tb/tb_jobs" { pack }
 use "../tb/tb_compare" { compare_bands, compare_dos }
 
 let view = {window: nil, fat: true, over: false}
@@ -56,7 +57,7 @@ fn matrix(e) = h("div", {class: "scroll-x"}, h("table", {class: "data"}, h("capt
 fn plain(x) = JSON.stringify(x, (k, v) => v is map or v is list or v == nil ? (v != nil and v.BYTES_PER_ELEMENT != nil ? Array.from(v) : v) : v)
 fn downloads(R) {
   let base = file_name()
-  return h("div", {class: "tiles three"}, button("CSV", "table", e => menu(e.currentTarget, tables(R).map(x => ["table", x.title, () => { save_file("{base}-{x.name}.csv", csv_of(R, x.name), "text/csv") }])), {class: "tile"}),
+  return h("div", {class: "tiles three"}, button(t("Everything, to open here again", "Tudo, para abrir aqui de novo", "Todo, para abrir aquí de nuevo"), "inventory_2", _ => { save_file(base + ".vellotb", JSON.stringify(pack(R)), "application/json") }, {class: "tile"}), button("CSV", "table", e => menu(e.currentTarget, tables(R).map(x => ["table", x.title, () => { save_file("{base}-{x.name}.csv", csv_of(R, x.name), "text/csv") }])), {class: "tile"}),
     button("JSON", "data_object", async _ => { save_file(base + "-results.json", await ask("json", {results: R}), "application/json") }, {class: "tile"}), button("HDF5", "database", async _ => { let b = await ask("hdf5", {results: R})
       save_file(base + "-results.h5", Blob([b]), "application/x-hdf5") }, {class: "tile"}), button(t("Coordinates", "Coordenadas", "Coordenadas"), "download", e => coordinates_menu(e), {class: "tile"}), button(t("Files to run in DFT", "Arquivos para rodar em DFT", "Archivos para correr en DFT"), "science", _ => dft_dialog(), {class: "tile"}))
 }

@@ -1,0 +1,145 @@
+# server.velo - the side of a cluster that others talk to: it takes jobs over HTTP and hands them to the cores of this
+# computer and of those that joined.
+#
+# It receives atoms, models and k-points, and answers with energies. It never receives or runs code: the only things it
+# can do are the tasks of `run_task`. Every request needs the token.
+use "../tb/tightbinding" as tb
+
+let http = await extern js { import("node:http") }
+let os = await extern js { import("node:os") }
+let crypto = await extern js { import("node:crypto") }
+
+let TASKS = ["levels", "dos", "optics", "near", "kpm", "count", "transmission", "states", "sweep", "energy", "relax", "elastic", "phonon", "phonon-modes"]
+let ORIGINS = ["https://iagolirapasssos.github.io"]
+let LARGEST = 256 * 1024 * 1024
+
+fn same(a: str, b: str) -> bool {
+  let hash = x => crypto.createHash("sha256").update(x).digest()
+  return crypto.timingSafeEqual(hash(a), hash(b))
+}
+fn body_of(q) = Promise((done, fail) => {
+  let parts = []
+  var size = 0
+  q.on("data", d => { size += d.length
+    if size > LARGEST { q.destroy()
+      fail(Error("too large")) } else { parts.push(d) } })
+  q.on("end", () => { try { done(tb.unpack(JSON.parse(Buffer.concat(parts).toString("utf8")))) } catch e { fail(Error("the request is not readable")) } })
+  q.on("error", e => fail(e))
+})
+fn answer(a, status, value) { a.writeHead(status, {"Content-Type": "application/json"})
+  a.end(JSON.stringify(tb.pack(value))) }
+
+# Answers requests with the hands of `all`. o: {host, port, token, origin, quiet}. Gives {port, token, members, close}
+pub async fn serve(o, all) {
+  let token = o.token != "" ? o.token : crypto.randomBytes(18).toString("base64url")
+  let me = os.hostname()
+  let say = o.quiet == true ? _ => nil : o.say
+  let members = Map()
+  var over = false
+  let machines = () => 1 + members.size
+  let origins = ORIGINS + o.origin
+  let local = ["127.0.0.1", "localhost", "::1"].includes(o.host)
+  # a computer that joined: its cores are ports whose messages wait here until it asks for them
+  let welcome = m => {
+    let id = crypto.randomBytes(9).toString("base64url")
+    let mail = []
+    let member = {id: id, host: str(m.host ?? "?").slice(0, 80).replace(RegExp("[^\\w.-]", "g"), "_"), mail: mail, seen: Date.now(), wake: nil, ports: [], hands: []}
+    for k in 0..Math.max(1, Math.min(4096, Math.floor(m.cores ?? 1))) {
+      let heard = []
+      let port = {heard: heard, on: (_, f) => { heard.push(f) }, postMessage: x => { mail.push([k, x])
+        if member.wake != nil { member.wake() } }}
+      member.ports.push(port)
+      member.hands.push(all.add(port, member.host))
+    }
+    members.set(id, member)
+    say("{member.host} joined with {member.ports.length} cores. Now: {all.size} cores in {machines()} computers.")
+    return id
+  }
+  let farewell = member => { members.delete(member.id)
+    for h in member.hands { all.drop(h) }
+    say("{member.host} left. Now: {all.size} cores in {machines()} computers.") }
+  setInterval(() => { for m in Array.from(members.values()) { if Date.now() - m.seen > 60000 { farewell(m) } } }, 5000).unref()
+
+  let work = async (q, a) => {
+    if over { return answer(a, 410, {over: true}) }
+    let path = URL(q.url, "http://x").pathname
+    let origin = q.headers.origin
+    if origin != nil and (origins.includes(origin) or RegExp("^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:\\d+)?$").test(origin)) {
+      a.setHeader("Access-Control-Allow-Origin", origin)
+      a.setHeader("Vary", "Origin")
+      a.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
+      a.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+      a.setHeader("Access-Control-Allow-Private-Network", "true")
+      a.setHeader("Access-Control-Max-Age", "600")
+    } else if origin != nil { return answer(a, 403, {error: "this page may not use the cluster: start it with --origin {origin.slice(0, 100)}"}) }
+    # a page elsewhere could point its own name at this computer
+    if local and not RegExp("^(127\\.0\\.0\\.1|localhost|\\[::1\\])(:\\d+)?$").test(q.headers.host ?? "") { return answer(a, 403, {error: "unknown host"}) }
+    if q.method == "OPTIONS" { a.writeHead(204)
+      return a.end() }
+    if not same((q.headers.authorization ?? "").replace(RegExp("^Bearer "), ""), token) { return answer(a, 401, {error: "wrong token"}) }
+    if q.method == "GET" and path == "/hello" { return answer(a, 200, {name: "vellotb-cluster", version: 1, host: me, cores: all.size, machines: machines(), busy: all.busy(), waiting: all.waiting()}) }
+    if q.method != "POST" { return answer(a, 404, {error: "not found"}) }
+    let m = await body_of(q)
+    match path {
+      "/put" => { if not (m.id is str) or m.id.length > 80 or m.context == nil { return answer(a, 400, {error: "a system needs an id and a context"}) }
+        all.put(m.id, m.context)
+        answer(a, 200, {ok: true}) }
+      "/map" => { await map(all, m, a) }
+      "/join" => { answer(a, 200, {id: welcome(m), host: me}) }
+      "/take" => { let w = members.get(m.id)
+        if w == nil { return answer(a, 410, {error: "join again"}) }
+        w.seen = Date.now()
+        if w.mail.length == 0 { await Promise(done => { w.wake = done
+          setTimeout(done, 20000) })
+          w.wake = nil }
+        # jobs for several cores often come together
+        await Promise(done => setTimeout(done, 2))
+        w.seen = Date.now()
+        if over { return answer(a, 410, {over: true}) }
+        answer(a, 200, {mail: w.mail.splice(0)}) }
+      "/done" => { let w = members.get(m.id)
+        if w == nil { return answer(a, 410, {error: "join again"}) }
+        w.seen = Date.now()
+        for x in m.mail { let p = x[0] >= 0 and x[0] < w.ports.length ? w.ports[x[0]] : nil
+          if p != nil { for f in p.heard { f(x[1]) } } }
+        answer(a, 200, {ok: true}) }
+      _ => { answer(a, 404, {error: "not found"}) }
+    }
+  }
+  let server = http.createServer((q, a) => { work(q, a).catch(e => { try { if a.headersSent { a.end() } else { answer(a, 400, {error: str(e.message)}) } } catch _ { nil } }) })
+  server.requestTimeout = 0
+  server.on("error", e => { o.fail(e.code == "EADDRINUSE" ? "Port {o.port} is in use. Choose another: --port {o.port + 1}" : e.message) })
+  await Promise(done => server.listen(o.port, o.host, () => done(nil)))
+  return {port: server.address().port, token: token, machines: machines, close: () => { over = true
+    # the computers that wait for work hear that there is none left
+    for m in members.values() { if m.wake != nil { m.wake() } }
+    setTimeout(() => { server.close()
+      server.closeAllConnections() }, 400) }}
+}
+async fn map(all, m, a) {
+  if not TASKS.includes(m.task) { return answer(a, 400, {error: "unknown task"}) }
+  if not all.has(m.id) { return answer(a, 409, {error: "unknown system"}) }
+  if not (m.args is list) or m.args.length > 1000000 { return answer(a, 400, {error: "bad jobs"}) }
+  a.writeHead(200, {"Content-Type": "application/x-ndjson", "Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+  let owner = crypto.randomBytes(8).toString("hex")
+  var gone = false
+  a.on("close", () => { gone = true
+    all.forget(owner) })
+  let line = x => { if not gone { a.write(JSON.stringify(tb.pack(x)) + "\n") } }
+  var failed = false
+  await Promise((done, _) => {
+    var left = m.args.length
+    a.on("close", () => done(nil))
+    if left == 0 { done(nil) }
+    for i, x in m.args {
+      all.run(m.task, m.id, x, (s, e, f) => line({step: [s, e, f]}), owner).then(v => { line({i: i, value: v})
+        left -= 1
+        if left == 0 { done(nil) } }).catch(e => { if not failed { failed = true
+        line({error: str(e.message)})
+        all.forget(owner)
+        done(nil) } })
+    }
+  })
+  if not gone { a.end() }
+}
+

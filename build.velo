@@ -84,7 +84,7 @@ put("tb-cluster.mjs", """#!/usr/bin/env node
 {BANNER}const \{ createRuntime \} = await import("data:text/javascript;base64,{Buffer.from(cluster.runtime, "utf8").toString("base64")}");
 createRuntime(\{ node: null, lang: "en", libBase: "", out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s), readLine: () => "" \});
 const __v = globalThis.__velo;
-{cluster.code}
+{cluster.code.replaceAll("VelloTB VERSION", "VelloTB " + VERSION).replaceAll("\"VERSION\"", "\"" + VERSION + "\"")}
 """)
 
 # ---------- pages and files ----------

@@ -1,0 +1,6 @@
+name: Zigzag ribbon with magnetism
+structure:
+  build: {kind: ribbon, edge: zigzag, width: 6, cap: H}
+model: graphene-pz
+terms:
+  hubbard: {on: true, u: 2.7}

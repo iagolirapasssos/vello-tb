@@ -20,6 +20,16 @@ jobs:
       - run: npm ci
       - name: Build the site
         run: npx velo run build.velo
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Executables for Windows, Linux and Mac
+        run: npx velo run scripts/programs.velo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programs
+          path: dist/programs
+          compression-level: 0
       - name: Install a browser for the tests
         run: |
           npm install --no-save --no-package-lock playwright@1
@@ -35,6 +45,41 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
+  programs:
+    # each executable must run a study on its own system
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, system: linux-x64, file: vellotb}
+          - {os: ubuntu-24.04-arm, system: linux-arm64, file: vellotb}
+          - {os: windows-latest, system: windows-x64, file: vellotb.exe}
+          - {os: macos-15, system: macos-arm64, file: vellotb}
+          - {os: macos-15-intel, system: macos-x64, file: vellotb}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: programs
+      - run: gunzip -c ${{ matrix.system }}.gz > ${{ matrix.file }} && chmod +x ${{ matrix.file }}
+      - name: A study with its own cores
+        run: |
+          ./${{ matrix.file }} run tests/study.yaml --cores 2 --out alone
+          grep -q '"format"' alone/results.vellotb
+      - name: The same study shared by two copies
+        run: |
+          ./${{ matrix.file }} run tests/study.yaml --cores 1 --job pair --ranks 2 --rank 1 --meet meet > second.txt 2>&1 &
+          ./${{ matrix.file }} run tests/study.yaml --cores 1 --job pair --ranks 2 --rank 0 --meet meet --out pair --address 127.0.0.1
+          wait
+          cat second.txt
+          cmp alone/atoms.csv pair/atoms.csv
+      - run: ./${{ matrix.file }} bench
   paper:
     # the LaTeX that the page exports must compile
     needs: build

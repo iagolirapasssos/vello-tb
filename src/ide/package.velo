@@ -1,0 +1,114 @@
+# package.velo - a folder ready to run anywhere: the program for one system, the study, and the files that start it.
+use "./ui" { t, save_file }
+use "./state" { S, ask }
+use "../tb/tb_dft" { zip_parts }
+
+pub fn systems() = [["linux-x64", "Linux (Intel, AMD)"], ["linux-arm64", "Linux (ARM)"], ["windows-x64", "Windows"], ["macos-arm64", t("Mac with Apple chip", "Mac com chip Apple", "Mac con chip Apple")], ["macos-x64", t("Mac with Intel chip", "Mac com chip Intel", "Mac con chip Intel")]]
+pub fn this_system() { let a = navigator.userAgent
+  return a.includes("Windows") ? "windows-x64" : a.includes("Mac") ? "macos-arm64" : a.includes("aarch64") ? "linux-arm64" : "linux-x64" }
+
+# the compressed program, with how much of it has come: {bytes, crc, size}
+async fn program(system, on_part) {
+  let r = await fetch("programs/{system}.gz")
+  if not r.ok { throw Error(t("The executables are not on this copy of the page. The one at iagolirapasssos.github.io/vello-tb has them.", "Os executáveis não estão nesta cópia da página. A de iagolirapasssos.github.io/vello-tb tem.", "Los ejecutables no están en esta copia de la página. La de iagolirapasssos.github.io/vello-tb los tiene.")) }
+  let total = Number(r.headers.get("content-length") ?? 0)
+  let reader = r.body.getReader()
+  let parts = []
+  var have = 0
+  loop { let q = await reader.read()
+    if q.done { break }
+    parts.push(q.value)
+    have += q.value.length
+    on_part(have, total) }
+  let z = Uint8Array(have)
+  var at = 0
+  for p in parts { z.set(p, at)
+    at += p.length }
+  # a server that already opened the file sends the program itself, which starts in another way
+  if z[0] != 0x1f or z[1] != 0x8b { return {bytes: z} }
+  let tail = DataView(z.buffer, z.length - 8)
+  return {bytes: z.subarray(10, z.length - 8), packed: {crc: tail.getUint32(0, true), size: tail.getUint32(4, true)}}
+}
+fn plain_name(s) = s.normalize("NFD").replace(RegExp("[^\\w.-]+", "g"), "-").replace(RegExp("^-+|-+$", "g"), "")
+# o: {system, cores, nodes, hours, queue, manager}
+pub fn scripts(o, name) {
+  let exe = o.system.startsWith("windows") ? "vellotb.exe" : "./vellotb"
+  let cores = o.cores > 0 ? " --cores {o.cores}" : ""
+  let files = []
+  if o.system.startsWith("windows") { files.push({name: "run.bat", text: "@echo off\r\ncd /d \"%~dp0\"\r\nvellotb.exe run study.yaml{cores} %*\r\npause\r\n"}, {name: "connect-to-page.bat", text: "@echo off\r\ncd /d \"%~dp0\"\r\nvellotb.exe serve{cores} %*\r\npause\r\n"}) }
+  else { let ending = o.system.startsWith("macos") ? "command" : "sh"
+    files.push({name: "run.{ending}", mode: 0o755, text: "#!/bin/sh\ncd \"$(dirname \"$0\")\"\n./vellotb run study.yaml{cores} \"$@\"\n"}, {name: "connect-to-page.{ending}", mode: 0o755, text: "#!/bin/sh\ncd \"$(dirname \"$0\")\"\n./vellotb serve{cores} \"$@\"\n"}) }
+  if o.system.startsWith("linux") {
+    let each = o.cores > 0 ? o.cores : 32
+    let job = name.slice(0, 15)
+    files.push({name: "job.slurm", mode: 0o755, text: "#!/bin/bash\n#SBATCH --job-name={job}\n#SBATCH --nodes={o.nodes}\n#SBATCH --ntasks-per-node=1\n#SBATCH --cpus-per-task={each}\n#SBATCH --time={o.hours}:00:00\n{o.queue == "" ? "##SBATCH --partition=NAME" : "#SBATCH --partition={o.queue}"}\n\n# One copy on each node. They find each other: the first leads, the others lend their cores.\ncd \"$SLURM_SUBMIT_DIR\"\nsrun --cpus-per-task=$SLURM_CPUS_PER_TASK ./vellotb run study.yaml --cores $SLURM_CPUS_PER_TASK\n"},
+      {name: "job.pbs", mode: 0o755, text: "#!/bin/bash\n#PBS -N {job}\n#PBS -l select={o.nodes}:ncpus={each}:mpiprocs=1\n#PBS -l walltime={o.hours}:00:00\n{o.queue == "" ? "##PBS -q NAME" : "#PBS -q {o.queue}"}\n\n# One copy on each node. They find each other: the first leads, the others lend their cores.\ncd \"$PBS_O_WORKDIR\"\nmpirun -np {o.nodes} ./vellotb run study.yaml --cores {each}\n"})
+  }
+  files.push({name: "README.txt", text: readme(o, exe).replaceAll("\n", o.system.startsWith("windows") ? "\r\n" : "\n")})
+  return files
+}
+fn readme(o, exe) {
+  let win = o.system.startsWith("windows")
+  let mac = o.system.startsWith("macos")
+  return t("""This folder runs one study of VelloTB without the page and without installing anything.
+
+{win ? "Open run.bat." : mac ? "Open run.command. The first time, macOS may refuse a program from the internet. In a terminal, inside this folder:\n    xattr -dr com.apple.quarantine .\n    chmod +x vellotb run.command" : "Run ./run.sh. If the permissions were lost on the way: chmod +x vellotb run.sh"}
+{win ? "The first time, Windows may warn about a program that it does not know: More info, Run anyway." : ""}
+The results go to a new folder: tables (CSV), JSON, HDF5, the paper (LaTeX) and results.vellotb, which the page opens in Project, Open a project.
+
+Options, in a terminal:
+    {exe} run study.yaml --cores 16               choose how many cores
+    {exe} run study.yaml --set kspace.mesh=[36,36,1]   change one part of the study
+    {exe} check study.yaml                        see what it will do
+    {exe} bench                                   measure this computer
+    {exe} --help                                  everything else
+
+Several computers:
+    first one:   {exe} run study.yaml --host 0.0.0.0 --wait 64
+    the others:  the line that the first one prints
+{o.system.startsWith("linux") ? "    Slurm: sbatch job.slurm        PBS: qsub job.pbs\n    Array of studies: {exe} run study.yaml --set structure.build.width=$SLURM_ARRAY_TASK_ID --out w$SLURM_ARRAY_TASK_ID" : ""}
+""", """Esta pasta roda um estudo do VelloTB sem a página e sem instalar nada.
+
+{win ? "Abra run.bat." : mac ? "Abra run.command. Na primeira vez, o macOS pode recusar um programa vindo da internet. Em um terminal, dentro desta pasta:\n    xattr -dr com.apple.quarantine .\n    chmod +x vellotb run.command" : "Rode ./run.sh. Se as permissões se perderam no caminho: chmod +x vellotb run.sh"}
+{win ? "Na primeira vez, o Windows pode avisar que não conhece o programa: Mais informações, Executar assim mesmo." : ""}
+Os resultados vão para uma pasta nova: tabelas (CSV), JSON, HDF5, o artigo (LaTeX) e results.vellotb, que a página abre em Projeto, Abrir um projeto.
+
+Opções, em um terminal:
+    {exe} run study.yaml --cores 16               escolher quantos núcleos
+    {exe} run study.yaml --set kspace.mesh=[36,36,1]   mudar uma parte do estudo
+    {exe} check study.yaml                        ver o que ele vai fazer
+    {exe} bench                                   medir este computador
+    {exe} --help                                  todo o resto
+
+Vários computadores:
+    o primeiro:  {exe} run study.yaml --host 0.0.0.0 --wait 64
+    os outros:   a linha que o primeiro mostra
+{o.system.startsWith("linux") ? "    Slurm: sbatch job.slurm        PBS: qsub job.pbs\n    Vários estudos em lista: {exe} run study.yaml --set structure.build.width=$SLURM_ARRAY_TASK_ID --out w$SLURM_ARRAY_TASK_ID" : ""}
+""", """Esta carpeta corre un estudio de VelloTB sin la página y sin instalar nada.
+
+{win ? "Abra run.bat." : mac ? "Abra run.command. La primera vez, macOS puede rechazar un programa de internet. En una terminal, dentro de esta carpeta:\n    xattr -dr com.apple.quarantine .\n    chmod +x vellotb run.command" : "Ejecute ./run.sh. Si los permisos se perdieron en el camino: chmod +x vellotb run.sh"}
+{win ? "La primera vez, Windows puede avisar que no conoce el programa: Más información, Ejecutar de todas formas." : ""}
+Los resultados van a una carpeta nueva: tablas (CSV), JSON, HDF5, el artículo (LaTeX) y results.vellotb, que la página abre en Proyecto, Abrir un proyecto.
+
+Opciones, en una terminal:
+    {exe} run study.yaml --cores 16               elegir cuántos núcleos
+    {exe} run study.yaml --set kspace.mesh=[36,36,1]   cambiar una parte del estudio
+    {exe} check study.yaml                        ver qué hará
+    {exe} bench                                   medir esta computadora
+    {exe} --help                                  todo lo demás
+
+Varias computadoras:
+    la primera:  {exe} run study.yaml --host 0.0.0.0 --wait 64
+    las otras:   la línea que muestra la primera
+{o.system.startsWith("linux") ? "    Slurm: sbatch job.slurm        PBS: qsub job.pbs\n    Lista de estudios: {exe} run study.yaml --set structure.build.width=$SLURM_ARRAY_TASK_ID --out w$SLURM_ARRAY_TASK_ID" : ""}
+""")
+}
+pub async fn make_package(o, on_part) {
+  let title = (S.config.name ?? "").trim()
+  let name = plain_name(title == "" ? S.open?.formula ?? "study" : title)
+  let exe = await program(o.system, on_part)
+  let study = await ask("yaml", {config: {format: "vellotb", version: 1} + S.config})
+  let folder = "{name}-{o.system}/"
+  let files = [{name: o.system.startsWith("windows") ? "vellotb.exe" : "vellotb", mode: 0o755} + exe, {name: "study.yaml", text: study}] + scripts(o, name)
+  save_file("{name}-{o.system}.zip", Blob(zip_parts(files.map(f => f + {name: folder + f.name})), {type: "application/zip"}), "application/zip")
+}

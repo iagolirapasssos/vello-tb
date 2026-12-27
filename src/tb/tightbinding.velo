@@ -273,6 +273,7 @@ pub let swept = cfg.swept
 pub let DFT = dft.DFT
 pub let dft_files = dft.dft_files
 pub let zip_of = dft.zip_of
+pub let zip_parts = dft.zip_parts
 pub let UNFOLDED = bld.UNFOLDED
 pub let unfolded = bld.unfolded
 pub let draft = art.draft

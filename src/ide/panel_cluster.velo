@@ -1,6 +1,7 @@
 # panel_cluster.velo - three steps to another computer: download one file, run it, paste the address it prints.
-use "./ui" { t, h, icon, button, num, text, check, grid, note, heading, group, toast, link, show }
+use "./ui" { t, h, icon, button, num, text, choice, check, grid, note, heading, group, toast, link, show }
 use "./state" { S, tell, ask, cores, keep }
+use "./package" { systems, this_system, make_package }
 
 let form = {line: "", url: "http://127.0.0.1:7071", token: "", busy: false, error: ""}
 # The program prints one line, address#token. Both can come glued or apart
@@ -39,19 +40,50 @@ pub fn panel() {
     let many = i.machines ?? 1
     return here + [h("div", {class: "summary good"}, icon("dns"), h("h3", {}, i.host), h("p", {}, t("{i.cores} cores in {many == 1 ? "1 computer" : "{many} computers"}. Every study runs there now, and the browser only draws.", "{i.cores} núcleos em {many == 1 ? "1 computador" : "{many} computadores"}. Todo estudo roda lá agora, e o navegador só desenha.", "{i.cores} núcleos en {many == 1 ? "1 computadora" : "{many} computadoras"}. Todo estudio corre allí ahora, y el navegador solo dibuja.")), h("p", {class: "soft"}, c.url), h("div", {class: "row"}, button(t("Look again", "Conferir de novo", "Comprobar de nuevo"), "refresh", _ => { connect(c.url, c.token) }), button(t("Disconnect", "Desconectar", "Desconectar"), "link_off", _ => disconnect(), {class: "quiet"}))), note(t("Add more computers with the line that the program printed: node tb-cluster.mjs join.", "Junte mais computadores com a linha que o programa mostrou, a que tem join.", "Añada más computadoras con la línea que mostró el programa, la que tiene join.")), more_steps()]
   }
+  return here + [
+    note(t("Now: {cores()} cores of this computer. With the executable a study runs at full speed without the page, here, on a server or on many computers.", "Agora: {cores()} núcleos deste computador. Com o executável, um estudo roda na velocidade máxima sem a página, aqui, em um servidor ou em vários computadores.", "Ahora: {cores()} núcleos de esta computadora. Con el ejecutable, un estudio corre a máxima velocidad sin la página, aquí, en un servidor o en varias computadoras.")),
+    executable_part(),
+    connect_part(),
+    more_steps()
+  ]
+}
+let pack = {system: this_system(), cores: 0, nodes: 2, hours: 24, queue: "", busy: nil}
+fn executable_part() {
+  let linux = pack.system.startsWith("linux")
+  let exe = pack.system.startsWith("windows") ? "vellotb.exe" : "./vellotb"
+  let p = S.open?.plan
+  let ready_ = p != nil and (S.open?.problems ?? []).length == 0
+  return h("div", {class: "pack"}, h("h3", {class: "sub"}, t("Executable with this study", "Executável com este estudo", "Ejecutable con este estudio")),
+    note(t("One folder with the program, the study on the screen and the files that start it. Nothing to install.", "Uma pasta com o programa, o estudo da tela e os arquivos que o iniciam. Nada para instalar.", "Una carpeta con el programa, el estudio de la pantalla y los archivos que lo inician. Nada que instalar.")),
+    choice(t("System", "Sistema", "Sistema"), pack.system, systems(), v => { pack.system = v
+      tell("cluster") }, {wide: true, key: "pack-system"}),
+    grid(num(linux ? t("Cores of each computer", "Núcleos de cada computador", "Núcleos de cada computadora") : t("Cores", "Núcleos", "Núcleos"), pack.cores == 0 ? nil : pack.cores, v => { pack.cores = v ?? 0
+      tell("cluster") }, {whole: true, min: 1, max: 4096, empty: true, placeholder: t("all", "todos", "todos"), key: "pack-cores"}),
+      linux ? num(t("Computers (Slurm, PBS)", "Computadores (Slurm, PBS)", "Computadoras (Slurm, PBS)"), pack.nodes, v => { pack.nodes = v }, {whole: true, min: 1, max: 100000, key: "pack-nodes"}) : nil,
+      linux ? num(t("Longest time", "Tempo máximo", "Tiempo máximo"), pack.hours, v => { pack.hours = v }, {whole: true, min: 1, max: 2000, unit: "h", key: "pack-hours"}) : nil,
+      linux ? text(t("Queue", "Fila", "Cola"), pack.queue, v => { pack.queue = v.replace(RegExp("[^\\w.-]", "g"), "") }, {wide: false, placeholder: "-", key: "pack-queue"}) : nil),
+    pack.busy != nil ? h("div", {class: "progress"}, h("div", {class: "row"}, h("b", {}, t("Preparing the folder", "Preparando a pasta", "Preparando la carpeta")), h("span", {id: "pack-part"}, pack.busy)), h("div", {class: "bar wait"}, h("i", {}))) : button(t("Generate the executable", "Gerar o executável", "Generar el ejecutable"), "deployed_code", async _ => {
+      if S.hooks != "" { return toast(t("This study uses functions of your program, and those only run in the page. Take them out in the tab VelloScript first.", "Este estudo usa funções do seu programa, que só rodam na página. Retire-as antes na aba VelloScript.", "Este estudio usa funciones de su programa, que solo corren en la página. Quítelas antes en la pestaña VelloScript."), "bad") }
+      pack.busy = "0 MB"
+      tell("cluster")
+      try { await make_package(pack, (have, total) => { pack.busy = "{(have / 1e6).toFixed(0)}{total > 0 ? " / {(total / 1e6).toFixed(0)}" : ""} MB"
+        let e = document.querySelector("#pack-part")
+        if e != nil { e.textContent = pack.busy } })
+        toast(t("Ready. Extract the folder and open run; README.txt has the options.", "Pronto. Extraia a pasta e abra o run; o README.txt tem as opções.", "Listo. Extraiga la carpeta y abra run; README.txt tiene las opciones."), "good") } catch e { toast(e.message, "bad") }
+      pack.busy = nil
+      tell("cluster") }, {class: "main", disabled: not ready_, key: "pack-go"}),
+    group("pack-terminal", t("In the terminal", "No terminal", "En la terminal"), [command("{exe} run study.yaml --cores {pack.cores > 0 ? pack.cores : 16}"), command("{exe} run study.yaml --set kspace.mesh=[36,36,1]"), linux ? command("sbatch job.slurm") : nil, command("{exe} bench"), command("{exe} --help"),
+      note(t("The results come back in results.vellotb: open it in Project, Open a project.", "Os resultados voltam em results.vellotb: abra em Projeto, Abrir um projeto.", "Los resultados vuelven en results.vellotb: ábralo en Proyecto, Abrir un proyecto."))]))
+}
+fn connect_part() {
   let file = h("a", {class: "btn", href: "tb-cluster.mjs", download: "tb-cluster.mjs"}, icon("download"), h("span", {}, "tb-cluster.mjs"))
   let field = text(t("Paste the line that it printed", "Cole a linha que ele mostrou", "Pegue la línea que mostró"), form.token == "" ? "" : "{form.url}#{form.token}", v => { read_line(v)
     if form.token != "" { connect(form.url, form.token) } }, {placeholder: "http://127.0.0.1:7071#...", key: "cluster-line"})
-  return here + [
-    note(t("Now: {cores()} cores of this computer. With another computer, a server or many of them, big studies leave the browser completely.", "Agora: {cores()} núcleos deste computador. Com outro computador, um servidor ou vários, os estudos grandes saem completamente do navegador.", "Ahora: {cores()} núcleos de esta computadora. Con otra computadora, un servidor o varios, los estudios grandes salen por completo del navegador.")),
-    h("ol", {class: "howto"},
-      h("li", {}, h("b", {}, t("Download one file", "Baixe um arquivo", "Descargue un archivo")), h("p", {}, t("It needs only Node.js 18 or newer on the other computer.", "Precisa só do Node.js 18 ou mais novo no outro computador.", "Solo necesita Node.js 18 o más nuevo en la otra computadora."), " ", link("nodejs.org", "https://nodejs.org/")), file),
-      h("li", {}, h("b", {}, t("Run it there", "Rode-o lá", "Ejecútelo allí")), command("node tb-cluster.mjs")),
+  return h("div", {class: "pack"}, h("h3", {class: "sub"}, t("Or keep the page and borrow the cores", "Ou continuar na página e usar os núcleos de lá", "O seguir en la página y usar los núcleos de allí")), h("ol", {class: "howto"},
+      h("li", {}, h("b", {}, t("Start the program there", "Inicie o programa lá", "Inicie el programa allí")), command(pack.system.startsWith("windows") ? "vellotb.exe serve" : "./vellotb serve"), h("p", {}, t("Or, with Node.js 18 or newer, this smaller file:", "Ou, com o Node.js 18 ou mais novo, este arquivo menor:", "O, con Node.js 18 o más nuevo, este archivo más pequeño:"), " ", link("nodejs.org", "https://nodejs.org/")), file, command("node tb-cluster.mjs")),
       h("li", {}, h("b", {}, t("Connect", "Conecte", "Conecte")), field, button(form.busy ? t("Connecting...", "Conectando...", "Conectando...") : t("Connect", "Conectar", "Conectar"), "lan", _ => { let v = document.querySelector("[data-key='cluster-line']").value
         read_line(v)
-        connect(form.url, form.token) }, {class: "main", disabled: form.busy}), form.error == "" ? nil : h("p", {class: "note bad", role: "alert"}, form.error))),
-    more_steps()
-  ]
+        connect(form.url, form.token) }, {class: "main", disabled: form.busy, key: "cluster-go"}), form.error == "" ? nil : h("p", {class: "note bad", role: "alert"}, form.error))))
 }
 fn more_steps() = h("div", {}, group("cluster-ssh", t("A server far away", "Um servidor distante", "Un servidor lejano"), [note(t("Start the program on the server, then open a tunnel from this computer and connect to 127.0.0.1:", "Inicie o programa no servidor, depois abra um túnel neste computador e conecte em 127.0.0.1:", "Inicie el programa en el servidor, luego abra un túnel desde esta computadora y conéctese a 127.0.0.1:")), command("ssh -L 7071:127.0.0.1:7071 user@server")]),
   group("cluster-many", t("Many computers together", "Vários computadores juntos", "Varias computadoras juntas"), [note(t("Let the first one listen to the network, then run the join line on each of the others:", "Deixe o primeiro ouvir a rede, depois rode a linha join em cada um dos outros:", "Deje que la primera escuche la red, luego ejecute la línea join en cada una de las otras:")), command("node tb-cluster.mjs --host 0.0.0.0"), command("node tb-cluster.mjs join http://FIRST:7071 --token TOKEN"), note(t("On a machine with Slurm, put the join line in a job script: each job adds its cores while it runs.", "Em máquinas com Slurm, ponha a linha join em um script de job: cada job soma seus núcleos enquanto roda.", "En máquinas con Slurm, ponga la línea join en un script de trabajo: cada trabajo suma sus núcleos mientras corre."))]),

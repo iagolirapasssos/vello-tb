@@ -1,0 +1,82 @@
+# batch.velo - a whole study without a page: reads the project file, runs it, and writes every result to a folder.
+use "../tb/tightbinding" as tb
+
+let fs = await extern js { import("node:fs") }
+
+pub fn read_study(file: str, changes = []) {
+  let text = fs.readFileSync(file, "utf8")
+  var c = tb.read_config(text)
+  for x in changes { put(c, x[0], x[1]) }
+  let wrong = tb.check(c)
+  if wrong.length > 0 { throw Error("{file}:\n" + wrong.map(p => "  {p.where ?? p.path ?? ""} {p.text}").join("\n")) }
+  return c
+}
+# kspace.mesh=[24,24,1] or structure.build.width=7
+fn put(c, path: str, value: str) {
+  let parts = path.split(".")
+  var at = c
+  for p in parts.slice(0, -1) { if at[p] == nil or not (at[p] is map or at[p] is list) { at[p] = {} }
+    at = at[p] }
+  let v = try_(() => JSON.parse(value))
+  at[parts[parts.length - 1]] = v ?? (value == "null" ? nil : value)
+}
+fn try_(f) { try { return f() } catch e { return nil } }
+
+fn bar(done, total) { let n = total > 0 ? Math.round(done / total * 24) : 0
+  return "[" + "=".repeat(n) + " ".repeat(24 - n) + "]" }
+# o: {out, formats, quiet, say, live}. live: the terminal can redraw a line
+pub async fn run_study(config, pool, o) {
+  var stage = ""
+  var told = 0
+  let start = Date.now()
+  let R = await tb.study(config, pool, p => {
+    if o.quiet { return nil }
+    let now = Date.now()
+    if p.stage != stage { if stage != "" and o.live { o.write("\n") }
+      stage = p.stage
+      told = o.live ? 0 : now
+      if not o.live { o.write("{((now - start) / 1000).toFixed(1).padStart(8)} s  {stage}\n") } }
+    if o.live { if now - told > 100 or p.done == p.total { told = now
+      o.write("\r{stage.padEnd(11)} {bar(p.done, p.total)} {p.done}/{p.total}  ") } }
+    else if now - told > 15000 { told = now
+      o.write("{stage} {p.done}/{p.total}\n") }
+  })
+  if o.live and not o.quiet { o.write("\n") }
+  let took = (Date.now() - start) / 1000
+  let files = save(R, o)
+  if not o.quiet { o.say(summary(R, took))
+    o.say("Files in {o.out}: {files.join(", ")}") }
+  return R
+}
+pub fn summary(R, took) {
+  let out = []
+  let line = (a, b) => { out.push("  {a.padEnd(26)}{b}") }
+  line("atoms, orbitals", "{R.structure.atoms.length}, {R.plan?.orbitals ?? "-"}")
+  line("Fermi level", "{Number(R.fermi).toFixed(4)} eV")
+  if R.gap != nil { line("gap", R.gap.metal ? "none (metal)" : "{Number(R.gap.value).toFixed(4)} eV, {R.gap.direct ? "direct" : "indirect"}") }
+  if R.energy?.total != nil { line("total energy", "{Number(R.energy.total).toFixed(6)} eV") }
+  if R.moment != nil { line("largest moment", "{Math.max(...Array.from(R.moment).map(m => Math.abs(m))).toFixed(4)} µB") }
+  for t in (R.sweep?.points ?? []).slice(0, 60) { line("{R.sweep.what} = {t.v}", "gap {t.gap.toFixed(4)} eV") }
+  line("time", "{took.toFixed(1)} s on {R.cores} cores")
+  return "\n" + out.join("\n") + "\n"
+}
+fn save(R, o) {
+  fs.mkdirSync(o.out, {recursive: true})
+  let files = []
+  let write = (name, data) => { fs.writeFileSync("{o.out}/{name}", data)
+    files.push(name) }
+  let want = f => o.formats.includes(f)
+  # opens again in the page: Results, Open results
+  if want("vellotb") { write("results.vellotb", JSON.stringify(tb.pack(R))) }
+  if want("json") { write("results.json", tb.json_of(R)) }
+  if want("h5") { write("results.h5", tb.hdf5_of(R)) }
+  if want("csv") { for t in tb.tables(R) { let name = t.name ?? t[0]
+    write("{name}.csv", tb.csv_of(R, name)) } }
+  if want("tex") { try { let a = tb.draft(R.config, R, {lang: o.lang ?? "en"})
+    write("paper.tex", tb.to_tex(a, tb.tex_figures(R)))
+    write("paper.md", tb.to_markdown(a)) } catch e { o.say("The paper was not written: {e.message}") } }
+  if want("xyz") { let s = tb.from_json(R.structure)
+    write("structure.xyz", tb.to_xyz(s))
+    write("structure.cif", tb.to_cif(s)) }
+  return files
+}

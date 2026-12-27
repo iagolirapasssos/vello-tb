@@ -212,6 +212,16 @@ pub fn run_program(code, heard) {
   S.running = run + {kind: "program", progress: {stage: "program", done: 0, total: 0, text: ""}, seen: {}}
   tell("run")
 }
+# results that came from a file, with the project that made them
+pub fn load_results(R) {
+  S.hooks = ""
+  S.references = []
+  set_project(copy_of(R.config), {fit: true})
+  S.results = R
+  S.results_of = mark_of(S.config)
+  S.comparison = nil
+  tell("results", {fresh: true})
+}
 fn end_run() { if S.running != nil { S.running.stop()
   S.running = nil } }
 pub fn stop_run() { end_run()

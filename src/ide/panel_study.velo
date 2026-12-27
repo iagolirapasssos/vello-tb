@@ -1,9 +1,10 @@
 # panel_study.velo - what to compute, and how finely. Everything starts on automatic.
 use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, heading, group, toast, show, pick_files, save_file, menu, dialog }
-use "./state" { S, change, read, set_project, copy_of, ask, cores, set_setting, run_study, stop_run, stale }
+use "./state" { S, change, read, set_project, copy_of, ask, load_results, cores, set_setting, run_study, stop_run, stale }
 use "./panel_structure" { file_name }
 use "./words" { local }
 use "./plots" { sweep_name }
+use "../tb/tb_jobs" { unpack as tb_unpack }
 use "../tb/tb_config" { sweep_values }
 use "../tb/tb_models" { MODELS }
 
@@ -110,10 +111,12 @@ fn sweep_options() {
 }
 fn mesh_factor(name) = auto_num(t("Mesh, times the main one", "Malha, vezes a principal", "Malla, veces la principal"), "study.{name}.mesh_factor", {min: 1, max: 60, step: 1})
 fn from_file() {
-  pick_files(".json,.yaml,.yml,.txt", false, async files => {
+  pick_files(".json,.yaml,.yml,.txt,.vellotb", false, async files => {
     try { let c = await ask("config", {text: files[0].text})
-      if c.format != nil and str(c.format).startsWith("vellotb-results") { S.results = c
-        return toast(t("These are results; open the project file instead.", "Isto são resultados; abra o arquivo do projeto.", "Esto son resultados; abra el archivo del proyecto."), "bad") }
+      if c.format != nil and str(c.format).startsWith("vellotb-results") { let R = tb_unpack(c)
+        if R.config == nil or R.structure == nil { throw Error(t("These results do not say which study they come from. Open results.vellotb, not results.json.", "Estes resultados não dizem de que estudo vieram. Abra results.vellotb, não results.json.", "Estos resultados no dicen de qué estudio vienen. Abra results.vellotb, no results.json.")) }
+        load_results(R)
+        return toast(t("Results loaded, with their project.", "Resultados carregados, com o projeto deles.", "Resultados cargados, con su proyecto."), "good") }
       set_project(c, {fit: true})
       toast(t("Project loaded.", "Projeto carregado.", "Proyecto cargado."), "good") } catch e { toast(e.message, "bad") }
   })
