@@ -1,0 +1,646 @@
+# panel_figures.velo - pictures and animations for a paper: the material, its states, its spin and its charge.
+#
+# Everything here is made from the last results. A figure is a point of view, a look and a size on paper; an animation
+# is the same figure while the camera turns, a state goes through its phase, the atoms vibrate, or a field changes.
+use "./ui" { t, h, icon, button, tool, num, choice, check, seg, grid, note, group, toast, show, save_file, menu, redraw }
+use "./state" { S, on, tell, copy_of, ask, ask_artist, run_frames, stop_run, run_study, stale, read, change }
+use "./render" { make_renderer, FINISH }
+use "./figure" { CHART, make_camera, look_from, turn, fit, build, annotate, element_legend, pair, PAIRS, vector }
+use "./movie" { make_video, make_gif, make_frames, with_dpi, png_of }
+use "./ruler" { distance_labels }
+use "./plots" { svg_file, png_file, sweep_name }
+use "./panel_results" { specs, progress_box }
+use "./panel_study" { sweep_things }
+use "./panel_article" { paper_file }
+use "./panel_structure" { file_name }
+use "../tb/tb_config" { swept }
+use "../tb/tb_cloud" { dipole }
+use "../tb/tb_export" { tables, csv_of }
+use "../tb/tb_dft" { zip_parts }
+use "../tb/tb_jobs" { pack }
+
+let fig = {
+  show: "structure", arrows: true, cloud: true, paint: true, axis: "z", long: 2.4, dipole: true, share: 0.8, alpha: 0.62, pair: "classic",
+  style: "ball", copies: nil, finish: "satin", bright: 1.0, back: "white", floor: "behind", dark: 0.45, fog: 0.0, box: false, perspective: true,
+  legend: true, bar: true, axes: false, distances: false, title: true, pt: 8.0,
+  camera: "still", change: "none", seconds: 6, fps: 30, q: 0, mode: nil, size: 0.45, cycles: 2, swing: 25,
+  what: "", from: 0.0, to: 1.0, steps: 9,
+  paper: "one", cm: 8.6, dpi: 600, shape: "4:3", video: "1080", quality: 64
+}
+var cam = make_camera()
+var placed = ""              # what the camera was last fitted to
+var R3 = nil                 # the renderer, made at the first visit
+var frames = nil             # {key, list, x}: the studies of an animation
+var made = []                # what "make everything" prepared: [{name, blob, url, movie}]
+var busy = nil               # {words, share, stop}
+var playing = false
+var clock = 0.0
+let clouds = Map()
+
+# ---------- what there is to show ----------
+fn data() { let R = S.results
+  return R != nil and R.structure != nil and R.structure.atoms.length > 0 ? R : nil }
+fn material() { let R = data()
+  # an edited structure is shown as it is now, without the old results
+  if R == nil or stale() { return {structure: S.open?.structure, bonds: S.open?.bonds, fresh: false} }
+  return {structure: R.structure, bonds: S.open?.bonds, fresh: true, R: R} }
+fn has(v) = v != nil and Array.from(v).some(x => Math.abs(x) > 1e-4)
+pub fn shows() {
+  let m = material()
+  let R = m.R
+  let out = [["structure", t("Structure", "Estrutura", "Estructura"), "hub"]]
+  if R == nil { return out }
+  if has(R.moment) { out.push(["spin", t("Spin polarization", "Polarização de spin", "Polarización de espín"), "swap_vert"]) }
+  if has(R.charge) { out.push(["charge", t("Charge polarization", "Polarização de carga", "Polarización de carga"), "bolt"]) }
+  for i, x in R.states ?? [] { let name = x.name + ((R.states ?? []).some(y => y != x and y.name == x.name) ? (x.channel == 0 ? " ↑" : " ↓") : "")
+    out.push(["state-{i}", t("State {name}", "Estado {name}", "Estado {name}"), "blur_on"]) }
+  if (R.phonons?.modes ?? []).length > 0 { out.push(["vibration", t("Vibrations", "Vibrações", "Vibraciones"), "graphic_eq"]) }
+  return out
+}
+fn state_now(R) = fig.show.startsWith("state-") ? (R?.states ?? [])[Number(fig.show.slice(6))] : nil
+fn mode_now(R) { let m = (R?.phonons?.modes ?? [])[fig.q] ?? (R?.phonons?.modes ?? [])[0]
+  if m == nil { return nil }
+  let n = m.f.length
+  # the first one that is not the whole material moving
+  let first = Array.from(m.f).findIndex(f => f > 1.0)
+  let b = Math.min(n - 1, fig.mode ?? Math.max(0, first))
+  return {q: m, b: b, n: n, f: m.f[b], re: Array.from(m.re.slice(b * n, b * n + n)), im: Array.from(m.im.slice(b * n, b * n + n))} }
+fn copies_of(s) {
+  if fig.copies != nil { return s.pbc.map((p, a) => p ? fig.copies[a] : 1) }
+  let d = s.pbc.filter(p => p).length
+  let cloudy = fig.show != "structure" and fig.show != "vibration"
+  let n = d == 0 ? 1 : Math.max(1, Math.min([4, cloudy ? 4 : 5, 2][d - 1], Math.floor(Math.pow((cloudy ? 90 : 160) / Math.max(1, s.atoms.length), 1 / d) + 0.2)))
+  return s.pbc.map(p => p ? n : 1)
+}
+
+# ---------- the scene at a moment ----------
+fn mix_lists(a, b, f) = a == nil or b == nil or a.length != b.length ? (f < 0.5 ? a : b) : Float64Array.from(a, (x, i) => x * (1 - f) + b[i] * f)
+# between two studies of an animation
+fn between(u: float) {
+  let list = frames.list
+  let x = u * (list.length - 1)
+  let i = Math.min(list.length - 2, Math.floor(x))
+  let f = x - i
+  let [a, b] = [list[i], list[i + 1]]
+  let same = a.structure.atoms.length == b.structure.atoms.length
+  let near = f < 0.5 ? a : b
+  if not same { return near + {x: frames.x[i] * (1 - f) + frames.x[i + 1] * f} }
+  let line = (p, q) => p.map((v, k) => v * (1 - f) + q[k] * f)
+  let S_ = near.structure + {atoms: a.structure.atoms.map((p, k) => [p[0]] + line(p.slice(1), b.structure.atoms[k].slice(1))), cell: a.structure.cell.map((v, k) => line(v, b.structure.cell[k]))}
+  # a state may come back with the other sign
+  let states = a.states == nil or b.states == nil ? near.states : a.states.map((s, k) => { let o = b.states[k]
+    if s.re == nil or o?.re == nil or s.re.length != o.re.length { return near.states[k] ?? s }
+    var dot = 0.0
+    for q in 0..s.re.length { dot += s.re[q] * o.re[q] + (s.im == nil or o.im == nil ? 0.0 : s.im[q] * o.im[q]) }
+    let g = dot < 0 ? -f : f
+    return s + {re: Float64Array.from(s.re, (v, q) => v * (1 - f) + o.re[q] * g), im: s.im == nil or o.im == nil ? nil : Float64Array.from(s.im, (v, q) => v * (1 - f) + o.im[q] * g), e: s.e * (1 - f) + o.e * f} })
+  return near + {structure: S_, charge: mix_lists(a.charge, b.charge, f), moment: mix_lists(a.moment, b.moment, f), states: states, gap: a.gap * (1 - f) + b.gap * f, x: frames.x[i] * (1 - f) + frames.x[i + 1] * f}
+}
+let ease = x => x * x * (3 - 2 * x)
+fn sweeping() = fig.change == "sweep" and frames != nil
+# what the figure shows at the moment `u` of the animation, from 0 to 1
+fn source(u: float) {
+  let m = material()
+  if not sweeping() or m.R == nil { return m }
+  # there and back, so that the animation can repeat
+  let g = between(ease(u < 0.5 ? 2 * u : 2 - 2 * u))
+  return {structure: g.structure, bonds: g.bonds, fresh: true, R: m.R + g, x: g.x}
+}
+fn key_of(m, u, copies) = [S.results_of.length, fig.show, copies.join("x"), sweeping() ? u.toFixed(4) : "-", frames?.key ?? "", S.results?.times?.total ?? 0].join("|")
+async fn cloud_at(m, u: float, copies, sharp) {
+  let R = m.R
+  let x = state_now(R)
+  let values = fig.show == "spin" ? R.moment : fig.show == "charge" ? R.charge : nil
+  if not fig.cloud or (x == nil and values == nil) or (x != nil and x.re == nil) { return nil }
+  let phase = fig.change == "wave" and x != nil ? 2 * Math.PI * u * fig.cycles : 0.0
+  let grid = key_of(m, u, copies) + (sharp ? "|fine" : "")
+  let key = "{grid}|{fig.share}|{phase.toFixed(3)}"
+  if clouds.has(key) { return clouds.get(key) }
+  let light = {structure: m.structure, orbitals: R.orbitals, frames: R.frames}
+  let o = {key: grid, R: light, copies: copies, points: sharp ? 2.4e6 : 9e5, share: fig.share, phase: phase}
+  if x != nil { o.state = x } else { o.values = Float64Array.from(values)
+    # the level stays with the largest moment of the whole animation, so that growing spins grow
+    if sweeping() { let top = Math.max(1e-9, ...frames.list.flatMap(g => Array.from((fig.show == "spin" ? g.moment : g.charge) ?? [0.0]).map(v => Math.abs(v))))
+      let here = Math.max(1e-9, ...Array.from(values).map(v => Math.abs(v)))
+      o.scale = Math.min(50, top / here) } }
+  let c = await ask_artist("cloud", o)
+  if clouds.size > 260 { clouds.delete(clouds.keys().next().value) }
+  clouds.set(key, c)
+  return c
+}
+async fn compose(u: float, sharp = false) {
+  let m = source(u)
+  let s = m.structure
+  if s == nil or s.atoms.length == 0 { return nil }
+  let R = m.R
+  let copies = copies_of(s)
+  let o = {structure: s, bonds: m.bonds, style: fig.style, copies: copies, box: fig.box, elements: S.config.elements, pair: fig.pair, alpha: fig.alpha}
+  let words = []
+  var title = ""
+  var legend = fig.legend ? element_legend(s, S.config.elements) : []
+  let two = PAIRS[fig.pair]
+  if R != nil and (fig.show == "spin" or fig.show == "charge") {
+    let v = fig.show == "spin" ? R.moment : R.charge
+    if v != nil and v.length == s.atoms.length {
+      if fig.paint { o.values = v }
+      if fig.arrows and fig.show == "spin" { o.arrows = {values: v, axis: fig.axis, long: fig.long, thick: 0.1}
+        if sweeping() { let top = Math.max(1e-9, ...frames.list.flatMap(g => Array.from(g.moment ?? [0.0]).map(x => Math.abs(x))))
+          o.arrows.long = fig.long * Math.max(0.02, Math.max(...Array.from(v).map(x => Math.abs(x)))) / top } }
+      if fig.dipole and fig.show == "charge" { let d = dipole(R + {structure: s})
+        if d != nil and d.size > 0.02 { o.dipole = {vector: d.vector, size: d.size, long: 4.0}
+          title = "p = {show(d.size, 3)} e·Å = {show(d.debye, 3)} D" } }
+      if fig.legend { let top = Math.max(...Array.from(v).map(x => Math.abs(x)))
+        legend = fig.show == "spin" ? [[two[0], t("spin up", "spin para cima", "espín arriba")], [two[1], t("spin down", "spin para baixo", "espín abajo")]] + (top > 0 ? [["", t("largest {show(top, 3)} μB", "máximo {show(top, 3)} μB", "máximo {show(top, 3)} μB")]] : []) : [[two[0], t("fewer electrons", "menos elétrons", "menos electrones")], [two[1], t("more electrons", "mais elétrons", "más electrones")], ["", t("largest {show(top, 3)} e", "máximo {show(top, 3)} e", "máximo {show(top, 3)} e")]] }
+    }
+  }
+  let x = state_now(R)
+  if x != nil { title = "{x.name}, E − EF = {show(x.e - R.fermi, 3)} eV"
+    if fig.legend { legend = [[two[0], t("positive part", "parte positiva", "parte positiva")], [two[1], t("negative part", "parte negativa", "parte negativa")]] + legend } }
+  if fig.show == "vibration" and R != nil { let m = mode_now(R)
+    if m != nil { let turns = fig.change == "vibrate" ? 2 * Math.PI * u * fig.cycles : 0.0
+      o.moves = {re: m.re, im: m.im, phase: turns, size: fig.change == "vibrate" ? fig.size : 0.0, show: fig.arrows, long: 1.5}
+      title = "{show(m.f, 2)} THz, {show(m.f * 33.3564095, 0)} cm⁻¹" } }
+  o.cloud = await cloud_at(m, u, copies, sharp)
+  let scene = build(o)
+  if fig.distances { for l in distance_labels(s, m.bonds, {how: "all", digits: 3, cells: scene.cells}) { words.push(l) } }
+  var plot = nil
+  if sweeping() { let v = m.x
+    title = "{short(frames.what)} = {show(v, 3)}"
+    let y = fig.show == "spin" ? frames.list.map(g => Math.max(...Array.from(g.moment ?? [0.0]).map(q => Math.abs(q)))) : fig.show == "charge" ? frames.list.map(g => dipole(g)?.size ?? 0.0) : frames.list.map(g => g.gap)
+    plot = {x: frames.x, y: y, now: v, xname: sweep_name(frames.what), yname: fig.show == "spin" ? t("largest moment (μB)", "maior momento (μB)", "mayor momento (μB)") : fig.show == "charge" ? t("dipole (e·Å)", "dipolo (e·Å)", "dipolo (e·Å)") : "gap (eV)", color: "#0f7b6c"} }
+  return {scene: scene, words: words, title: fig.title ? title : "", legend: legend, plot: plot, structure: s}
+}
+fn short(what) = what.startsWith("fields.electric") ? "E" + ["x", "y", "z"][Number(what.slice(-1))] : what == "terms.hubbard.u" ? "U" : what.startsWith("strain") ? "ε" : what.endsWith(".to") ? "d" : what.split(".").pop()
+fn look() = {finish: fig.finish, bright: fig.bright, floor: fig.floor == "none" ? nil : fig.floor, shadow: fig.dark, fog: fig.fog, paper: fig.back == "clear" ? nil : fig.back == "black" ? [0.0, 0.0, 0.0] : [1.0, 1.0, 1.0]}
+# the camera at a moment
+fn camera_at(u: float) {
+  let c = cam + {perspective: fig.perspective}
+  if fig.camera == "turn" { return c + {rot: around(c.rot, 2 * Math.PI * u)} }
+  if fig.camera == "swing" { return c + {rot: around(c.rot, Math.sin(2 * Math.PI * u) * fig.swing * Math.PI / 180)} }
+  return c
+}
+# a frame that holds the material during the whole trip of the camera
+async fn fit_trip() {
+  let x = await compose(0.0)
+  if x == nil { return nil }
+  let all = Array.from({length: 16}, (_, i) => fit(camera_at(i / 16), x.scene, ratio(), bands(x)))
+  let mean = [0, 1].map(k => (Math.max(...all.map(c => c.pan[k])) + Math.min(...all.map(c => c.pan[k]))) / 2)
+  cam = cam + {target: all[0].target, pan: mean, half: Math.max(...all.map(c => c.half + Math.max(Math.abs(c.pan[0] - mean[0]) / ratio(), Math.abs(c.pan[1] - mean[1]))))}
+}
+# about the vertical of the screen, or about the axis of the material when that stands up
+fn around(rot, a: float) { let r = turn("y", a)
+  return r.map(p => [0, 1, 2].map(j => p[0] * rot[0][j] + p[1] * rot[1][j] + p[2] * rot[2][j])) }
+fn ratio() { let [a, b] = fig.shape.split(":").map(Number)
+  return a / b }
+# the parts of the height that the words need, above and below
+fn bands(x) { let line = fig.pt / 72 * 2.54 / (paper_cm() / ratio())
+  let rows = x.legend.length == 0 and x.title == "" ? 0.0 : x.legend.length > 4 or (paper_cm() < 12 and x.title != "" and x.legend.length > 1) ? 3.4 : 2.0
+  return [Math.min(0.3, rows * line), Math.min(0.3, (fig.bar and fig.camera == "still" ? 2.4 : 0.0) * line), x.plot == nil ? 0.0 : CHART + 0.02] }
+fn paint_words(c, w, h_, x, view, size) { annotate(c, {w: w, h: h_, cam: view, pt: size, size: fig.pt, dark: fig.back == "black", words: x.words, bar: fig.bar and fig.camera == "still", axes: fig.axes, legend: x.legend, title: x.title, plot: x.plot}) }
+
+# ---------- the window ----------
+let holder = h("div", {class: "fig-window"})
+let glass = h("canvas", {class: "fig-words"})
+var now = nil                # the scene on the screen
+var pass = 0
+var moving = 0
+var asked = false
+var turn_number = 0
+fn room() { let r = holder.getBoundingClientRect()
+  return [Math.max(2, r.width), Math.max(2, r.height)] }
+pub async fn refresh(place = false) {
+  if S.tab != "figures" or R3 == nil { return nil }
+  turn_number += 1
+  let mine = turn_number
+  var x = nil
+  try { x = await compose(clock) } catch e { toast(e.message, "bad") }
+  if mine != turn_number { return nil }
+  now = x
+  if x == nil { return nil }
+  let mark = "{fig.show.startsWith("state") or fig.show == "spin" or fig.show == "charge" ? "cloud" : fig.show}|{S.results_of.length}|{x.structure.atoms.length}|{x.plot != nil}|{fig.shape}|{copies_of(x.structure).join()}"
+  if place or mark != placed { if placed == "" or place { cam = fit(cam + {perspective: fig.perspective}, x.scene, ratio(), bands(x)) } else if mark != placed { cam = fit(cam, x.scene, ratio(), bands(x)) }
+    placed = mark }
+  R3.scene(x.scene)
+  again()
+}
+fn again() { pass = 0
+  holder.dataset.ready = "no"
+  if not asked { asked = true
+    requestAnimationFrame(tick) } }
+var coarse = 1.0             # a weak graphics card gets a smaller preview, never a stuck page
+var speed = 6                # drawings in each turn of the screen, as many as fit
+fn tick() {
+  asked = false
+  if S.tab != "figures" or now == nil or busy != nil or not holder.isConnected { return nil }
+  let [w, h_] = room()
+  let quick = moving > Date.now() or playing
+  let d = Math.min(2, window.devicePixelRatio ?? 1) * (quick ? 0.6 : 1.0) * coarse
+  let many = quick ? 16 : 96
+  let t0 = performance.now()
+  let view = camera_at(clock)
+  let W = Math.round(w * d)
+  let H = Math.round(h_ * d)
+  R3.canvas.style.visibility = ""
+  R3.step(quick ? 0 : pass, many, view, W, H, look(), quick ? Math.min(many, Math.max(3, speed)) : speed)
+  let took = performance.now() - t0
+  if speed <= 1 and took > 70 and coarse > 0.4 { coarse = Math.max(0.4, coarse * 0.75)
+    pass = -speed }
+  speed = Math.max(1, Math.min(24, Math.round(speed * (took > 45 ? 0.6 : took < 14 ? 1.5 : 1.0))))
+  if pass == 0 or quick { let e = Math.min(2, window.devicePixelRatio ?? 1)
+    glass.width = Math.round(w * e)
+    glass.height = Math.round(h_ * e)
+    let c = glass.getContext("2d")
+    c.clearRect(0, 0, glass.width, glass.height)
+    # the words as large as they will be on paper
+    paint_words(c, glass.width, glass.height, now, view, glass.width / (paper_cm() / 2.54 * 72)) }
+  pass += speed
+  if not quick and pass >= many { if coarse < 1 { full(w, h_, view) } else { holder.dataset.ready = "yes" } }
+  if (not quick and pass < many) or (quick and not playing) { asked = true
+    if took > 70 { setTimeout(tick, 30) } else { requestAnimationFrame(tick) } }
+}
+# a weak graphics card also ends with a sharp picture: made slowly, in pieces, over the small one
+async fn full(w, h_, view) {
+  let mine = turn_number
+  let c = glass.getContext("2d")
+  let old = document.createElement("canvas")
+  old.width = R3.canvas.width
+  old.height = R3.canvas.height
+  old.getContext("2d").drawImage(R3.canvas, 0, 0)
+  let put = p => { c.clearRect(0, 0, glass.width, glass.height)
+    c.drawImage(p, 0, 0, glass.width, glass.height)
+    paint_words(c, glass.width, glass.height, now, view, glass.width / (paper_cm() / 2.54 * 72)) }
+  let free = () => mine == turn_number and pass >= 96 and busy == nil and not playing and moving < Date.now() and S.tab == "figures"
+  R3.canvas.style.visibility = "hidden"
+  put(old)
+  try { put(await R3.picture(view, glass.width, glass.height, look(), 24, async _ => { await Promise(done => setTimeout(done, 15))
+      if not free() { throw Error("left") } }))
+    holder.dataset.ready = "yes" } catch e { if e.message != "left" { console.warn(e) } }
+}
+# ---------- playing ----------
+async fn play() {
+  playing = true
+  draw_bar()
+  let long = fig.seconds * 1000
+  var start = Date.now() - clock * long
+  while playing and S.tab == "figures" {
+    clock = ((Date.now() - start) / long) % 1
+    if fig.change != "none" {
+      # moments on a fixed grid, so that each cloud is made once
+      let n = Math.max(12, Math.round(fig.seconds * (fig.show.startsWith("state") or fig.show == "spin" or fig.show == "charge" ? 8 : 30)))
+      let u = Math.floor(clock * n) / n
+      let before = Date.now()
+      let x = await compose(u)
+      if not playing { break }
+      if x != nil { now = x
+        R3.scene(x.scene) }
+      # the clock waits for a slow picture
+      if Date.now() - before > 60 { start += Date.now() - before - 60 }
+    }
+    let e = document.querySelector("#fig-time")
+    if e != nil { e.value = str(Math.round(clock * 1000)) }
+    again()
+    await Promise(done => requestAnimationFrame(done))
+  }
+}
+fn stop() { playing = false
+  draw_bar()
+  refresh() }
+
+# ---------- files ----------
+pub fn paper_cm() = fig.paper == "one" ? 8.6 : fig.paper == "two" ? 17.8 : fig.paper == "slide" ? 25.4 : fig.cm
+fn pixels() { let w = Math.min(12000, Math.round(paper_cm() / 2.54 * fig.dpi))
+  return [w, Math.round(w / ratio())] }
+fn work(words) { busy = {words: words, share: 0.0, stop: false}
+  playing = false
+  draw_bar() }
+async fn part(share) { if busy == nil { return nil }
+  if busy.stop { throw Error(t("Stopped.", "Parado.", "Detenido.")) }
+  busy.share = share
+  let e = document.querySelector("#fig-share")
+  if e != nil { e.style.width = "{(share * 100).toFixed(1)}%" }
+  await Promise(done => setTimeout(done, 0)) }
+fn rest() { busy = nil
+  if S.tab == "figures" { draw_bar()
+    refresh() } }
+# one picture, with its words, on a canvas of w x h. Words are sized for a page `cm` wide
+async fn picture_at(u: float, w, h_, many, sharp, cm, on_part = nil) {
+  let x = await compose(u, sharp)
+  R3.scene(x.scene)
+  let view = camera_at(u)
+  let c = await R3.picture(view, w, h_, look(), many, on_part)
+  paint_words(c.getContext("2d"), w, h_, x, view, w / (cm / 2.54 * 72))
+  return c
+}
+fn name_now() { let x = state_now(material().R)
+  return "{file_name()}-{x == nil ? fig.show : x.name.replace("+", "plus") + ((material().R.states ?? []).some(y => y.channel != x.channel) ? (x.channel == 0 ? "-up" : "-down") : "")}" }
+pub async fn still(many = 0) {
+  let [w, h_] = pixels()
+  return await with_dpi(await png_of(await picture_at(clock, w, h_, many > 0 ? many : fig.quality * 2, true, paper_cm(), part)), fig.dpi)
+}
+async fn save_still() { work(t("Making the picture", "Fazendo a imagem", "Haciendo la imagen"))
+  try { save_file(name_now() + ".png", await still())
+    toast(t("Saved, {pixels().join(" × ")} px at {fig.dpi} dpi.", "Salva, {pixels().join(" × ")} px a {fig.dpi} dpi.", "Guardada, {pixels().join(" × ")} px a {fig.dpi} dpi."), "good") } catch e { toast(e.message, "bad") }
+  rest() }
+async fn save_vector() {
+  let x = await compose(clock, false)
+  let w = 1000.0
+  let svg = vector(x.scene, camera_at(clock), w, w / ratio(), {cm: paper_cm().toFixed(2), paper: fig.back == "clear" ? nil : fig.back == "black" ? "#000" : "#fff"})
+  # the words, written with the same routine on something that keeps them as text
+  let ink = words_to_svg(x, w, w / ratio())
+  save_file(name_now() + ".svg", svg.replace("</svg>", ink + "</svg>"), "image/svg+xml")
+}
+# a canvas that writes SVG: only what `annotate` uses
+fn words_to_svg(x, w: float, h_: float) {
+  let out = []
+  var d = ""
+  let esc = s => str(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  let c = {fillStyle: "#000", strokeStyle: "#000", lineWidth: 1.0, globalAlpha: 1.0, font: "", textAlign: "left", textBaseline: "middle", lineJoin: "round", lineCap: "butt"}
+  let words = (s, x, y, how) => { let m = c.font.match(RegExp("(\\d+) ([\\d.]+)px"))
+    out.push("<text x=\"{x.toFixed(2)}\" y=\"{y.toFixed(2)}\" dy=\".35em\" font-size=\"{Number(m[2]).toFixed(2)}\" font-weight=\"{m[1]}\" text-anchor=\"{c.textAlign == "center" ? "middle" : c.textAlign == "right" ? "end" : "start"}\" {how}>{esc(s)}</text>") }
+  c.beginPath = () => { d = "" }
+  c.moveTo = (x, y) => { d += "M{x.toFixed(2)} {y.toFixed(2)}" }
+  c.lineTo = (x, y) => { d += "L{x.toFixed(2)} {y.toFixed(2)}" }
+  c.arc = (x, y, r, a, b) => { d += "M{(x - r).toFixed(2)} {y.toFixed(2)}a{r.toFixed(2)} {r.toFixed(2)} 0 1 0 {(2 * r).toFixed(2)} 0a{r.toFixed(2)} {r.toFixed(2)} 0 1 0 {(-2 * r).toFixed(2)} 0" }
+  c.fill = () => { out.push("<path d=\"{d}\" fill=\"{c.fillStyle}\"/>") }
+  c.stroke = () => { out.push("<path d=\"{d}\" fill=\"none\" stroke=\"{c.strokeStyle}\" stroke-width=\"{c.lineWidth.toFixed(2)}\"/>") }
+  c.measureText = s => { let g = glass.getContext("2d")
+    g.font = c.font
+    return g.measureText(s) }
+  c.fillRect = (x, y, w, h) => { out.push("<rect x=\"{x.toFixed(2)}\" y=\"{y.toFixed(2)}\" width=\"{w.toFixed(2)}\" height=\"{h.toFixed(2)}\" fill=\"{c.fillStyle}\" opacity=\"{c.globalAlpha}\"/>") }
+  c.strokeText = (s, x, y) => { words(s, x, y, "fill=\"none\" stroke=\"{c.strokeStyle}\" stroke-width=\"{c.lineWidth.toFixed(2)}\" stroke-linejoin=\"round\" opacity=\"{c.globalAlpha}\"") }
+  c.fillText = (s, x, y) => { words(s, x, y, "fill=\"{c.fillStyle}\"") }
+  paint_words(c, w, h_, x, camera_at(clock), w / (paper_cm() / 2.54 * 72))
+  return out.join("")
+}
+let VIDEO = {"360": 360, "720": 720, "1080": 1080, "1440": 1440, "2160": 2160}
+fn video_size() { let h_ = VIDEO[fig.video] ?? 1080
+  let w = Math.round(h_ * ratio())
+  # never wider than the usual screens of that height
+  let k = Math.min(1, h_ * 16 / 9 / w)
+  return [Math.round(w * k / 2) * 2, Math.round(h_ * k / 2) * 2] }
+pub fn moves() = fig.camera != "still" or fig.change != "none"
+pub async fn movie(kind) {
+  let many = Math.max(2, Math.round(fig.seconds * (kind == "gif" ? Math.min(20, fig.fps) : fig.fps)))
+  let fps = kind == "gif" ? Math.min(20, fig.fps) : fig.fps
+  var [w, h_] = video_size()
+  if kind == "gif" { let k = Math.min(1, 720 / Math.max(w, h_))
+    w = Math.round(w * k)
+    h_ = Math.round(h_ * k) }
+  let was = fig.back
+  if kind == "mp4" and fig.back == "clear" { fig.back = "white" }
+  let shot = async i => await picture_at(i / many, w, h_, Math.max(16, Math.round(fig.quality * (kind == "png" ? 1 : 0.6))), false, 13.0)
+  try { return kind == "gif" ? await make_gif(many, fps, shot, part) : kind == "png" ? await make_frames(many, shot, part) : await make_video(many, fps, shot, part) } catch e {
+    if e.message == "no video" { throw Error(t("This browser cannot write videos. Save the GIF or the PNG frames, or open the page in Chrome, Edge or Safari.", "Este navegador não grava vídeos. Salve o GIF ou os quadros PNG, ou abra a página no Chrome, Edge ou Safari.", "Este navegador no graba videos. Guarde el GIF o los cuadros PNG, o abra la página en Chrome, Edge o Safari.")) }
+    throw e } finally { fig.back = was }
+}
+async fn save_movie(kind) {
+  if not moves() { return toast(t("Choose what moves first: the camera, the state, the vibration or a field.", "Escolha antes o que se move: a câmera, o estado, a vibração ou um campo.", "Elija antes qué se mueve: la cámara, el estado, la vibración o un campo."), "bad") }
+  if fig.change == "sweep" and frames == nil { await calculate()
+    if frames == nil { return nil } }
+  work(t("Making the animation", "Fazendo a animação", "Haciendo la animación"))
+  try { save_file(name_now() + (kind == "png" ? "-frames.zip" : "." + kind), await movie(kind))
+    toast(t("Animation saved.", "Animação salva.", "Animación guardada."), "good") } catch e { toast(e.message, "bad") }
+  rest()
+}
+# ---------- the studies of an animation ----------
+fn frame_key() = [fig.what, fig.from, fig.to, fig.steps, S.results_of.length, JSON.stringify(S.config.structure).length].join("|")
+fn values_() = Array.from({length: fig.steps}, (_, i) => Number((fig.from + (fig.to - fig.from) * i / (fig.steps - 1)).toFixed(8)))
+async fn calculate() {
+  let x = values_()
+  let quiet = {bands: {on: false}, dos: {on: false}, masses: {on: false}, map: {on: false}, optics: {on: false}, topology: {on: false}, transport: {on: false}, energy: {on: false}, relax: {on: false}, eos: {on: false}, elastic: {on: false}, phonons: {on: false}, sweep: {on: false}, charges: {on: true}}
+  let configs = x.map(v => { let c = swept(S.config, fig.what, v)
+    c.study = (c.study ?? {}) + quiet + {states: ((c.study ?? {}).states ?? {}) + {on: true}}
+    return c })
+  try { let list = await run_frames(configs, S.config.elements)
+    frames = {key: frame_key(), list: list, x: x, what: fig.what}
+    clouds.clear() } catch e { frames = nil
+    toast(e.message, "bad") }
+  if S.tab == "figures" { tell("figures")
+    refresh() }
+}
+
+# ---------- everything at once ----------
+fn keep_made(name, blob, movie_) { made.push({name: name, blob: blob, url: URL.createObjectURL(blob), movie: movie_})
+  let e = document.querySelector("#fig-made")
+  if e != nil { redraw(e, gallery) } }
+# every figure that the results allow, and an animation of each one. o.movies: false leaves the animations out
+pub async fn make_all(o = {}) {
+  if R3 == nil or material().structure == nil { return nil }
+  let was = fig + {}
+  let view = cam
+  for m in made { URL.revokeObjectURL(m.url) }
+  made = []
+  work(t("Making every figure", "Fazendo todas as figuras", "Haciendo todas las figuras"))
+  try {
+    let list = shows().map(x => x[0]).filter((x, i, a) => not x.startsWith("state-") or a.filter(y => y.startsWith("state-")).indexOf(x) < 4)
+    for k, x in list {
+      fig.show = x
+      let name = (shows().find(y => y[0] == x) ?? [x, x])[1]
+      busy.words = "{name} ({k + 1}/{list.length})"
+      draw_bar()
+      fig.camera = was.camera
+      fig.change = "none"
+      clock = 0.0
+      let s = await compose(0.0)
+      cam = fit(view, s.scene, ratio(), bands(s))
+      keep_made("{name_now()}.png", await still(), false)
+      if o.movies != false {
+        fig.camera = x == "structure" or was.camera != "still" ? (was.camera == "still" ? "turn" : was.camera) : "swing"
+        fig.change = x.startsWith("state-") ? "wave" : x == "vibration" ? "vibrate" : was.change == "sweep" and frames != nil ? "sweep" : "none"
+        await fit_trip()
+        keep_made("{name_now()}.mp4", await movie("mp4"), true) }
+    }
+    toast(t("Every figure is ready.", "Todas as figuras estão prontas.", "Todas las figuras están listas."), "good")
+  } catch e { toast(e.message, "bad") }
+  for a, v in was { fig[a] = v }
+  cam = view
+  rest()
+  if S.tab == "figures" { tell("figures") }
+}
+# charts, tables, figures, coordinates and results in one folder
+pub async fn everything() {
+  let R = S.results
+  let base = file_name()
+  if made.length == 0 { await make_all()
+    if made.length == 0 { return nil } }
+  work(t("Putting the files together", "Juntando os arquivos", "Juntando los archivos"))
+  try {
+    let files = []
+    for m in made { files.push({name: "{base}/figures/{m.name}", bytes: Uint8Array(await m.blob.arrayBuffer())}) }
+    if R != nil { let list = specs(R)
+      let names = keys(list)
+      for i, k in names { let s = list[k]
+        files.push({name: "{base}/charts/{k}.svg", text: svg_file(s)})
+        files.push({name: "{base}/charts/{k}.png", bytes: Uint8Array(await (await png_file(s, 600)).arrayBuffer())})
+        await part((i + 1) / names.length) }
+      for x in tables(R) { files.push({name: "{base}/tables/{x.name}.csv", text: csv_of(R, x.name)}) }
+      let tex = await paper_file()
+      if tex != nil { files.push({name: "{base}/{base}.tex", text: tex}) }
+      files.push({name: "{base}/results.vellotb", text: JSON.stringify(pack(R))}) }
+    let s = material().structure
+    for k in ["xyz", "cif", "poscar"] { files.push({name: "{base}/{k == "poscar" ? "POSCAR" : base + "." + k}", text: await ask("export", {kind: k, structure: s})}) }
+    save_file("{base}-all.zip", Blob(zip_parts(files), {type: "application/zip"}), "application/zip")
+  } catch e { toast(e.message, "bad") }
+  rest()
+}
+# ---------- the page ----------
+fn set_(k, v) { fig[k] = v
+  tell("figures")
+  refresh() }
+fn gallery() = made.length == 0 ? nil : [h("h3", {class: "sub"}, t("Ready to download", "Pronto para baixar", "Listo para descargar")), h("div", {class: "made"}, made.map(m => h("figure", {}, m.movie ? h("video", {src: m.url, autoplay: "", loop: "", muted: "", playsinline: ""}) : h("img", {src: m.url, alt: m.name}), h("figcaption", {}, h("span", {}, m.name), button("", "download", _ => save_file(m.name, m.blob), {class: "tool", title: t("Download", "Baixar", "Descargar")})))))]
+let bar = h("div", {class: "fig-bar"})
+fn draw_bar() {
+  let R = material().R
+  if busy != nil { let k = button(t("Stop", "Parar", "Detener"), "stop", _ => { if busy != nil { busy.stop = true } })
+    return bar.replaceChildren(h("div", {class: "progress grow"}, h("div", {class: "row"}, h("b", {}, busy.words), k), h("div", {class: "bar"}, h("i", {id: "fig-share", style: "width:{(busy.share * 100).toFixed(1)}%"})))) }
+  let slider = h("input", {type: "range", id: "fig-time", min: "0", max: "1000", value: str(Math.round(clock * 1000)), "aria-label": t("Moment of the animation", "Momento da animação", "Momento de la animación")})
+  slider.addEventListener("input", _ => { playing = false
+    clock = Number(slider.value) / 1000
+    moving = Date.now() + 250
+    refresh() })
+  bar.replaceChildren(...[
+    moves() ? button("", playing ? "pause" : "play_arrow", _ => { if playing { stop() } else { play() } }, {class: "tool", title: playing ? t("Pause", "Pausar", "Pausar") : t("Play", "Tocar", "Reproducir"), key: "fig-play"}) : nil, moves() ? slider : h("span", {class: "grow note"}, t("Drag to turn, Shift moves, the wheel zooms.", "Arraste para girar, Shift move, a roda aproxima.", "Arrastre para girar, Shift mueve, la rueda acerca.")),
+    button(t("Picture", "Imagem", "Imagen"), "photo_camera", e => menu(e.currentTarget, [["photo", "PNG, {pixels().join(" × ")} px, {fig.dpi} dpi", () => { save_still() }], ["image", t("SVG, to edit as vectors", "SVG, para editar em vetor", "SVG, para editar como vectores"), () => { save_vector() }]] + (R != nil and fig.show != "structure" and fig.show != "vibration" ? [["view_in_ar", t("Cube file, for VESTA and VMD", "Arquivo cube, para VESTA e VMD", "Archivo cube, para VESTA y VMD"), () => { save_cube() }]] : [])), {class: "main", key: "fig-still"}),
+    button(t("Animation", "Animação", "Animación"), "movie", e => menu(e.currentTarget, [["movie", "MP4, {video_size().join(" × ")}", () => { save_movie("mp4") }], ["gif_box", "GIF", () => { save_movie("gif") }], ["photo_library", t("PNG frames in a zip", "Quadros PNG em um zip", "Cuadros PNG en un zip"), () => { save_movie("png") }]]), {key: "fig-movie"}),
+    button(t("Everything", "Tudo", "Todo"), "folder_zip", e => menu(e.currentTarget, [["auto_awesome_motion", t("Make every figure and animation", "Fazer todas as figuras e animações", "Hacer todas las figuras y animaciones"), () => { make_all() }], ["photo_library", t("Make every figure, without animations", "Fazer todas as figuras, sem animações", "Hacer todas las figuras, sin animaciones"), () => { make_all({movies: false}) }], ["folder_zip", t("Download everything: figures, charts, tables", "Baixar tudo: figuras, gráficos, tabelas", "Descargar todo: figuras, gráficos, tablas"), () => { everything() }]]), {key: "fig-all"})
+  ].filter(x => x != nil))
+}
+async fn save_cube() { let m = material()
+  try { let x = state_now(m.R)
+    let light = {structure: m.structure, orbitals: m.R.orbitals, frames: m.R.frames}
+    save_file(name_now() + ".cube", await ask_artist("cube", {R: light, copies: copies_of(m.structure), title: "VelloTB {name_now()}"} + (x != nil ? {state: x} : {values: Float64Array.from(fig.show == "spin" ? m.R.moment : m.R.charge)}))) } catch e { toast(e.message, "bad") } }
+let bound = {on: false}
+fn listen() {
+  if bound.on { return nil }
+  bound.on = true
+  let hands = Map()
+  var gap = 0.0
+  holder.addEventListener("pointerdown", e => { holder.setPointerCapture(e.pointerId)
+    hands.set(e.pointerId, [e.clientX, e.clientY]) })
+  let up = e => { hands.delete(e.pointerId)
+    gap = 0.0 }
+  holder.addEventListener("pointerup", up)
+  holder.addEventListener("pointercancel", up)
+  holder.addEventListener("pointermove", e => {
+    let was = hands.get(e.pointerId)
+    if was == nil or busy != nil { return nil }
+    hands.set(e.pointerId, [e.clientX, e.clientY])
+    let [dx, dy] = [e.clientX - was[0], e.clientY - was[1]]
+    let k = 2 * cam.half / room()[1]
+    if hands.size == 2 { let p = Array.from(hands.values())
+      let d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])
+      if gap > 0 { cam = cam + {half: Math.max(0.5, cam.half * gap / Math.max(10, d)), pan: [cam.pan[0] + dx / 2 * k, cam.pan[1] - dy / 2 * k]} }
+      gap = d }
+    else if e.shiftKey or e.buttons == 2 or e.buttons == 4 { cam = cam + {pan: [cam.pan[0] + dx * k, cam.pan[1] - dy * k]} }
+    else { let r = turn("y", dx * 0.008)
+      let q = turn("x", dy * 0.008)
+      let mul = (A, B) => [0, 1, 2].map(i => [0, 1, 2].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]))
+      cam = cam + {rot: mul(mul(r, q), cam.rot)} }
+    moving = Date.now() + 220
+    again()
+  })
+  holder.addEventListener("contextmenu", e => e.preventDefault())
+  holder.addEventListener("wheel", e => { e.preventDefault()
+    cam = cam + {half: Math.max(0.5, Math.min(4000, cam.half * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0016)))}
+    moving = Date.now() + 220
+    again() }, {passive: false})
+  if window.ResizeObserver != nil { let ro = extern js { (f) => new ResizeObserver(f) }
+    ro(() => again()).observe(holder) }
+}
+fn looks() = [seg(fig.style, [["ball", t("Balls", "Bolas", "Bolas")], ["stick", t("Sticks", "Varetas", "Varillas")], ["fill", t("Full", "Cheio", "Lleno")], ["wire", t("Lines", "Linhas", "Líneas")]], v => set_("style", v)),
+  choice(t("Finish", "Acabamento", "Acabado"), fig.finish, [["satin", t("satin", "acetinado", "satinado")], ["glossy", t("glossy", "brilhante", "brillante")], ["matte", t("matte", "fosco", "mate")], ["metal", t("metal", "metálico", "metálico")], ["ink", t("drawing, with outlines", "desenho, com contornos", "dibujo, con contornos")]], v => set_("finish", v), {wide: true, key: "fig-finish"}),
+  grid(choice(t("Background", "Fundo", "Fondo"), fig.back, [["white", t("white", "branco", "blanco")], ["clear", t("transparent", "transparente", "transparente")], ["black", t("black", "preto", "negro")]], v => set_("back", v), {key: "fig-back"}), choice(t("Shadow", "Sombra", "Sombra"), fig.floor, [["behind", t("on a wall behind", "em uma parede atrás", "en una pared detrás")], ["below", t("on a table below", "em uma mesa embaixo", "en una mesa debajo")], ["none", t("none", "nenhuma", "ninguna")]], v => set_("floor", v), {key: "fig-floor"})),
+  grid(num(t("Light", "Luz", "Luz"), Math.round(fig.bright * 100), v => set_("bright", v / 100), {unit: "%", whole: true, min: 20, max: 200, step: 5, key: "fig-light"}), num(t("Far parts fade", "Longe esmaece", "Lo lejano se desvanece"), Math.round(fig.fog * 100), v => set_("fog", v / 100), {unit: "%", whole: true, min: 0, max: 100, step: 5, key: "fig-fog"})),
+  choice(t("Point of view", "Ponto de vista", "Punto de vista"), "", [["", "-"], ["free", t("in perspective", "em perspectiva", "en perspectiva")], ["z", t("from the top (z)", "de cima (z)", "desde arriba (z)")], ["x", t("from the side (x)", "de lado (x)", "de lado (x)")], ["y", t("from the front (y)", "de frente (y)", "de frente (y)")]], v => { if v != "" { cam = cam + {rot: look_from(v)}
+    refresh(true) } }, {wide: true, key: "fig-view"}),
+  check(t("Perspective", "Perspectiva", "Perspectiva"), fig.perspective, v => set_("perspective", v)),
+  (material().structure?.pbc ?? []).some(p => p) ? grid(...["a", "b", "c"].map((k, i) => material().structure.pbc[i] ? num(t("Copies along {k}", "Cópias em {k}", "Copias en {k}"), copies_of(material().structure)[i], v => { let n = copies_of(material().structure)
+    n[i] = v
+    set_("copies", n) }, {whole: true, min: 1, max: 12, key: "fig-copy-" + k}) : nil)) : nil]
+fn words_part() = [check(t("Legend of the colors", "Legenda das cores", "Leyenda de los colores"), fig.legend, v => set_("legend", v)), check(t("Scale bar", "Barra de escala", "Barra de escala"), fig.bar, v => set_("bar", v)), check(t("Axes", "Eixos", "Ejes"), fig.axes, v => set_("axes", v)), check(t("Distances on the bonds", "Distâncias nas ligações", "Distancias en los enlaces"), fig.distances, v => set_("distances", v)), check(t("Name and value", "Nome e valor", "Nombre y valor"), fig.title, v => set_("title", v)), check(t("Frame of the cell", "Contorno da célula", "Marco de la celda"), fig.box, v => set_("box", v)),
+  num(t("Size of the letters on paper", "Tamanho das letras no papel", "Tamaño de las letras en papel"), fig.pt, v => set_("pt", v), {unit: "pt", min: 4, max: 40, step: 0.5, key: "fig-pt"})]
+fn content(R) {
+  let x = fig.show
+  if x == "structure" { return nil }
+  let two = keys(PAIRS).map(k => { let b = h("button", {type: "button", class: "pair" + (fig.pair == k ? " on" : ""), title: k, "aria-pressed": fig.pair == k ? "true" : "false"}, h("i", {style: "background:{PAIRS[k][0]}"}), h("i", {style: "background:{PAIRS[k][1]}"}))
+    b.addEventListener("click", _ => set_("pair", k))
+    return b })
+  let cloud = [check(x.startsWith("state") ? t("Orbitals in space", "Orbitais no espaço", "Orbitales en el espacio") : t("Density in space", "Densidade no espaço", "Densidad en el espacio"), fig.cloud, v => set_("cloud", v)),
+    fig.cloud ? grid(num(t("Part inside", "Parte dentro", "Parte dentro"), Math.round(fig.share * 100), v => set_("share", v / 100), {unit: "%", whole: true, min: 5, max: 99, step: 5, key: "fig-share-in", help: t("How much of the whole the surface holds", "Quanto do total a superfície contém", "Cuánto del total contiene la superficie")}), num(t("Opacity", "Opacidade", "Opacidad"), Math.round(fig.alpha * 100), v => set_("alpha", v / 100), {unit: "%", whole: true, min: 10, max: 100, step: 5, key: "fig-alpha"})) : nil]
+  if x == "spin" { return cloud + [check(t("Arrows on the atoms", "Setas nos átomos", "Flechas en los átomos"), fig.arrows, v => set_("arrows", v)), fig.arrows ? grid(choice(t("They point along", "Apontam em", "Apuntan en"), fig.axis, [["z", "z"], ["x", "x"], ["y", "y"]] + (R?.structure?.normals != nil ? [["normal", t("the normal", "a normal", "la normal")]] : []), v => set_("axis", v), {key: "fig-axis"}), num(t("Length", "Comprimento", "Longitud"), fig.long, v => set_("long", v), {unit: "Å", min: 0.2, max: 20, step: 0.2, key: "fig-long"})) : nil, check(t("Atoms in the colors of the spin", "Átomos nas cores do spin", "Átomos en los colores del espín"), fig.paint, v => set_("paint", v)), h("div", {class: "row"}, two)] }
+  if x == "charge" { return cloud + [check(t("Arrow of the dipole", "Seta do dipolo", "Flecha del dipolo"), fig.dipole, v => set_("dipole", v)), check(t("Atoms in the colors of the charge", "Átomos nas cores da carga", "Átomos en los colores de la carga"), fig.paint, v => set_("paint", v)), h("div", {class: "row"}, two)] }
+  if x == "vibration" { let q = R.phonons.modes
+    let m = q[fig.q] ?? q[0]
+    return [grid(choice(t("Point of the zone", "Ponto da zona", "Punto de la zona"), fig.q, q.map((p, i) => [i, p.name.replace("G", "Γ")]), v => set_("q", v), {key: "fig-q"}), choice(t("Vibration", "Vibração", "Vibración"), mode_now(R).b, Array.from(m.f, (f, i) => [i, "{i + 1}: {show(f, 2)} THz"]), v => set_("mode", v), {key: "fig-mode"})), grid(num(t("Size of the motion", "Tamanho do movimento", "Tamaño del movimiento"), fig.size, v => set_("size", v), {unit: "Å", min: 0.05, max: 3, step: 0.05, key: "fig-motion"})), check(t("Arrows on the atoms", "Setas nos átomos", "Flechas en los átomos"), fig.arrows, v => set_("arrows", v))] }
+  return cloud + [h("div", {class: "row"}, two)]
+}
+fn motion(R) {
+  let changes = [["none", t("nothing", "nada", "nada")]] + (fig.show.startsWith("state") ? [["wave", t("the state in time", "o estado no tempo", "el estado en el tiempo")]] : []) + (fig.show == "vibration" ? [["vibrate", t("the atoms vibrate", "os átomos vibram", "los átomos vibran")]] : []) + (R != nil and fig.show != "vibration" ? [["sweep", t("a field, a strain, a distance...", "um campo, uma deformação, uma distância...", "un campo, una deformación, una distancia...")]] : [])
+  if not changes.some(c => c[0] == fig.change) { fig.change = "none" }
+  let out = [grid(choice(t("The camera", "A câmera", "La cámara"), fig.camera, [["still", t("stays", "parada", "quieta")], ["turn", t("goes around", "dá a volta", "da la vuelta")], ["swing", t("swings", "balança", "se balancea")]], async v => { fig.camera = v
+      tell("figures")
+      if v != "still" { await fit_trip()
+        play() } else { refresh() } }, {key: "fig-camera"}), choice(t("What changes", "O que muda", "Qué cambia"), fig.change, changes, v => { fig.change = v
+      tell("figures")
+      if v != "none" and v != "sweep" { play() } else { refresh() } }, {key: "fig-change"})),
+    grid(num(t("Duration", "Duração", "Duración"), fig.seconds, v => set_("seconds", v), {unit: "s", min: 1, max: 120, step: 1, key: "fig-seconds"}), choice(t("Frames per second", "Quadros por segundo", "Cuadros por segundo"), fig.fps, [[12, "12"], [24, "24"], [30, "30"], [60, "60"]], v => set_("fps", v), {key: "fig-fps"}), choice(t("Video", "Vídeo", "Video"), fig.video, [["360", "360, " + t("small", "pequeno", "pequeño")], ["720", "HD 720"], ["1080", "Full HD 1080"], ["1440", "1440"], ["2160", "4K 2160"]], v => set_("video", v), {key: "fig-video"}))]
+  if fig.camera == "swing" { out.push(grid(num(t("Swing", "Balanço", "Balanceo"), fig.swing, v => set_("swing", v), {unit: "°", min: 1, max: 180, key: "fig-swing"}))) }
+  if fig.change == "wave" or fig.change == "vibrate" { out.push(grid(num(t("Cycles", "Ciclos", "Ciclos"), fig.cycles, v => set_("cycles", v), {whole: true, min: 1, max: 60, key: "fig-cycles"}))) }
+  if fig.change == "sweep" {
+    let things = sweep_things().filter(x => not x[0].startsWith("structure.build") or ["bond", "gap", "a", "buckling"].some(k => x[0].endsWith("." + k)))
+    if fig.what == "" or not things.some(x => x[0] == fig.what) { fig.what = things.length > 0 ? things[0][0] : "strain.x"
+      usual_range() }
+    out.push(choice(t("Changes", "Muda", "Cambia"), fig.what, things, v => { fig.what = v
+      usual_range()
+      frames = nil
+      tell("figures") }, {wide: true, key: "fig-what"}),
+      grid(num(t("From", "De", "Desde"), fig.from, v => { fig.from = v
+        tell("figures") }, {key: "fig-from"}), num(t("To", "Até", "Hasta"), fig.to, v => { fig.to = v
+        tell("figures") }, {key: "fig-to"}), num(t("Studies", "Estudos", "Estudios"), fig.steps, v => { fig.steps = v
+        tell("figures") }, {whole: true, min: 3, max: 60, key: "fig-steps"})),
+      S.running?.kind == "frames" ? progress_box() : button(frames != nil and frames.key == frame_key() ? t("Calculate again", "Calcular de novo", "Calcular de nuevo") : t("Calculate the frames", "Calcular os quadros", "Calcular los cuadros"), "play_arrow", async _ => { await calculate()
+        if frames != nil { play() } }, {class: "main", key: "fig-calc"}))
+  }
+  return out
+}
+fn usual_range() { let w = fig.what
+  let now = w.endsWith(".to") or w.startsWith("structure.build") ? read(w) : nil
+  let r = w.startsWith("fields.electric") ? [0.0, 0.5] : w == "terms.hubbard.u" ? [0.0, 5.0] : w.startsWith("strain") ? [-8.0, 8.0] : now is num ? [Number((now * 0.92).toFixed(3)), Number((now * 1.08).toFixed(3))] : [0.0, 1.0]
+  fig.from = r[0]
+  fig.to = r[1] }
+fn size_part() = [seg(fig.paper, [["one", t("1 column", "1 coluna", "1 columna")], ["two", t("2 columns", "2 colunas", "2 columnas")], ["slide", t("Slide", "Slide", "Diapositiva")], ["own", t("Other", "Outro", "Otro")]], v => set_("paper", v)),
+  grid(fig.paper == "own" ? num(t("Width", "Largura", "Ancho"), fig.cm, v => set_("cm", v), {unit: "cm", min: 1, max: 120, step: 0.1, key: "fig-cm"}) : nil, choice(t("Shape", "Formato", "Formato"), fig.shape, [["4:3", "4:3"], ["16:9", "16:9"], ["1:1", "1:1"], ["3:2", "3:2"], ["2:1", "2:1"], ["3:4", "3:4"]], v => { fig.shape = v
+    tell("figures")
+    setTimeout(() => refresh(true), 30) }, {key: "fig-shape"}), choice(t("Dots per inch", "Pontos por polegada", "Puntos por pulgada"), fig.dpi, [[300, "300"], [600, "600"], [1200, "1200"]], v => set_("dpi", v), {key: "fig-dpi"}), choice(t("Smoothness", "Suavidade", "Suavidad"), fig.quality, [[24, t("quick", "rápida", "rápida")], [64, t("fine", "fina", "fina")], [160, t("finest", "finíssima", "finísima")]], v => set_("quality", v), {key: "fig-quality"})),
+  note(t("{paper_cm()} cm wide, {pixels().join(" × ")} pixels.", "{paper_cm()} cm de largura, {pixels().join(" × ")} pixels.", "{paper_cm()} cm de ancho, {pixels().join(" × ")} píxeles."))]
+pub fn page() {
+  if R3 == nil { try { R3 = make_renderer() } catch e { console.error(e) } }
+  if R3 == nil { return h("div", {class: "empty"}, icon("photo_camera"), h("h2", {}, t("This browser cannot draw the figures", "Este navegador não consegue desenhar as figuras", "Este navegador no puede dibujar las figuras")), h("p", {}, t("They need WebGL 2. The camera button over the drawing still saves pictures.", "Elas precisam do WebGL 2. O botão da câmera sobre o desenho ainda salva imagens.", "Necesitan WebGL 2. El botón de la cámara sobre el dibujo todavía guarda imágenes."))) }
+  let m = material()
+  let list = shows()
+  if not list.some(x => x[0] == fig.show) { fig.show = "structure" }
+  listen()
+  holder.style.aspectRatio = str(ratio())
+  holder.style.width = "min(100%, calc((100vh - 190px) * {ratio().toFixed(4)}))"
+  holder.className = "fig-window " + fig.back
+  if R3.canvas.parentNode != holder { holder.replaceChildren(R3.canvas, glass) }
+  draw_bar()
+  setTimeout(() => refresh(), 0)
+  let what = h("div", {class: "fig-shows", role: "group", "aria-label": t("What to show", "O que mostrar", "Qué mostrar")}, list.map(x => { let b = h("button", {type: "button", class: fig.show == x[0] ? "on" : "", "aria-pressed": fig.show == x[0] ? "true" : "false", "data-key": "show-" + x[0]}, icon(x[2]), h("span", {}, x[1]))
+    b.addEventListener("click", _ => { playing = false
+      fig.show = x[0]
+      fig.change = "none"
+      tell("figures") })
+    return b }))
+  let missing = m.fresh ? (list.length > 1 ? nil : note(t("Spin and charge appear here when the study has them: turn on Hubbard U or self-consistent charges in Model.", "Spin e carga aparecem aqui quando o estudo os tem: ligue o Hubbard U ou as cargas autoconsistentes em Modelo.", "El espín y la carga aparecen aquí cuando el estudio los tiene: active Hubbard U o las cargas autoconsistentes en Modelo."))) : h("div", {class: "row"}, note(t("Run the study to also see its states, spin and charge.", "Rode o estudo para ver também os estados, o spin e a carga.", "Corra el estudio para ver también los estados, el espín y la carga.")), S.running != nil ? nil : button(t("Run", "Rodar", "Correr"), "play_arrow", _ => { run_study() }, {class: "main"}))
+  let side = [what, missing, content(m.R) == nil ? nil : h("div", {class: "stack"}, content(m.R)), group("fig-look", t("Look", "Aparência", "Aspecto"), looks(), {open: true}), group("fig-move", t("Animation", "Animação", "Animación"), motion(m.R), {open: true}), group("fig-words", t("Words and marks", "Textos e marcas", "Textos y marcas"), words_part()), group("fig-size", t("Size on paper", "Tamanho no papel", "Tamaño en papel"), size_part(), {open: true})]
+  return [h("div", {class: "figures"}, h("div", {class: "fig-side"}, side.filter(x => x != nil)), h("div", {class: "fig-main"}, holder, bar, h("div", {id: "fig-made"}, gallery())))]
+}
+# called when a study ends: a new camera, and everything made when the study asked for it
+pub fn new_results() { clouds.clear()
+  fig.mode = nil
+  fig.q = 0
+  frames = nil
+  playing = false
+  clock = 0.0
+  placed = "" }

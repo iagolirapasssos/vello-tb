@@ -1,0 +1,515 @@
+# render.velo - pictures for a publication: the same atoms as the viewer, with real shadows and smooth edges.
+#
+# Each picture is the mean of many drawings. Every drawing has one light from somewhere around the material and one from
+# the lamp, each with its own shadow, and is moved by a part of a pixel. Together they give the soft shade between
+# atoms (ambient occlusion), a soft shadow of the lamp, and edges without steps, whatever the size of the picture.
+let COMMON = """#version 300 es
+precision highp float; precision highp int; precision highp sampler2DShadow;
+uniform mat3 rot; uniform vec3 target; uniform vec4 frame; uniform vec4 tile; uniform float eye; uniform float deep;
+vec4 place(vec3 p) \{ float w = eye > 0.0 ? (eye - p.z) / eye : 1.0; vec2 q = (p.xy + frame.zw * w) * frame.xy; return vec4(q * tile.xy + tile.zw * w, 0.0, w); \}
+float depth_of(vec3 p) \{ return clamp(0.5 - p.z * deep, 0.0, 1.0); \}
+"""
+let LIGHT = """
+uniform float only; uniform float used;
+uniform sampler2DShadow skymap; uniform sampler2DShadow lampmap;
+uniform mat3 toSky; uniform mat3 toLamp; uniform vec3 skyAt; uniform vec3 lampAt; uniform vec3 sky; uniform vec3 lamp; uniform vec4 sun;
+uniform vec4 look; uniform vec4 ink; uniform vec2 fog; uniform vec4 back;
+out vec4 pixel;
+float seen(sampler2DShadow m, mat3 t, vec3 at, vec3 p) \{ vec3 q = (t * p + at) * sun.x; if (max(abs(q.x), abs(q.y)) > 1.0) return 1.0; return texture(m, vec3((q.xy * 0.5 + 0.5) * used, 0.5 - q.z * 0.25 - sun.y)); \}
+vec3 linear(vec3 c) \{ return pow(c, vec3(2.2)); \}
+vec4 lit(vec3 c, vec3 n, vec3 p, vec3 v, float a) \{
+  vec3 q = p + n * sun.z;
+  float d = max(dot(n, sky), 0.0); if (d > 0.0) d *= seen(skymap, toSky, skyAt, q);
+  float k = max(dot(n, lamp), 0.0); float open = k > 0.0 ? seen(lampmap, toLamp, lampAt, q) : 0.0;
+  vec3 h = normalize(lamp + v); float nv = max(dot(n, v), 0.0);
+  float shine = pow(max(dot(n, h), 0.0), look.w) * (look.w + 8.0) / 25.0;
+  float edge = pow(1.0 - nv, 4.0);
+  vec3 tint = mix(vec3(1.0), c * 1.6, back.a);
+  vec3 col = c * (look.x * 4.0 * d * (0.82 + 0.3 * sky.y) + look.y * k * open) + tint * look.z * (shine * open * k + 0.5 * edge * 4.0 * d);
+  if (ink.a > 0.0) \{ float far = nv / max(fwidth(nv), 1e-5); col = mix(ink.rgb, col, smoothstep(ink.a * 0.6, ink.a * 1.4, far)); \}
+  float f = clamp((fog.x - p.z) / fog.y, 0.0, 1.0) * sun.w;
+  return vec4(col * a * (1.0 - f), a * (1.0 - f));
+\}
+"""
+let BALL_V = """
+in vec2 corner; in vec4 ball; in vec4 tint;
+out vec3 at; flat out vec3 mid; flat out float size; flat out vec4 color;
+void main() \{ mid = rot * (ball.xyz - target); size = ball.w; color = tint; float grow = eye > 0.0 ? 1.3 : 1.02; at = mid + vec3(corner * size * grow, eye > 0.0 ? size : 0.0); gl_Position = place(at); \}"""
+let BALL_F = """
+in vec3 at; flat in vec3 mid; flat in float size; flat in vec4 color;
+void main() \{
+  vec3 o = eye > 0.0 ? vec3(0.0, 0.0, eye) : vec3(at.xy, mid.z + size * 2.0);
+  if (eye > 0.0) o.xy = vec2(0.0);
+  vec3 d = eye > 0.0 ? normalize(at - o) : vec3(0.0, 0.0, -1.0);
+  vec3 m = o - mid; float b = dot(m, d); float c = dot(m, m) - size * size; float h = b * b - c;
+  if (h < 0.0) discard;
+  vec3 p = o + d * (-b - sqrt(h));
+  gl_FragDepth = depth_of(p);
+  if (only > 0.5) \{ pixel = vec4(1.0); return; \}
+  pixel = lit(linear(color.rgb), (p - mid) / size, p, -d, 1.0);
+\}"""
+let STICK_V = """
+in vec3 shape; in vec3 from; in vec3 to; in vec4 tint;
+out vec3 normal; out vec3 at; flat out vec4 color;
+void main() \{
+  vec3 a = rot * (from - target); vec3 b = rot * (to - target); vec3 u = normalize(b - a);
+  vec3 s = normalize(cross(u, abs(u.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))); vec3 t = cross(u, s);
+  normal = s * shape.x + t * shape.y; at = mix(a, b, shape.z) + normal * abs(tint.a); color = tint; gl_Position = place(at);
+\}"""
+let STICK_F = """
+in vec3 normal; in vec3 at; flat in vec4 color;
+void main() \{
+  gl_FragDepth = depth_of(at);
+  if (only > 0.5) \{ if (color.a < 0.0) discard; pixel = vec4(1.0); return; \}
+  float f = clamp((fog.x - at.z) / fog.y, 0.0, 1.0) * sun.w;
+  if (color.a < 0.0) \{ pixel = vec4(linear(color.rgb), 1.0) * (1.0 - f); return; \}
+  vec3 v = eye > 0.0 ? normalize(vec3(0.0, 0.0, eye) - at) : vec3(0.0, 0.0, 1.0);
+  pixel = lit(linear(color.rgb), normalize(normal), at, v, 1.0);
+\}"""
+let MESH_V = """
+in vec3 spot; in vec3 slope; in vec4 paint;
+out vec3 normal; out vec3 at; out vec4 color;
+void main() \{ at = rot * (spot - target); normal = rot * slope; color = paint; gl_Position = place(at); \}"""
+let MESH_F = """
+in vec3 normal; in vec3 at; in vec4 color;
+void main() \{
+  gl_FragDepth = depth_of(at);
+  if (only > 0.5) \{ if (color.a < 0.95) discard; pixel = vec4(1.0); return; \}
+  if (only > 0.2) \{ pixel = vec4(0.0); return; \}
+  vec3 v = eye > 0.0 ? normalize(vec3(0.0, 0.0, eye) - at) : vec3(0.0, 0.0, 1.0);
+  vec3 n = normalize(normal); if (dot(n, v) < 0.0) n = -n;
+  float a = color.a > 0.95 ? 1.0 : mix(color.a, 1.0, 0.75 * pow(1.0 - max(dot(n, v), 0.0), 2.5));
+  pixel = lit(linear(color.rgb), n, at, v, a);
+\}"""
+let FULL_V = """#version 300 es
+in vec2 corner; out vec2 uv; void main() \{ uv = corner; gl_Position = vec4(corner, 0.0, 1.0); \}"""
+# a sheet of paper behind the material, or a table under it, that shows only the shadow
+let FLOOR_F = """
+in vec2 uv; uniform vec4 plane; uniform float dark; uniform float blur; uniform float spin;
+void main() \{
+  vec2 q = ((uv - tile.zw) / tile.xy) / frame.xy - frame.zw;
+  vec3 o = eye > 0.0 ? vec3(0.0, 0.0, eye) : vec3(q, 1e3); vec3 d = eye > 0.0 ? normalize(vec3(q, 0.0) - o) : vec3(0.0, 0.0, -1.0);
+  float under = dot(plane.xyz, d); if (under > -1e-4) discard;
+  float t = (plane.w - dot(plane.xyz, o)) / under; if (t < 0.0) discard;
+  vec3 p = o + d * t; gl_FragDepth = 0.9999999;
+  // on paper the shadow is a wide, smooth stain: many looks around the point
+  vec3 s = normalize(cross(plane.xyz, abs(plane.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))); vec3 u = cross(plane.xyz, s);
+  float a = max(dot(plane.xyz, sky), 0.0); float k = max(dot(plane.xyz, lamp), 0.0); float sa = 0.0; float sk = 0.0;
+  for (int i = 0; i < 5; i++) \{ float r = blur * sqrt((float(i) + 0.5) / 5.0); float w = float(i) * 2.399963 + spin; vec3 q = p + (s * cos(w) + u * sin(w)) * r;
+    if (a > 0.0) sa += 1.0 - seen(skymap, toSky, skyAt, q); if (k > 0.0) sk += 1.0 - seen(lampmap, toLamp, lampAt, q); \}
+  a *= sa / 5.0; k = sk / 5.0;
+  // the paper is plain at the borders of the picture
+  vec2 e = abs((uv - tile.zw) / tile.xy); float fade = smoothstep(1.0, 0.72, e.x) * smoothstep(1.0, 0.72, e.y);
+  pixel = vec4(0.0, 0.0, 0.0, dark * fade * (0.55 * 4.0 * a + 0.45 * k));
+\}"""
+let ADD_F = """#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D from; out vec4 pixel;
+void main() \{ pixel = texelFetch(from, ivec2(gl_FragCoord.xy), 0); \}"""
+let LAST_F = """#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D from; uniform float many; uniform vec4 paper; out vec4 pixel;
+vec3 soft(vec3 c) \{ return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) / 0.2)), step(0.8, c)); \}
+void main() \{
+  vec4 c = texelFetch(from, ivec2(gl_FragCoord.xy), 0) / many; c.a = clamp(c.a, 0.0, 1.0);
+  vec3 rgb = c.a > 0.0 ? soft(c.rgb / c.a) : vec3(0.0);
+  vec4 o = paper.a > 0.5 ? vec4(rgb * c.a + pow(paper.rgb, vec3(2.2)) * (1.0 - c.a), 1.0) : vec4(rgb, c.a);
+  pixel = vec4(pow(o.rgb, vec3(1.0 / 2.2)), o.a);
+\}"""
+let SIDES = 40
+let MAP = 2048
+
+fn mul(A, B) = [0, 1, 2].map(i => [0, 1, 2].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]))
+fn by(A, v) = A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2])
+fn turned(A) = [0, 1, 2].map(i => [0, 1, 2].map(j => A[j][i]))
+fn unit(v) { let n = Math.hypot(...v)
+  return v.map(x => x / n) }
+fn cross(a, b) = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+fn columns(M) = Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]])
+# the axes of somebody who looks from the light
+fn from_light(d) { let x = unit(cross(Math.abs(d[1]) < 0.9 ? [0.0, 1.0, 0.0] : [1.0, 0.0, 0.0], d))
+  return [x, cross(d, x), d] }
+fn halton(i: int, base: int) -> float { var f = 1.0
+  var r = 0.0
+  var n = i + 1
+  while n > 0 { f /= base
+    r += f * (n % base)
+    n = n // base }
+  return r }
+
+# Looks of the surface: light from everywhere, lamp, shine, sharpness of the shine, drawn outline, metal
+pub let FINISH = {satin: [0.62, 0.62, 0.16, 40.0, 0.0, 0.0], glossy: [0.58, 0.6, 0.5, 160.0, 0.0, 0.0], matte: [0.72, 0.5, 0.0, 10.0, 0.0, 0.0], metal: [0.45, 0.6, 1.1, 60.0, 0.0, 1.0], ink: [0.9, 0.32, 0.0, 10.0, 1.6, 0.0]}
+
+pub fn make_renderer() {
+  let canvas = document.createElement("canvas")
+  let gl = canvas.getContext("webgl2", {antialias: false, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance"})
+  if gl == nil or gl.getExtension("EXT_color_buffer_float") == nil and gl.getExtension("EXT_color_buffer_half_float") == nil { return nil }
+  gl.getExtension("EXT_float_blend")
+  let make = (v, f) => {
+    let p = gl.createProgram()
+    for s in [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] { let q = gl.createShader(s[0])
+      gl.shaderSource(q, s[1])
+      gl.compileShader(q)
+      if not gl.getShaderParameter(q, gl.COMPILE_STATUS) { throw Error(gl.getShaderInfoLog(q)) }
+      gl.attachShader(p, q) }
+    gl.linkProgram(p)
+    if not gl.getProgramParameter(p, gl.LINK_STATUS) { throw Error(gl.getProgramInfoLog(p)) }
+    let at = {}
+    for i in 0..gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) { let u = gl.getActiveUniform(p, i).name
+      at[u] = gl.getUniformLocation(p, u) }
+    return {p: p, at: at}
+  }
+  let P = {ball: make(COMMON + BALL_V, COMMON + LIGHT + BALL_F), stick: make(COMMON + STICK_V, COMMON + LIGHT + STICK_F), mesh: make(COMMON + MESH_V, COMMON + LIGHT + MESH_F), floor: make(FULL_V, COMMON + LIGHT + FLOOR_F), add: make(FULL_V, ADD_F), last: make(FULL_V, LAST_F)}
+  let array = (program, parts, data, stride, each) => {
+    let vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    if data != nil { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ARRAY_BUFFER, Float32Array(data), gl.STATIC_DRAW)
+      let a = gl.getAttribLocation(program, parts[0][0])
+      gl.enableVertexAttribArray(a)
+      gl.vertexAttribPointer(a, parts[0][1], gl.FLOAT, false, 0, 0) }
+    let many = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, many)
+    var at = 0
+    for p in parts.slice(data == nil ? 0 : 1) { let q = gl.getAttribLocation(program, p[0])
+      gl.enableVertexAttribArray(q)
+      gl.vertexAttribPointer(q, p[1], gl.FLOAT, false, stride * 4, at * 4)
+      if each { gl.vertexAttribDivisor(q, 1) }
+      at += p[1] }
+    let index = gl.createBuffer()
+    if not each { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index) }
+    gl.bindVertexArray(nil)
+    return {vao: vao, many: many, index: index}
+  }
+  let tube = []
+  for i in 0..=SIDES { let a = 2 * Math.PI * i / SIDES
+    tube.push(Math.cos(a), Math.sin(a), 0, Math.cos(a), Math.sin(a), 1) }
+  let B = {ball: array(P.ball.p, [["corner", 2], ["ball", 4], ["tint", 4]], [-1, -1, 1, -1, -1, 1, 1, 1], 8, true), stick: array(P.stick.p, [["shape", 3], ["from", 3], ["to", 3], ["tint", 4]], tube, 10, true), solid: array(P.mesh.p, [["spot", 3], ["slope", 3], ["paint", 4]], nil, 10, false), glass: array(P.mesh.p, [["spot", 3], ["slope", 3], ["paint", 4]], nil, 10, false)}
+  let full = {}
+  for n in ["floor", "add", "last"] { full[n] = array(P[n].p, [["corner", 2]], [-1, -1, 1, -1, -1, 1, 1, 1], 1, true) }
+  let count = {ball: 0, stick: 0, solid: 0, glass: 0}
+  let texture = (w, h, kind) => { let t = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, t)
+    if kind == "depth" { gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL) } else { gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, w, h) }
+    let f = kind == "depth" ? gl.LINEAR : gl.NEAREST
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    return t }
+  let shadow = [0, 1].map(_ => { let t = texture(MAP, MAP, "depth")
+    let f = gl.createFramebuffer()
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0)
+    gl.drawBuffers([gl.NONE])
+    gl.readBuffer(gl.NONE)
+    return {t: t, f: f} })
+  for k, x in [shadow[0].t, shadow[1].t, texture(1, 1, "depth")] { gl.activeTexture(gl.TEXTURE2 + k)
+    gl.bindTexture(gl.TEXTURE_2D, x) }
+  gl.activeTexture(gl.TEXTURE0)
+  let dot = Uint8Array(4)
+  # the part of the shadow maps in use: small pictures need less
+  var side = MAP
+  let shade_for = (w, h) => { side = Math.max(512, Math.min(MAP, Math.round(Math.max(w, h) * 0.8))) }
+  var room = nil
+  let make_room = (w, h) => {
+    if room != nil and room.w == w and room.h == h { return nil }
+    if room != nil { gl.deleteTexture(room.one)
+      gl.deleteTexture(room.sum)
+      gl.deleteRenderbuffer(room.z)
+      gl.deleteFramebuffer(room.a)
+      gl.deleteFramebuffer(room.b) }
+    let one = texture(w, h, "color")
+    let sum = texture(w, h, "color")
+    let z = gl.createRenderbuffer()
+    gl.bindRenderbuffer(gl.RENDERBUFFER, z)
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h)
+    let a = gl.createFramebuffer()
+    gl.bindFramebuffer(gl.FRAMEBUFFER, a)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, one, 0)
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z)
+    let b = gl.createFramebuffer()
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sum, 0)
+    if gl.checkFramebufferStatus(gl.FRAMEBUFFER) != gl.FRAMEBUFFER_COMPLETE { throw Error("this graphics card cannot make a picture of {w} x {h}") }
+    room = {w: w, h: h, one: one, sum: sum, z: z, a: a, b: b}
+  }
+  var S = nil
+  let view = (p, cam) => { gl.useProgram(p.p)
+    let u = p.at
+    if u.rot != nil { gl.uniformMatrix3fv(u.rot, false, columns(cam.rot)) }
+    if u.target != nil { gl.uniform3f(u.target, cam.target[0], cam.target[1], cam.target[2]) }
+    gl.uniform4f(u.frame, cam.frame[0], cam.frame[1], cam.frame[2], cam.frame[3])
+    gl.uniform4f(u.tile, cam.tile[0], cam.tile[1], cam.tile[2], cam.tile[3])
+    gl.uniform1f(u.eye, cam.eye)
+    if u.deep != nil { gl.uniform1f(u.deep, cam.deep) } }
+  let bodies = (cam, only, o) => {
+    for n in ["stick", "ball", "solid"] { if count[n] == 0 { continue }
+      let p = P[n == "solid" ? "mesh" : n]
+      view(p, cam)
+      gl.uniform1f(p.at.only, only)
+      # a shadow map is never read while it is being drawn
+      if o != nil { lights(p, o) } else { gl.uniform1i(p.at.skymap, 4)
+        gl.uniform1i(p.at.lampmap, 4) }
+      gl.bindVertexArray(B[n].vao)
+      if n == "ball" { gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count.ball) }
+      else if n == "stick" { gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (SIDES + 1), count.stick) }
+      else { gl.drawElements(gl.TRIANGLES, count.solid, gl.UNSIGNED_INT, 0) } }
+  }
+  let lights = (p, o) => { let u = p.at
+    gl.uniform1i(u.skymap, 2)
+    gl.uniform1i(u.lampmap, 3)
+    gl.uniformMatrix3fv(u.toSky, false, columns(o.sky.to))
+    gl.uniformMatrix3fv(u.toLamp, false, columns(o.lamp.to))
+    gl.uniform3f(u.skyAt, o.sky.at[0], o.sky.at[1], o.sky.at[2])
+    gl.uniform3f(u.lampAt, o.lamp.at[0], o.lamp.at[1], o.lamp.at[2])
+    gl.uniform3f(u.sky, o.sky.d[0], o.sky.d[1], o.sky.d[2])
+    gl.uniform3f(u.lamp, o.lamp.d[0], o.lamp.d[1], o.lamp.d[2])
+    gl.uniform1f(u.used, side / MAP)
+    gl.uniform4f(u.sun, 1 / S.radius, 0.0012 * MAP / side, S.radius / side * 3.0, o.fog)
+    if u.look != nil { gl.uniform4f(u.look, o.finish[0] * o.bright, o.finish[1] * o.bright, o.finish[2], o.finish[3]) }
+    if u.ink != nil { gl.uniform4f(u.ink, 0.01, 0.012, 0.015, o.finish[4] * o.thick) }
+    if u.fog != nil { gl.uniform2f(u.fog, o.fog_from, o.fog_over) }
+    if u.back != nil { gl.uniform4f(u.back, 1.0, 1.0, 1.0, o.finish[5]) } }
+  # one light: its shadow map, and how to find a point of the view on it. d: direction in the axes of the view
+  let shine = (k, d, cam) => {
+    let world = by(turned(cam.rot), d)
+    let L = from_light(world)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadow[k].f)
+    gl.viewport(0, 0, side, side)
+    gl.scissor(0, 0, side, side)
+    gl.enable(gl.SCISSOR_TEST)
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    gl.disable(gl.SCISSOR_TEST)
+    gl.enable(gl.DEPTH_TEST)
+    gl.disable(gl.BLEND)
+    bodies({rot: L, target: S.center, frame: [1 / S.radius, 1 / S.radius, 0.0, 0.0], tile: [1.0, 1.0, 0.0, 0.0], eye: 0.0, deep: 0.25 / S.radius}, 1.0, nil)
+    return {d: d, to: mul(L, turned(cam.rot)), at: by(L, [0, 1, 2].map(a => cam.target[a] - S.center[a]))}
+  }
+  # one more drawing on top of the others. part: the piece of the picture, [x0, y0, w, h] of `whole`
+  let sample = (i, many, cam0, whole, part, o) => {
+    let ratio = whole[0] / whole[1]
+    # moved by a part of a pixel
+    let jx = many == 1 ? 0.0 : halton(i, 2) - 0.5
+    let jy = many == 1 ? 0.0 : halton(i, 3) - 0.5
+    let tile = [whole[0] / part[2], whole[1] / part[3], (whole[0] - 2 * part[0] - part[2] + 2 * jx) / part[2], -(whole[1] - 2 * part[1] - part[3] + 2 * jy) / part[3]]
+    let cam = {rot: cam0.rot, target: cam0.target, frame: [1 / cam0.half / ratio, 1 / cam0.half, cam0.pan[0], cam0.pan[1]], tile: tile, eye: cam0.perspective ? cam0.half * 5.5 : 0.0, deep: 0.5 / (S.radius * 4 + cam0.half * 2)}
+    # directions spread evenly over the sphere, taken in a mixed order
+    let n = Math.max(many, 16)
+    let q = (i * o.hop) % n
+    let z = 1 - (2 * q + 1) / n
+    let a = q * 2.39996323
+    let r = Math.sqrt(1 - z * z)
+    let sky = shine(0, [r * Math.cos(a), r * Math.sin(a), z], cam)
+    let wide = 0.16 * Math.sqrt(halton(i, 5))
+    let b = 2 * Math.PI * halton(i, 7)
+    let l = unit(o.lamp_from)
+    let side = unit(cross([0.0, 1.0, 0.0], l))
+    let up = cross(l, side)
+    let lamp = shine(1, unit([0, 1, 2].map(k => l[k] + wide * (Math.cos(b) * side[k] + Math.sin(b) * up[k]))), cam)
+    let O = o + {sky: sky, lamp: lamp}
+    gl.bindFramebuffer(gl.FRAMEBUFFER, room.a)
+    gl.viewport(0, 0, part[2], part[3])
+    gl.clearColor(0, 0, 0, 0)
+    gl.clear(gl.COLOR_BUFFER_BIT + gl.DEPTH_BUFFER_BIT)
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthFunc(gl.LEQUAL)
+    gl.disable(gl.BLEND)
+    if o.floor != nil { view(P.floor, cam)
+      lights(P.floor, O)
+      gl.uniform4f(P.floor.at.plane, o.floor[0], o.floor[1], o.floor[2], o.floor[3])
+      gl.uniform1f(P.floor.at.dark, o.dark)
+      gl.uniform1f(P.floor.at.blur, S.radius * 0.09)
+      gl.uniform1f(P.floor.at.spin, 2 * Math.PI * halton(i, 11))
+      gl.bindVertexArray(full.floor.vao)
+      gl.depthMask(false)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      gl.depthMask(true) }
+    bodies(cam, 0.0, O)
+    if count.glass > 0 {
+      # the nearest layer only, over what is behind it
+      let p = P.mesh
+      view(p, cam)
+      lights(p, O)
+      gl.bindVertexArray(B.glass.vao)
+      gl.uniform1f(p.at.only, 0.3)
+      gl.colorMask(false, false, false, false)
+      gl.drawElements(gl.TRIANGLES, count.glass, gl.UNSIGNED_INT, 0)
+      gl.colorMask(true, true, true, true)
+      gl.uniform1f(p.at.only, 0.0)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      gl.drawElements(gl.TRIANGLES, count.glass, gl.UNSIGNED_INT, 0)
+      gl.disable(gl.BLEND)
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, room.b)
+    if i == 0 { gl.clear(gl.COLOR_BUFFER_BIT) }
+    gl.disable(gl.DEPTH_TEST)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE)
+    gl.useProgram(P.add.p)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, room.one)
+    gl.uniform1i(P.add.at.from, 0)
+    gl.bindVertexArray(full.add.vao)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.disable(gl.BLEND)
+  }
+  let finish = (many, part, paper) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, nil)
+    gl.viewport(0, 0, part[2], part[3])
+    gl.disable(gl.DEPTH_TEST)
+    gl.disable(gl.BLEND)
+    gl.useProgram(P.last.p)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, room.sum)
+    gl.uniform1i(P.last.at.from, 0)
+    gl.uniform1f(P.last.at.many, many)
+    gl.uniform4f(P.last.at.paper, paper == nil ? 0.0 : paper[0], paper == nil ? 0.0 : paper[1], paper == nil ? 0.0 : paper[2], paper == nil ? 0.0 : 1.0)
+    gl.bindVertexArray(full.last.vao)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.bindVertexArray(nil)
+  }
+  let settle = (look, cam) => {
+    let finish_ = FINISH[look.finish ?? "satin"]
+    let near = S.radius
+    let c = by(cam.rot, [0, 1, 2].map(a => S.center[a] - cam.target[a]))
+    let gap = look.gap ?? 0.25 * S.radius
+    return {finish: finish_, bright: look.bright ?? 1.0, lamp_from: look.lamp ?? [-0.45, 0.75, 0.95], hop: 1, fog: look.fog ?? 0.0, fog_from: c[2] + near * 0.25, fog_over: near * 1.5, dark: look.shadow ?? 0.5, thick: 1.0,
+      floor: look.floor == "behind" ? [0.0, 0.0, 1.0, c[2] + S.low(cam.rot, 2) - gap] : look.floor == "below" ? [0.0, 0.93969262, 0.34202014, S.lowest(cam, [0.0, 0.93969262, 0.34202014])] : nil}
+  }
+  let hop_for = n => { var k = Math.max(1, Math.round(n * 0.381966))
+    let g = (a, b) => b == 0 ? a : gcd(b, a % b)
+    while gcd(k, n) != 1 { k += 1 }
+    return k }
+  let me = {
+    canvas: canvas,
+    # {balls, sticks, solid, glass, center, radius}; solid and glass are {data: 10 numbers a vertex, faces}
+    scene: s => {
+      S = s
+      # the extent of the balls along an axis of the view, for the paper behind them
+      let far = (n, from) => { var low = inf
+        var i = 0
+        while i < s.balls.length { let v = (s.balls[i] - from[0]) * n[0] + (s.balls[i + 1] - from[1]) * n[1] + (s.balls[i + 2] - from[2]) * n[2] - s.balls[i + 3]
+          if v < low { low = v }
+          i += 8 }
+        let g = s.glass?.data
+        i = 0
+        while g != nil and i < g.length { let v = (g[i] - from[0]) * n[0] + (g[i + 1] - from[1]) * n[1] + (g[i + 2] - from[2]) * n[2]
+          if v < low { low = v }
+          i += 40 }
+        return low == inf ? 0.0 : low }
+      S.low = (rot, a) => far(rot[a], s.center)
+      S.lowest = (cam, n) => far(by(turned(cam.rot), n), cam.target) - 0.02 * s.radius
+      for n in ["ball", "stick"] { let d = n == "ball" ? s.balls : s.sticks
+        gl.bindBuffer(gl.ARRAY_BUFFER, B[n].many)
+        gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW)
+        count[n] = d.length / (n == "ball" ? 8 : 10) }
+      for n in ["solid", "glass"] { let m = s[n]
+        count[n] = m == nil ? 0 : m.faces.length
+        if count[n] > 0 { gl.bindVertexArray(nil)
+          gl.bindBuffer(gl.ARRAY_BUFFER, B[n].many)
+          gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.DYNAMIC_DRAW)
+          gl.bindVertexArray(B[n].vao)
+          gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.faces, gl.DYNAMIC_DRAW)
+          gl.bindVertexArray(nil) } }
+    },
+    # a picture that gets better with every call: draw(i, ...) for i = 0, 1, 2... The canvas has it after each one
+    step: (i, many, cam, w, h, look, each = 1) => {
+      if canvas.width != w or canvas.height != h { canvas.width = w
+        canvas.height = h }
+      make_room(w, h)
+      shade_for(w, h)
+      let o = settle(look, cam)
+      o.hop = hop_for(Math.max(many, 16))
+      o.thick = h / 900
+      for k in 0..each { if i + k < many { sample(i + k, many, cam, [w, h], [0, 0, w, h], o) } }
+      finish(Math.min(many, i + each), [0, 0, w, h], look.paper)
+      # waits for the graphics card, so that the time of a step is its real time
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+    },
+    # a whole picture of any size, piece by piece, on an ordinary canvas. on_part(share) may be a promise that breathes
+    picture: async (cam, w, h, look, many, on_part = nil) => {
+      let out = document.createElement("canvas")
+      out.width = w
+      out.height = h
+      let c = out.getContext("2d")
+      let most = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE))
+      let [nx, ny] = [Math.ceil(w / most), Math.ceil(h / most)]
+      let o = settle(look, cam)
+      shade_for(w, h)
+      o.hop = hop_for(Math.max(many, 16))
+      o.thick = h / 900
+      var at = 0
+      for y in 0..ny { for x in 0..nx {
+        let part = [x * most, y * most, Math.min(most, w - x * most), Math.min(most, h - y * most)]
+        canvas.width = part[2]
+        canvas.height = part[3]
+        make_room(part[2], part[3])
+        for i in 0..many { sample(i, many, cam, [w, h], part, o)
+          at += 1
+          if on_part != nil and i % 4 == 3 { gl.flush()
+            await on_part(at / (nx * ny * many)) } }
+        finish(many, part, look.paper)
+        c.drawImage(canvas, part[0], part[1])
+      } }
+      return out
+    }
+  }
+  return me
+}
+fn gcd(a: int, b: int) -> int = b == 0 ? a : gcd(b, a % b)
+
+# ---------- solid shapes ----------
+# {data, faces} of many pieces in one
+let whole_numbers = extern js { (n) => new Uint32Array(n) }
+pub fn join_meshes(list) {
+  let have = list.filter(m => m != nil and m.faces.length > 0)
+  if have.length == 0 { return nil }
+  let data = Float32Array(have.reduce((n, m) => n + m.data.length, 0))
+  let faces = whole_numbers(have.reduce((n, m) => n + m.faces.length, 0))
+  var a = 0
+  var b = 0
+  for m in have { data.set(m.data, a)
+    for i in 0..m.faces.length { faces[b + i] = m.faces[i] + a / 10 }
+    a += m.data.length
+    b += m.faces.length }
+  return {data: data, faces: faces}
+}
+# a surface of tb_cloud with one color
+pub fn painted(s, color, alpha: float) {
+  let n = s.points.length // 3
+  let data = Float32Array(10 * n)
+  for i in 0..n { for k in 0..3 { data[10 * i + k] = s.points[3 * i + k]
+      data[10 * i + 3 + k] = s.normals[3 * i + k]
+      data[10 * i + 6 + k] = color[k] }
+    data[10 * i + 9] = alpha }
+  return {data: data, faces: s.faces}
+}
+# an arrow from a point: a shaft and a cone, `by` angstrom long and `r` thick
+pub fn arrow(from, by, r: float, color) {
+  let long = Math.hypot(...by)
+  if long < 1e-6 { return nil }
+  let u = by.map(x => x / long)
+  let s = unit(cross(Math.abs(u[2]) < 0.9 ? [0.0, 0.0, 1.0] : [1.0, 0.0, 0.0], u))
+  let q = cross(u, s)
+  let head = Math.min(long * 0.45, r * 4.2)
+  let data = []
+  let faces = []
+  let put = (x, rad, nr, nu, a) => { let c = Math.cos(a)
+    let d = Math.sin(a)
+    let side = [0, 1, 2].map(k => s[k] * c + q[k] * d)
+    data.push(...[0, 1, 2].map(k => from[k] + u[k] * x + side[k] * rad), ...[0, 1, 2].map(k => side[k] * nr + u[k] * nu), color[0], color[1], color[2], 1.0) }
+  let ring = (x0, r0, x1, r1, nr, nu) => { let base = data.length / 10
+    for i in 0..=28 { let a = 2 * Math.PI * i / 28
+      put(x0, r0, nr, nu, a)
+      put(x1, r1, nr, nu, a) }
+    for i in 0..28 { let b = base + 2 * i
+      faces.push(b, b + 2, b + 1, b + 1, b + 2, b + 3) } }
+  let slope = Math.hypot(head, r * 2.1)
+  ring(0.0, 0.0, 0.0, r, 0.0, -1.0)
+  ring(0.0, r, long - head, r, 1.0, 0.0)
+  ring(long - head, r, long - head, r * 2.1, 0.0, -1.0)
+  ring(long - head, r * 2.1, long, 0.0, head / slope, r * 2.1 / slope)
+  return {data: Float32Array(data), faces: globalThis.Uint32Array.from(faces)}
+}

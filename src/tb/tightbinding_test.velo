@@ -1,5 +1,6 @@
 # tightbinding_test.velo - the library against closed formulas and against the numbers of the papers its models come from
 use test
+use "./tb_fast" { no_fast }
 use "./tightbinding" as tb
 
 fn close(name, got, want, tol) {
@@ -218,6 +219,11 @@ await timed("Hubbard term: magnetic edges of a zigzag ribbon", async fn() {
   close("moments cancel", Array.from(g.moment).reduce((a, b) => a + b, 0), 0.0, 1e-5)
   close("edge moment", Math.max(...g.moment), 0.26, 0.03)
   test.ok(g.gap.value > 0.2, "gap {g.gap.value}")
+  # the U of the study goes before the one of the model
+  let at = async u => { let terms = {hubbard: {on: true, u: u}}
+    return Math.max(...(await tb.ground(tb.assemble(s, PZ, terms), {mesh: tb.mesh(s, s.pbc.map(p => p ? 12 : 1)), smearing: {kind: "fermi", width: 0.01}, terms: terms})).moment) }
+  let [weak, strong] = [await at(1.0), await at(5.0)]
+  test.ok(weak + 0.1 < strong, "moments {weak} and {strong} for U of 1 and 5 eV")
 })
 await timed("large systems: Chebyshev and shift-invert against exact levels", fn() {
   let big = tb.apply(sheet, {op: "supercell", n: [12, 12, 1]})
@@ -383,6 +389,49 @@ await timed("input files for DFT, and a zip", fn() {
   let z = tb.zip_of([{name: "a.txt", text: "123456789"}])
   # the checksum of these nine digits is the usual test value of CRC-32
   test.equal([z[17], z[16], z[15], z[14]], [0xCB, 0xF4, 0x39, 0x26])
+})
+await timed("electrons in space", async fn() {
+  let r = await tb.study({structure: {build: {kind: "ribbon", edge: "zigzag", width: 4, cap: "H"}}, model: "graphene-pz", terms: {hubbard: {on: true, u: 2.7}}, study: {dos: false}}, tb.local_pool())
+  let sum = g => g.re.reduce((a, b) => a + b, 0) * g.step ** 3
+  let up = Array.from(r.moment).map(x => Math.max(0, x))
+  let g = tb.atom_cloud(r, up, {copies: [1, 1, 1], points: 8e5, pad: 5})
+  close("the spin of the atoms, summed over space", sum(g) / up.reduce((a, b) => a + b, 0), 1.0, 0.01)
+  # a ball of radius 3: every point of its surface is there, and its normals point outward
+  let n = 41
+  let ball = {re: Float64Array(n ** 3), size: [n, n, n], origin: [-5.0, -5.0, -5.0], step: 0.25}
+  for k in 0..n { for j in 0..n { for i in 0..n { ball.re[(k * n + j) * n + i] = -Math.hypot(i * 0.25 - 5, j * 0.25 - 5, k * 0.25 - 5) } } }
+  let s = tb.surface(ball.re, ball, -3.0)
+  var volume = 0.0
+  for f in 0..s.faces.length // 3 { let [a, b, c] = [0, 1, 2].map(q => { let v = 3 * s.faces[3 * f + q]
+      return [s.points[v], s.points[v + 1], s.points[v + 2]] })
+    volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6 }
+  close("the volume of a ball", Math.abs(volume), 4 / 3 * Math.PI * 27, 1.0)
+  # the state at the zone edge holds one electron over the wave: half of the square is inside the level of 50%
+  let w = tb.wave_cloud(r, r.states[0], {copies: [2, 1, 1], points: 3e5})
+  let level = tb.level_for(w.re, 0.5)
+  let inside = w.re.reduce((a, x) => a + (Math.abs(x) >= level ? x * x : 0), 0) / w.re.reduce((a, x) => a + x * x, 0)
+  close("the part inside", inside, 0.5, 0.01)
+  test.ok(tb.to_cube(g, r).split("\n")[2].trim().startsWith("10 "), "atoms in the cube file")
+  # a flat sheet has no dipole, whatever the angle of its cell; a pair of charges has q d
+  let bn = tb.build({kind: "crystal", prototype: "honeycomb", elements: ["B", "N"]}).to_json()
+  close("dipole of a sheet", tb.dipole({structure: bn, charge: [0.5, -0.5]}).size, 0.0, 1e-9)
+  close("dipole of a pair", tb.dipole({structure: {atoms: [["Na", 0, 0, 0], ["Cl", 0, 0, 2]], cell: [[9, 0, 0], [0, 9, 0], [0, 0, 9]], pbc: [false, false, false]}, charge: [0.5, -0.5]}).debye, 4.80320471, 1e-6)
+})
+await timed("the fast routines give the same numbers", fn() {
+  for kind in [false, true] {
+    let n = 40
+    let H = tb.dense(n, kind)
+    for i in 0..n { for j in 0..=i { let x = Math.sin(7.1 * i + 3.3 * j * j) / (1 + i - j)
+      H.re[i * n + j] = x
+      H.re[j * n + i] = x
+      if kind and i != j { H.im[i * n + j] = 0.3 * x
+        H.im[j * n + i] = -0.3 * x } } }
+    let a = tb.eigh(H)
+    no_fast(true)
+    let b = tb.eigh(H)
+    no_fast(false)
+    close("largest difference", Math.max(...Array.from(a.values).map((x, i) => Math.abs(x - b.values[i]))), 0.0, 1e-11)
+  }
 })
 await timed("a whole study, its files and its paper", async fn() {
   let config = {name: "doped sheet", structure: {build: SHEET, steps: [{op: "supercell", n: [3, 3, 1]}, {op: "substitute", with: "N", atoms: [4]}]}, terms: {scc: true}, study: {optics: false}}

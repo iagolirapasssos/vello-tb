@@ -13,6 +13,7 @@ use "./ide/panel_model" as model_panel
 use "./ide/panel_study" as study_panel
 use "./ide/panel_results" as results_page
 use "./ide/panel_article" as article_page
+use "./ide/panel_figures" as figures_page
 use "./ide/panel_script" as script_page
 use "./ide/panel_cluster" as cluster_panel
 use "./ide/words" { local }
@@ -20,8 +21,8 @@ use "./tb/tb_elements" { element }
 use "./tb/tb_build" { UNFOLDED }
 
 let REPO = "https://github.com/iagolirapasssos/vello-tb"
-fn tabs() = [["structure", t("Structure", "Estrutura", "Estructura"), "hub"], ["model", t("Model", "Modelo", "Modelo"), "tune"], ["study", t("Study", "Estudo", "Estudio"), "science"], ["results", t("Results", "Resultados", "Resultados"), "query_stats"], ["article", t("Article", "Artigo", "Artículo"), "article"], ["script", "VelloScript", "code"], ["cluster", "Cluster", "dns"]]
-let WIDE = ["results", "article", "script"]
+fn tabs() = [["structure", t("Structure", "Estrutura", "Estructura"), "hub"], ["model", t("Model", "Modelo", "Modelo"), "tune"], ["study", t("Study", "Estudo", "Estudio"), "science"], ["results", t("Results", "Resultados", "Resultados"), "query_stats"], ["figures", t("Figures", "Figuras", "Figuras"), "photo_camera"], ["article", t("Article", "Artigo", "Artículo"), "article"], ["script", "VelloScript", "code"], ["cluster", "Cluster", "dns"]]
+let WIDE = ["results", "figures", "article", "script"]
 
 let box = {head: dom.get("#head"), rail: dom.get("#rail"), panel: dom.get("#panel"), page: dom.get("#page"), stage: dom.get("#stage"), tools: dom.get("#tools"), views: dom.get("#views"), status: dom.get("#status"), hint: dom.get("#hint"), ruler: dom.get("#ruler"), run: dom.get("#run-strip")}
 let V = viewer(dom.get("#scene"), dom.get("#over"))
@@ -70,7 +71,7 @@ fn draw_panel(top = false) {
   let target = wide ? box.page : box.panel
   if wide { box.panel.replaceChildren() } else { box.page.replaceChildren() }
   redraw(target, () => match S.tab {
-    "structure" => structure_panel.panel(), "model" => model_panel.panel(), "study" => study_panel.panel(), "results" => results_page.page(target), "article" => article_page.page(), "script" => script_page.page(), _ => cluster_panel.panel()
+    "structure" => structure_panel.panel(), "model" => model_panel.panel(), "study" => study_panel.panel(), "results" => results_page.page(target), "figures" => figures_page.page(), "article" => article_page.page(), "script" => script_page.page(), _ => cluster_panel.panel()
   })
   if top { target.scrollTop = 0 }
   draw_strip()
@@ -538,7 +539,7 @@ on("ruler-moved", _ => { draw_scene()
 on("go", name => go(name))
 on("theme", _ => { theme()
   draw_scene()
-  if S.tab == "results" { draw_panel() } })
+  if S.tab == "results" or S.tab == "figures" { draw_panel() } })
 on("run", _ => { draw_head()
   draw_panel() })
 var slow = 0
@@ -548,10 +549,15 @@ on("progress", _ => { let now = Date.now()
   if WIDE.includes(S.tab) { let p = box.page.querySelector(".progress")
     if p != nil { p.replaceWith(results_page.progress_box()) } } else { draw_strip() } })
 on("results", o => { draw_head()
-  if o?.fresh == true { draw_scene()
+  if o?.fresh == true { figures_page.new_results()
+    draw_scene()
     draw_views()
-    if o.stay != true and S.tab != "article" { go("results") } else { draw_rail() } }
-  if S.tab == "results" or S.tab == "article" { draw_panel() } })
+    let auto = S.settings.figures ?? "none"
+    if auto != "none" and o.file != true { go("figures")
+      figures_page.make_all({movies: auto == "movies"}) }
+    else if o.stay != true and S.tab != "article" { go("results") } else { draw_rail() } }
+  if ["results", "article", "figures"].includes(S.tab) { draw_panel() } })
+on("figures", _ => { if S.tab == "figures" { draw_panel() } })
 on("reference", _ => { if ["results", "article"].includes(S.tab) { draw_panel() } })
 on("article", _ => { if S.tab == "article" { draw_panel() } })
 on("script", _ => { draw_head()

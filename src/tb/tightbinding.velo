@@ -22,6 +22,7 @@
 #   tb_io         XYZ, CIF, POSCAR, Wannier90, SKF, DFT  tb_config  configuration files
 #   tb_maps       states on the atoms, zone maps, sweeps
 #   tb_jobs       whole studies on many cores            tb_export  CSV, JSON, HDF5
+#   tb_cloud      orbitals, spin and charge in space, surfaces, cube files
 #   tb_dft        input files for SIESTA, Quantum ESPRESSO, VASP
 #   tb_compare    errors against DFT      tb_article      papers in LaTeX, Markdown and HTML
 use "./tb_elements" as el
@@ -47,6 +48,7 @@ use "./tb_export" as exp
 use "./tb_compare" as cmp
 use "./tb_article" as art
 use "./tb_dft" as dft
+use "./tb_cloud" as cld
 
 pub let ELEMENTS = el.ELEMENTS
 pub let element = el.element
@@ -272,6 +274,14 @@ pub let sweep_values = cfg.sweep_values
 pub let swept = cfg.swept
 pub let DFT = dft.DFT
 pub let dft_files = dft.dft_files
+pub let slater = cld.slater
+pub let wave_cloud = cld.wave_cloud
+pub let atom_cloud = cld.atom_cloud
+pub let surface = cld.surface
+pub let level_for = cld.level_for
+pub let to_cube = cld.to_cube
+pub let dipole = cld.dipole
+pub let largest = cld.largest
 pub let zip_of = dft.zip_of
 pub let zip_parts = dft.zip_parts
 pub let UNFOLDED = bld.UNFOLDED

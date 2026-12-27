@@ -139,7 +139,7 @@ pub fn progress_box() {
   let r = S.running
   if r == nil { return nil }
   let p = r.progress
-  let list = r.kind == "program" ? ["program"] : ["structure", "relax", "ground", "bands", "dos", "masses", "states", "map", "optics", "topology", "transport", "energy", "eos", "elastic", "phonons", "sweep"].filter(k => r.seen[k] == true or p.stage == k)
+  let list = r.kind == "program" ? ["program"] : ["frames", "structure", "relax", "ground", "bands", "dos", "masses", "states", "map", "optics", "topology", "transport", "energy", "eos", "elastic", "phonons", "sweep"].filter(k => r.seen[k] == true or p.stage == k)
   let share = p.total > 0 ? p.done / p.total : nil
   let bar = h("div", {class: "bar" + (share == nil ? " wait" : ""), role: "progressbar", "aria-label": stage_name(p.stage)}, h("i", {}))
   if share != nil { bar.firstChild.style.width = "{(share * 100).toFixed(1)}%" }

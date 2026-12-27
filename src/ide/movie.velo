@@ -1,0 +1,241 @@
+# movie.velo - many pictures into one file: MP4 with the video encoder of the browser, GIF, or a folder of PNG files.
+# The containers are written here, byte by byte: ISO 14496-12 and -15 for MP4, GIF89a with its LZW for GIF.
+use "../tb/tb_dft" { zip_parts }
+
+fn be(n: float, size: int) { let out = []
+  var i = size - 1
+  while i >= 0 { out.push(Math.floor(n / 256 ** i) % 256)
+    i -= 1 }
+  return out }
+fn letters(s) = Array.from(s).map(c => c.charCodeAt(0))
+fn cat(list) { let out = Uint8Array(list.reduce((n, b) => n + b.length, 0))
+  var at = 0
+  for b in list { out.set(b, at)
+    at += b.length }
+  return out }
+fn atom(name, ...kids) { let body = cat(kids.map(k => k is Uint8Array ? k : Uint8Array.from(k)))
+  return cat([Uint8Array.from(be(body.length + 8, 4) + letters(name)), body]) }
+let ONE = be(65536, 4)
+let MATRIX = ONE + be(0, 12) + ONE + be(0, 12) + be(0x40000000, 4)
+
+# chunks: [{data, key}], one for each frame. avc: the description that the encoder gave; nil for VP9
+fn mp4(chunks, w: int, h: int, fps: int, avc) {
+  let n = chunks.length
+  let scale = fps * 1000
+  let long = n * 1000
+  let entry = kind => be(0, 6) + [0, 1] + be(0, 16) + be(w, 2) + be(h, 2) + be(0x480000, 4) + be(0x480000, 4) + be(0, 4) + [0, 1] + be(0, 32) + [0, 24, 255, 255]
+  let color = atom("colr", letters("nclx") + be(1, 2) + be(1, 2) + be(1, 2) + [0])
+  let description = avc != nil ? atom("avc1", entry("avc1"), atom("avcC", avc), color) : atom("vp09", entry("vp09"), atom("vpcC", [1, 0, 0, 0, 0, 51, 0x82, 1, 1, 1, 0, 0]), color)
+  let sizes = chunks.flatMap(c => be(c.data.length, 4))
+  let keys_ = chunks.map((c, i) => c.key ? i + 1 : 0).filter(i => i > 0)
+  let table = at => atom("stbl", atom("stsd", be(0, 4) + be(1, 4), description), atom("stts", be(0, 4) + be(1, 4) + be(n, 4) + be(1000, 4)), atom("stss", be(0, 4) + be(keys_.length, 4) + keys_.flatMap(k => be(k, 4))),
+    atom("stsc", be(0, 4) + be(1, 4) + be(1, 4) + be(n, 4) + be(1, 4)), atom("stsz", be(0, 4) + be(0, 4) + be(n, 4) + sizes), atom("stco", be(0, 4) + be(1, 4) + be(at, 4)))
+  let moov = at => atom("moov", atom("mvhd", be(0, 12) + be(scale, 4) + be(long, 4) + ONE + [1, 0] + be(0, 10) + MATRIX + be(0, 24) + be(2, 4)),
+    atom("trak", atom("tkhd", [0, 0, 0, 3] + be(0, 8) + be(1, 4) + be(0, 4) + be(long, 4) + be(0, 8) + be(0, 8) + MATRIX + be(w * 65536, 4) + be(h * 65536, 4)),
+      atom("mdia", atom("mdhd", be(0, 12) + be(scale, 4) + be(long, 4) + [0x55, 0xc4, 0, 0]), atom("hdlr", be(0, 8) + letters("vide") + be(0, 12) + letters("VelloTB") + [0]),
+        atom("minf", atom("vmhd", [0, 0, 0, 1] + be(0, 8)), atom("dinf", atom("dref", be(0, 4) + be(1, 4), atom("url ", [0, 0, 0, 1]))), table(at)))))
+  let first = atom("ftyp", letters("isom") + be(512, 4) + letters("isomiso2mp41") + letters(avc != nil ? "avc1" : "vp09"))
+  let size = first.length + moov(0).length + 8
+  return Blob([first, moov(size), Uint8Array.from(be(chunks.reduce((s, c) => s + c.data.length, 8), 4) + letters("mdat"))] + chunks.map(c => c.data), {type: "video/mp4"})
+}
+let make_encoder = extern js { (o) => new VideoEncoder(o) }
+let make_frame = extern js { (c, o) => new VideoFrame(c, o) }
+# the best encoder that this browser has for the size, or nil
+pub async fn video_kind(w: int, h: int, fps: int) {
+  let V = window.VideoEncoder
+  if V == nil { return nil }
+  let bits = Math.round(w * h * fps * 0.16)
+  for c in ["avc1.640034", "avc1.640033", "avc1.640028", "avc1.4d0034", "vp09.00.51.08", "vp09.00.10.08"] {
+    let o = {codec: c, width: w, height: h, framerate: fps, bitrate: Math.max(4e6, Math.min(8e7, bits)), latencyMode: "quality"}
+    if c.startsWith("avc1") { o.avc = {format: "avc"} } else { o.latencyMode = "realtime" }   # VP9 in software takes seconds for each frame otherwise
+    try { let r = await V.isConfigSupported(o)
+      if r.supported { return o } } catch e { nil }
+  }
+  return nil
+}
+# picture(i) paints frame i and gives its canvas; on_part(share) between frames may stop everything by throwing
+pub async fn make_video(many: int, fps: int, picture, on_part) {
+  let first = await picture(0)
+  let w = first.width - first.width % 2
+  let h = first.height - first.height % 2
+  let o = await video_kind(w, h, fps)
+  if o == nil { throw Error("no video") }
+  let chunks = []
+  var avc = nil
+  var broken = nil
+  let enc = make_encoder({output: (c, m) => { let d = Uint8Array(c.byteLength)
+    c.copyTo(d)
+    chunks.push({data: d, key: c.type == "key"})
+    if m?.decoderConfig?.description != nil { let x = m.decoderConfig.description
+      avc = x is ArrayBuffer ? Uint8Array(x).slice() : Uint8Array(x.buffer, x.byteOffset, x.byteLength).slice() } }, error: e => { broken = e }})
+  enc.configure(o)
+  try {
+    for i in 0..many {
+      let c = i == 0 ? first : await picture(i)
+      if broken != nil { throw broken }
+      let f = make_frame(c, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps), visibleRect: {x: 0, y: 0, width: w, height: h}})
+      enc.encode(f, {keyFrame: i % (fps * 2) == 0})
+      f.close()
+      while enc.encodeQueueSize > 4 { await Promise(done => setTimeout(done, 4)) }
+      await on_part((i + 1) / many)
+    }
+    await enc.flush()
+    if broken != nil { throw broken }
+  } finally { if enc.state != "closed" { enc.close() } }
+  return mp4(chunks, w, h, fps, avc)
+}
+
+# ---------- GIF ----------
+# 255 colors that serve every frame: boxes of color cut in two at their middle, the widest first
+fn palette_of(samples) {
+  var boxes = [samples]
+  let width = b => { let lo = [255, 255, 255]
+    let hi = [0, 0, 0]
+    for c in b { for k in 0..3 { let x = (c >> (16 - 8 * k)) & 255
+      if x < lo[k] { lo[k] = x }
+      if x > hi[k] { hi[k] = x } } }
+    let d = [0, 1, 2].map(k => (hi[k] - lo[k]) * [1.0, 1.3, 0.8][k])
+    let k = d.indexOf(Math.max(...d))
+    return {k: k, w: d[k] * Math.pow(b.length, 0.35)} }
+  var info = boxes.map(width)
+  while boxes.length < 255 {
+    let at = info.reduce((b, x, i) => x.w > info[b].w ? i : b, 0)
+    if info[at].w <= 0 { break }
+    let k = info[at].k
+    let list = boxes[at].slice().sort((a, b) => ((a >> (16 - 8 * k)) & 255) - ((b >> (16 - 8 * k)) & 255))
+    let mid = list.length >> 1
+    boxes[at] = list.slice(0, mid)
+    boxes.push(list.slice(mid))
+    info[at] = width(boxes[at])
+    info.push(width(boxes[boxes.length - 1]))
+  }
+  return boxes.map(b => [0, 1, 2].map(k => Math.round(b.reduce((s, c) => s + ((c >> (16 - 8 * k)) & 255), 0) / b.length)))
+}
+fn lzw(pixels) {
+  let out = []
+  var block = []
+  var bits = 0
+  var held = 0
+  let byte = x => { block.push(x)
+    if block.length == 255 { out.push(255, ...block)
+      block = [] } }
+  var size = 9
+  let put = code => { held += code * 2 ** bits
+    bits += size
+    while bits >= 8 { byte(held % 256)
+      held = Math.floor(held / 256)
+      bits -= 8 } }
+  var table = Map()
+  var next = 258
+  put(256)
+  var now: int = pixels[0]
+  for i in 1..pixels.length {
+    let p: int = pixels[i]
+    let key = now * 256 + p
+    let have = table.get(key)
+    if have != nil { now = have
+      continue }
+    put(now)
+    if next < 4096 { table.set(key, next)
+      if next == 2 ** size and size < 12 { size += 1 }
+      next += 1 } else { put(256)
+      table = Map()
+      next = 258
+      size = 9 }
+    now = p
+  }
+  put(now)
+  put(257)
+  if bits > 0 { byte(held % 256) }
+  if block.length > 0 { out.push(block.length, ...block) }
+  out.push(0)
+  return Uint8Array.from(out)
+}
+pub async fn make_gif(many: int, fps: int, picture, on_part) {
+  let shots = []
+  let samples = []
+  var w = 0
+  var h = 0
+  for i in 0..many {
+    let c = await picture(i)
+    w = c.width
+    h = c.height
+    let q = document.createElement("canvas")
+    q.width = w
+    q.height = h
+    let g = q.getContext("2d", {willReadFrequently: true})
+    g.fillStyle = "#ffffff"
+    g.fillRect(0, 0, w, h)
+    g.drawImage(c, 0, 0)
+    let d = g.getImageData(0, 0, w, h).data
+    let rgb = Uint8Array(w * h * 3)
+    for k in 0..w * h { rgb[3 * k] = d[4 * k]
+      rgb[3 * k + 1] = d[4 * k + 1]
+      rgb[3 * k + 2] = d[4 * k + 2] }
+    shots.push(rgb)
+    let hop = Math.max(1, Math.floor(w * h * many / 60000))
+    var k = i % hop
+    while k < w * h { samples.push(rgb[3 * k] * 65536 + rgb[3 * k + 1] * 256 + rgb[3 * k + 2])
+      k += hop }
+    await on_part((i + 1) / many * 0.75)
+  }
+  return await gif_of(shots, samples, w, h, fps, on_part)
+}
+# shots: the red, green and blue of every point of each frame; samples: some of the colors of all of them
+pub async fn gif_of(shots, samples, w: int, h: int, fps: float, on_part) {
+  let many = shots.length
+  let colors = palette_of(samples)
+  # the nearest color, remembered for 32 x 32 x 32 small cubes, with a fine pattern that hides the steps
+  let near = Int32Array(32768).fill(-1)
+  let find = (r, g, b) => { let k = (r >> 3) * 1024 + (g >> 3) * 32 + (b >> 3)
+    if near[k] >= 0 { return near[k] }
+    var best = 0
+    var far = 1e9
+    for i, c in colors { let d = (c[0] - r) ** 2 + 1.6 * (c[1] - g) ** 2 + 0.8 * (c[2] - b) ** 2
+      if d < far { far = d
+        best = i } }
+    near[k] = best
+    return best }
+  let BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+  let parts = [Uint8Array.from(letters("GIF89a") + [w % 256, w >> 8, h % 256, h >> 8, 0xf7, 0, 0] + Array.from({length: 256}, (_, i) => i < colors.length ? colors[i] : [0, 0, 0]).flat() + [0x21, 0xff, 11] + letters("NETSCAPE2.0") + [3, 1, 0, 0, 0])]
+  let wait = Math.max(2, Math.round(100 / fps))
+  for i, rgb in shots {
+    let pixels = Uint8Array(w * h)
+    for y in 0..h { for x in 0..w { let k = y * w + x
+      let e = (BAYER[(y & 3) * 4 + (x & 3)] - 7.5) * 0.45
+      let r = Math.max(0, Math.min(255, Math.round(rgb[3 * k] + e)))
+      let g = Math.max(0, Math.min(255, Math.round(rgb[3 * k + 1] + e)))
+      let b = Math.max(0, Math.min(255, Math.round(rgb[3 * k + 2] + e)))
+      # plain white stays plain
+      pixels[k] = rgb[3 * k] > 250 and rgb[3 * k + 1] > 250 and rgb[3 * k + 2] > 250 ? find(255, 255, 255) : find(r, g, b) } }
+    parts.push(Uint8Array.from([0x21, 0xf9, 4, 4, wait % 256, wait >> 8, 0, 0, 0x2c, 0, 0, 0, 0, w % 256, w >> 8, h % 256, h >> 8, 0, 8]), lzw(pixels))
+    await on_part(0.75 + (i + 1) / many * 0.25)
+  }
+  parts.push(Uint8Array.from([0x3b]))
+  return Blob(parts, {type: "image/gif"})
+}
+
+# ---------- PNG ----------
+let CRC = Array.from({length: 256}, (_, n) => { var c = n
+  for _ in 0..8 { c = (c & 1) == 1 ? -306674912 ^ ((c >> 1) & 0x7FFFFFFF) : (c >> 1) & 0x7FFFFFFF }
+  return c })
+# writes the dots per inch into a PNG file, so that a paper prints it at its size
+pub async fn with_dpi(blob, dpi: float) {
+  let b = Uint8Array(await blob.arrayBuffer())
+  let each = Math.round(dpi / 0.0254)
+  let body = letters("pHYs") + be(each, 4) + be(each, 4) + [1]
+  var c = -1
+  for x in body { c = CRC[(c ^ x) & 255] ^ ((c >> 8) & 0xFFFFFF) }
+  c = c ^ -1
+  let piece = Uint8Array.from(be(9, 4) + body + be(c < 0 ? c + 4294967296 : c, 4))
+  # after the first part, IHDR, which is always 25 bytes long
+  return Blob([b.subarray(0, 33), piece, b.subarray(33)], {type: "image/png"})
+}
+pub fn png_of(canvas) = Promise((done, fail) => { canvas.toBlob(b => { if b == nil { fail(Error("the browser could not write a picture of this size")) } else { done(b) } }, "image/png") })
+pub async fn make_frames(many: int, picture, on_part) {
+  let files = []
+  for i in 0..many { let c = await picture(i)
+    files.push({name: "frame-{str(i + 1).padStart(4, "0")}.png", bytes: Uint8Array(await (await png_of(c)).arrayBuffer())})
+    await on_part((i + 1) / many) }
+  return Blob(zip_parts(files), {type: "application/zip"})
+}

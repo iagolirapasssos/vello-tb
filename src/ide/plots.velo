@@ -3,10 +3,14 @@
 use "./ui" { h, t, button, icon, save_file, show, menu }
 use "../tb/tb_io" { to_csv }
 use "./pictures" { picture, picture_svg }
+use "./movie" { with_dpi }
 
 pub let SERIES = {light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"], dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]}
 let PAPER = {ink: "#111", soft: "#555", line: "#c9ced1", face: "none", series: SERIES.light, font: "'Times New Roman',Times,serif"}
 let SCREEN = {ink: "var(--ink)", soft: "var(--soft)", line: "var(--rule)", face: "none", series: ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)", "var(--s8)"], font: "inherit"}
+
+# how a chart leaves the page: one column of a journal, 8.6 cm, with letters of 7 points
+let COLUMN = {paper: true, w: 400, h: 260, size: 11.5, font: "Helvetica,Arial,'Liberation Sans',sans-serif"}
 
 fn esc(s) = str(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 pub fn ticks(a: float, b: float, many = 6) {
@@ -33,7 +37,8 @@ fn margin(spec, size: float) -> int {
 }
 pub fn svg_of(spec, o = {}) {
   if spec.kind != nil { return picture_svg(spec, o) }
-  let c = o.paper == true ? PAPER : SCREEN
+  let c = (o.paper == true ? PAPER : SCREEN) + (o.font == nil ? {} : {font: o.font})
+  let print_ = o.paper == true
   let w: float = o.w ?? 560
   let H: float = o.h ?? 340
   let size: float = o.size ?? 12
@@ -49,17 +54,29 @@ pub fn svg_of(spec, o = {}) {
   let clip = "c{Math.floor(Math.random() * 1e9)}"
   out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {H}\" role=\"img\" aria-label=\"{esc(spec.title ?? "")}\" font-size=\"{size}\" style=\"font-family:{c.font}\"><clipPath id=\"{clip}\"><rect x=\"{left}\" y=\"{top}\" width=\"{w - left - right}\" height=\"{H - top - bottom}\"/></clipPath>")
   # axes and the light grid
-  for v in ticks(y0, y1, 6) { let y = sy(v).toFixed(1)
+  for v in ticks(y0, y1, 6) { let y = sy(v).toFixed(2)
+    if print_ { out.push("<path d=\"M{left} {y}h5M{w - right} {y}h-5\" stroke=\"{c.ink}\" stroke-width=\".9\"/><text x=\"{left - 6}\" y=\"{y}\" dy=\".34em\" text-anchor=\"end\" fill=\"{c.ink}\">{written(v)}</text>")
+      continue }
     out.push("<line x1=\"{left}\" x2=\"{w - right}\" y1=\"{y}\" y2=\"{y}\" stroke=\"{c.line}\" stroke-width=\"{v == 0 and y0 < 0 ? 0 : 0.6}\" opacity=\".7\"/><text x=\"{left - 7}\" y=\"{y}\" dy=\".32em\" text-anchor=\"end\" fill=\"{c.soft}\">{written(v)}</text>") }
   if spec.marks != nil {
-    for m in spec.marks { let x = sx(m.x).toFixed(1)
+    for m in spec.marks { let x = sx(m.x).toFixed(2)
       out.push("<line x1=\"{x}\" x2=\"{x}\" y1=\"{top}\" y2=\"{H - bottom}\" stroke=\"{c.line}\"/><text x=\"{x}\" y=\"{H - bottom + 17}\" text-anchor=\"middle\" fill=\"{c.ink}\">{esc(m.name).replaceAll("G", "Γ")}</text>") }
-  } else { for v in ticks(x0, x1, w < 420 ? 5 : 8) { let x = sx(v).toFixed(1)
+  } else { for v in ticks(x0, x1, w < 420 ? 5 : 8) { let x = sx(v).toFixed(2)
+    if print_ { out.push("<path d=\"M{x} {H - bottom}v-5M{x} {top}v5\" stroke=\"{c.ink}\" stroke-width=\".9\"/><text x=\"{x}\" y=\"{H - bottom + 17}\" text-anchor=\"middle\" fill=\"{c.ink}\">{written(v)}</text>")
+      continue }
     out.push("<line x1=\"{x}\" x2=\"{x}\" y1=\"{H - bottom}\" y2=\"{H - bottom + 4}\" stroke=\"{c.soft}\"/><text x=\"{x}\" y=\"{H - bottom + 17}\" text-anchor=\"middle\" fill=\"{c.soft}\">{written(v)}</text>") } }
-  out.push("<path d=\"M{left} {top}V{H - bottom}H{w - right}\" fill=\"none\" stroke=\"{c.soft}\" stroke-width=\".8\"/>")
-  for l in (spec.levels ?? []) { if l.y >= y0 and l.y <= y1 { let y = sy(l.y).toFixed(1)
+  if print_ {
+    # ticks between the numbers, and a frame on the four sides
+    let small = (a, b, many) => { let k = ticks(a, b, many)
+      let step = k.length < 2 ? 0 : (k[1] - k[0]) / 2
+      return step == 0 ? [] : [k[0] - step].concat(k.map(v => v + step)).filter(v => v > a and v < b) }
+    var d = small(y0, y1, 6).map(v => "M{left} {sy(v).toFixed(2)}h3M{w - right} {sy(v).toFixed(2)}h-3").join("")
+    if spec.marks == nil { d += small(x0, x1, w < 420 ? 5 : 8).map(v => "M{sx(v).toFixed(2)} {H - bottom}v-3M{sx(v).toFixed(2)} {top}v3").join("") }
+    out.push("<path d=\"{d}\" stroke=\"{c.ink}\" stroke-width=\".7\"/>") }
+  else { out.push("<path d=\"M{left} {top}V{H - bottom}H{w - right}\" fill=\"none\" stroke=\"{c.soft}\" stroke-width=\".8\"/>") }
+  for l in (spec.levels ?? []) { if l.y >= y0 and l.y <= y1 { let y = sy(l.y).toFixed(2)
     out.push("<line x1=\"{left}\" x2=\"{w - right}\" y1=\"{y}\" y2=\"{y}\" stroke=\"{c.soft}\" stroke-dasharray=\"5 4\"/>" + (l.name == nil ? "" : "<text x=\"{w - right - 3}\" y=\"{Number(y) - 5}\" text-anchor=\"end\" fill=\"{c.soft}\">{esc(l.name)}</text>")) } }
-  for l in (spec.verticals ?? []) { if l.x >= x0 and l.x <= x1 { let x = sx(l.x).toFixed(1)
+  for l in (spec.verticals ?? []) { if l.x >= x0 and l.x <= x1 { let x = sx(l.x).toFixed(2)
     out.push("<line x1=\"{x}\" x2=\"{x}\" y1=\"{top}\" y2=\"{H - bottom}\" stroke=\"{c.soft}\" stroke-dasharray=\"5 4\"/>") } }
   out.push("<g clip-path=\"url(#{clip})\">")
   for l in spec.lines ?? [] {
@@ -71,11 +88,11 @@ pub fn svg_of(spec, o = {}) {
       let near = y != nil and Number.isFinite(y) and ((y >= y0 and y <= y1) or (i > 0 and l.y[i - 1] >= y0 and l.y[i - 1] <= y1) or (i + 1 < n and l.y[i + 1] >= y0 and l.y[i + 1] <= y1) or (i + 1 < n and (y - y0) * (l.y[i + 1] - y0) < 0) or (i > 0 and (y - y0) * (l.y[i - 1] - y0) < 0))
       if not near { pen = false
         continue }
-      d += "{pen ? "L" : "M"}{sx(l.x[i]).toFixed(1)} {sy(y).toFixed(1)}"
+      d += "{pen ? "L" : "M"}{sx(l.x[i]).toFixed(2)} {sy(y).toFixed(2)}"
       pen = true }
     if d == "" { continue }
     let color = l.series == nil ? c.ink : c.series[l.series % 8]
-    if spec.area == true and l.dash != true and l == spec.lines[0] { out.push("<path d=\"{d}V{sy(Math.max(0, y0)).toFixed(1)}H{sx(l.x[0]).toFixed(1)}Z\" fill=\"{color}\" opacity=\".12\"/>") }
+    if spec.area == true and l.dash != true and l == spec.lines[0] { out.push("<path d=\"{d}V{sy(Math.max(0, y0)).toFixed(2)}H{sx(l.x[0]).toFixed(2)}Z\" fill=\"{color}\" opacity=\".12\"/>") }
     out.push("<path d=\"{d}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"{l.wide ?? 1.8}\" stroke-linejoin=\"round\"{l.dash == true ? " stroke-dasharray=\"4 3\"" : ""}/>")
   }
   for p in spec.dots ?? [] {
@@ -86,17 +103,31 @@ pub fn svg_of(spec, o = {}) {
       let r = p.r is num ? p.r : p.r[i]
       if r < 0.35 { continue }
       # circles as arcs of one path: far fewer elements
-      let a = r.toFixed(1)
-      list.push("M{(sx(p.x[i]) - r).toFixed(1)} {sy(y).toFixed(1)}a{a} {a} 0 1 0 {(2 * r).toFixed(1)} 0a{a} {a} 0 1 0 -{(2 * r).toFixed(1)} 0") }
+      let a = r.toFixed(2)
+      list.push("M{(sx(p.x[i]) - r).toFixed(2)} {sy(y).toFixed(2)}a{a} {a} 0 1 0 {(2 * r).toFixed(2)} 0a{a} {a} 0 1 0 -{(2 * r).toFixed(2)} 0") }
     if list.length > 0 { out.push("<path d=\"{list.join("")}\" fill=\"{color}\" opacity=\"{p.opacity ?? 1}\"/>") }
   }
   out.push("</g>")
+  if print_ { out.push("<rect x=\"{left}\" y=\"{top}\" width=\"{w - left - right}\" height=\"{H - top - bottom}\" fill=\"none\" stroke=\"{c.ink}\" stroke-width=\"1\"/>") }
   if spec.xlabel != nil { out.push("<text x=\"{(left + w - right) / 2}\" y=\"{H - 6}\" text-anchor=\"middle\" fill=\"{c.ink}\">{esc(spec.xlabel)}</text>") }
   if spec.ylabel != nil { out.push("<text transform=\"translate(13 {(top + H - bottom) / 2}) rotate(-90)\" text-anchor=\"middle\" fill=\"{c.ink}\">{esc(spec.ylabel)}</text>") }
   # a paper has no page around it to hold the legend
-  if o.paper == true { let named = names_of(spec)
-    if named.length > 1 { for i, q in named { let y = top + 12 + i * (size + 4)
-      out.push("<rect x=\"{w - right - 12}\" y=\"{y - 8}\" width=\"9\" height=\"9\" fill=\"{c.series[q[1] % 8]}\"/><text x=\"{w - right - 17}\" y=\"{y}\" text-anchor=\"end\" fill=\"{c.ink}\">{esc(q[0])}</text>") } } }
+  if print_ { let named = names_of(spec)
+    if named.length > 1 { let long = Math.max(...named.map(q => str(q[0]).length)) * size * 0.55 + 24
+      let tall = named.length * (size + 4) + 3
+      # in the corner where it hides the least
+      let all = []
+      for l in (spec.lines ?? []) + (spec.dots ?? []) { let hop = Math.max(1, Math.floor(l.x.length / 300))
+        var i = 0
+        while i < l.x.length { if l.y[i] != nil { all.push([sx(l.x[i]), sy(l.y[i])]) }
+          i += hop } }
+      var place = nil
+      for q in [[w - right - long - 4, top + 4], [left + 6, top + 4], [w - right - long - 4, H - bottom - tall - 5], [left + 6, H - bottom - tall - 5]] {
+        let many = all.filter(z => z[0] > q[0] - 5 and z[0] < q[0] + long + 5 and z[1] > q[1] - 5 and z[1] < q[1] + tall + 5).length
+        if place == nil or many < place[2] { place = [q[0], q[1], many] } }
+      out.push("<rect x=\"{place[0].toFixed(1)}\" y=\"{place[1].toFixed(1)}\" width=\"{long.toFixed(1)}\" height=\"{tall}\" fill=\"#fff\" opacity=\".85\"/>")
+      for i, q in named { let y = place[1] + 11 + i * (size + 4)
+        out.push("<rect x=\"{(place[0] + 4).toFixed(1)}\" y=\"{(y - 8).toFixed(1)}\" width=\"9\" height=\"9\" fill=\"{c.series[q[1] % 8]}\"/><text x=\"{(place[0] + 18).toFixed(1)}\" y=\"{y.toFixed(1)}\" fill=\"{c.ink}\">{esc(q[0])}</text>") } } }
   out.push("</svg>")
   return out.join("")
 }
@@ -107,7 +138,7 @@ fn names_of(spec) {
 }
 # The chart on the screen: title, legend, readout under the mouse, and downloads
 pub fn chart(spec, o = {}) {
-  if spec.kind != nil { return picture(spec, to_png) }
+  if spec.kind != nil { return picture(spec, svg_file, png_file) }
   let paper = h("div", {class: "plot"})
   let tip = h("div", {class: "tip", hidden: "hidden"})
   let cross = h("div", {class: "cross", hidden: "hidden"})
@@ -119,8 +150,9 @@ pub fn chart(spec, o = {}) {
   draw()
   let named = names_of(spec)
   let more = button("", "download", e => menu(e.currentTarget, [
-    ["image", "SVG", () => { save_file("{spec.file ?? "chart"}.svg", svg_of(spec, {paper: true, w: W, h: H}), "image/svg+xml") }],
-    ["photo", "PNG", () => { to_png(svg_of(spec, {paper: true, w: W, h: H}), W, H, 3, b => { save_file("{spec.file ?? "chart"}.png", b) }) }],
+    ["image", "SVG", () => { save_file("{spec.file ?? "chart"}.svg", svg_file(spec), "image/svg+xml") }],
+    ["photo", "PNG, 600 dpi", async () => { save_file("{spec.file ?? "chart"}.png", await png_file(spec, 600)) }],
+    ["photo", "PNG, 1200 dpi", async () => { save_file("{spec.file ?? "chart"}.png", await png_file(spec, 1200)) }],
     ["table", "CSV", () => { save_file("{spec.file ?? "chart"}.csv", to_csv(table_of(spec)), "text/csv") }]
   ]), {title: t("Download this chart", "Baixar este gráfico", "Descargar este gráfico"), class: "tool"})
   let hide = () => { tip.hidden = true
@@ -192,18 +224,27 @@ fn table_of(spec) {
   }
   return out
 }
+# the files of a chart, for a paper: vectors, or a picture with its size on paper written in it
+fn size_of(spec) = spec.kind == nil ? [COLUMN.w, COLUMN.h] : spec.kind == "states" ? [spec.w, spec.h] : [COLUMN.w, Math.round(spec.h * COLUMN.w / spec.w)]
+# wide pictures take the two columns
+fn cm_of(spec) = spec.kind == "states" ? Math.min(17.8, 8.6 * spec.w / COLUMN.w) : 8.6
+pub fn svg_file(spec) { let [w, h_] = size_of(spec)
+  return svg_of(spec, COLUMN).replace("<svg ", "<svg width=\"{cm_of(spec).toFixed(2)}cm\" height=\"{(cm_of(spec) * h_ / w).toFixed(3)}cm\" ") }
+pub fn png_file(spec, dpi: float) = Promise(done => { let [w, h_] = size_of(spec)
+  to_png(svg_of(spec, COLUMN), w, h_, cm_of(spec) / 2.54 * dpi / w, async b => { done(await with_dpi(b, dpi)) }) })
 pub fn to_png(svg, w, h_, scale, done) {
   let img = Image()
   img.onload = () => {
     let c = document.createElement("canvas")
-    c.width = w * scale
-    c.height = h_ * scale
+    c.width = Math.round(w * scale)
+    c.height = Math.round(h_ * scale)
     let g = c.getContext("2d")
     g.fillStyle = "#fff"
     g.fillRect(0, 0, c.width, c.height)
     g.drawImage(img, 0, 0, c.width, c.height)
     c.toBlob(b => done(b), "image/png")
   }
+  img.onerror = () => { console.error("this chart could not become a picture") }
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", "<svg width=\"{w}\" height=\"{h_}\" "))
 }
 
@@ -279,6 +320,7 @@ pub fn thermo_spec(R) {
 pub fn phonon_spec(R) {
   let p = R.phonons
   let top = Math.max(...p.bands.map(b => Math.max(...b)))
+  if p.molecule == true { return {title: t("Vibrations of the molecule", "Vibrações da molécula", "Vibraciones de la molécula"), file: "vibrations", x: [Math.min(0, p.lowest) - 1, top * 1.05 + 0.5], y: [0, 1.15], xlabel: t("Frequency (THz)", "Frequência (THz)", "Frecuencia (THz)"), xshort: "f", lines: p.bands.map((b, i) => ({x: [b[0], b[0]], y: [0.0, 1.0], series: 2, wide: 1.5, label: t("Vibration {i + 1}", "Vibração {i + 1}", "Vibración {i + 1}")}))} }
   return {title: t("Phonons", "Fônons", "Fonones"), file: "phonons", x: [p.x[0], p.x[p.x.length - 1]], y: [Math.min(0, p.lowest) * 1.05, top * 1.05 + 0.5], marks: p.marks, ylabel: t("Frequency (THz)", "Frequência (THz)", "Frecuencia (THz)"), lines: p.bands.map((b, i) => ({x: p.x, y: b, series: 2, wide: 1.5, label: t("Mode {i + 1}", "Modo {i + 1}", "Modo {i + 1}")})), nearest: true}
 }
 pub fn phonon_dos_spec(R) {

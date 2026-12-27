@@ -17,14 +17,20 @@ src/
     tb_transport          surface Green functions, conductance, thermopower
     tb_mechanics          energy, forces, stress, relaxation, elastic constants, phonons
     tb_models             published parameters and the bibliography
+    tb_ruler              distances and angles, and the change that sets one
+    tb_cloud              orbitals, spin and charge in space, surfaces, cube files
+    tb_fast               the inner loops of the eigenvalue solver in WebAssembly SIMD
+    tb_dft                input files for SIESTA, Quantum ESPRESSO and VASP, zip files
     tb_io                 XYZ, CIF, POSCAR, Wannier90, SKF, and bands and densities from DFT
     tb_config             the configuration file: defaults, checks, JSON and YAML
     tb_jobs               a study cut into small independent jobs for any number of cores
     tb_export             CSV, JSON, HDF5
     tb_compare            RMSE and alignment against DFT
     tb_article            the paper: text, LaTeX, Markdown, HTML
-  work/                   the pool of cores: hand (one core), team (many), remote (a cluster over HTTP)
-  ide/                    the page: state, small interface pieces, viewer, charts, one file for each panel
+  work/                   the pool of cores: hand (one core), team (many), remote (a cluster over HTTP);
+                          server, ranks and batch for the program without a page
+  ide/                    the page: state, small interface pieces, viewer, charts, one file for each panel;
+                          render, figure and movie make the pictures and animations of papers
   app.velo                puts the page together
   engine.velo             the worker file: planner, core, helper and the runner of programs
   cluster.velo            the program for the other computers

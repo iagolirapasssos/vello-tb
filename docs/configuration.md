@@ -36,6 +36,7 @@ fields: {electric: [0, 0.05, 0], magnetic: 0, doping: 0}
 | `adatom` | adds atoms | `with`, `site: top`, `bridge` or `hollow`, `height`, `side`, or `pos: [x, y, z]` |
 | `stone-wales` | turns bonds by 90° | which atoms |
 | `passivate` | closes cut bonds | `with: H` |
+| `distance` | sets the distance between two atoms | `atoms: [1, 2]`, `to: 1.45`, `move: side` (`side`, `second`, `first`, `both` or `scale`), `cell: [1, 0, 0]` when the second one is in a neighbour cell |
 | `strain` | deforms | `e: [xx, yy, zz, yz, xz, xy]` |
 | `layers` | sets the distances between layers | `gaps: [3.35, 3.5]`, in order (null keeps one), or `gap` for all, in Å |
 | `shake`, `rotate`, `move`, `periodic`, `box` | | `by` and `seed`; `angle` and `axis`; `by`; `pbc`; `pad` |

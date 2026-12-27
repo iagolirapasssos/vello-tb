@@ -46,11 +46,16 @@ let set_ = async (g, key, v) => { await g.fill("[data-key={key}]", v)
   await g.press("[data-key={key}]", "Tab")
   await g.waitForTimeout(400) }
 
-# PART=1 or PART=2 runs every second test, so that the two halves can run at the same time
+# PART=1 PARTS=3 runs one test in three, so that the parts can run at the same time
 let which = Number(env.get("PART") ?? 0)
+let shares = Number(env.get("PARTS") ?? 2)
 var turn = 0
+# ONLY="some words" runs the tests with these words in their names
+let only = env.get("ONLY") ?? ""
 async fn part(name, f) { turn += 1
-  if which == 0 or turn % 2 == which % 2 { await test.run(name, f) } }
+  if only != "" { if name.includes(only) { await test.run(name, f) }
+    return nil }
+  if which == 0 or turn % shares == which % shares { await test.run(name, f) } }
 await part("multiply the cell, dope with the mouse, undo", async fn() {
   let g = await fresh()
   await set_(g, "mult-a", "4")
@@ -79,7 +84,7 @@ await part("every shape builds and every icon exists", async fn() {
   for i in 0..many { await g.locator("#panel .tiles >> nth=0").locator(".tile").nth(i).click()
     await g.waitForTimeout(250)
     await until(g, "document.querySelector('#status b') && !document.querySelector('#status .bad')", 15000) }
-  for name in ["structure", "model", "study", "results", "article", "script", "cluster"] { await tab(g, name)
+  for name in ["structure", "model", "study", "results", "figures", "article", "script", "cluster"] { await tab(g, name)
     let missing = await g.evaluate("[...document.querySelectorAll('.ic')].filter(e => e.scrollWidth > e.clientWidth + 3).map(e => e.textContent).join(' ')")
     test.equal(missing, "") }
   await g.context().close()
@@ -214,6 +219,89 @@ await part("VelloScript runs in the page: a program, a mistake, a change to the 
   await tab(g, "structure")
   await until(g, "document.querySelector('#status').innerText.includes('6 atoms')", 5000)
   test.ok((await g.locator("#head").count()) == 1)
+  await g.context().close()
+})
+await part("the ruler: a distance on the drawing, typed to four decimals", async fn() {
+  let g = await fresh()
+  await set_(g, "mult-a", "4")
+  await set_(g, "mult-b", "4")
+  let box = await g.locator("#scene").boundingBox()
+  # two atoms under the mouse, wherever they are
+  let taken = []
+  for i in 0..400 { if taken.length == 2 { break }
+    let x = box.x + box.width * (0.2 + 0.03 * (i % 20))
+    let y = box.y + box.height * (0.2 + 0.03 * (i // 20))
+    await g.mouse.move(x, y)
+    await g.waitForTimeout(20)
+    if RegExp("C\\d+: ").test(await status(g)) and not taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 45) { taken.push([x, y]) } }
+  await g.click("#tools button[aria-label^=Ruler]")
+  await g.waitForTimeout(300)
+  for p in taken { await g.mouse.click(p[0], p[1])
+    await g.waitForTimeout(200) }
+  await g.waitForSelector("[data-key=ruler-length]", {timeout: 5000})
+  await g.fill("[data-key=ruler-length]", "1.5234")
+  await g.press("[data-key=ruler-length]", "Enter")
+  await until(g, "document.querySelector('[data-key=ruler-length]')?.value == '1.5234'", 5000)
+  let saved = JSON.parse(await g.evaluate("localStorage.getItem('vellotb.project')"))
+  let step = saved.structure.steps[saved.structure.steps.length - 1]
+  test.equal([step.op, step.to], ["distance", 1.5234])
+  await g.context().close()
+})
+await part("figures and animations: spin, a state, PNG with its size on paper, SVG, cube, MP4, GIF, everything in a zip", async fn() {
+  let g = await fresh({viewport: {width: 1000, height: 640}})
+  let project = {name: "ribbon", structure: {build: {kind: "ribbon", edge: "zigzag", width: 4, cap: "H"}}, model: "graphene-pz", terms: {hubbard: {on: true, u: 2.7}}, study: {dos: false, optics: false, transport: false, energy: false}}
+  await g.evaluate("localStorage.setItem('vellotb.project', {JSON.stringify(JSON.stringify(project))})")
+  await g.reload()
+  await until(g, "document.querySelector('#status b') && !document.querySelector('#head .run').disabled", 15000)
+  await tab(g, "figures")
+  test.equal(await g.locator(".fig-shows button").count(), 1)
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 40000})
+  await tab(g, "figures")
+  test.ok((await g.locator(".fig-shows").innerText()).includes("Spin polarization"))
+  let pick_ = async (key, label) => { await g.selectOption("[data-key={key}]", {label: label})
+    await g.waitForTimeout(150) }
+  # small ones: this test draws without a graphics card
+  await g.locator(".fig-side .seg button", {hasText: "Other"}).click()
+  await set_(g, "fig-cm", "2.5")
+  await pick_("fig-floor", "none")
+  await pick_("fig-dpi", "300")
+  await pick_("fig-quality", "quick")
+  await set_(g, "fig-copy-a", "1")
+  await g.click("[data-key=show-spin]")
+  await g.waitForTimeout(1500)
+  let get_ = async (key, words, name) => { let coming = g.waitForEvent("download", {timeout: 50000})
+    await g.click("[data-key={key}]")
+    await g.locator(".menu button", {hasText: words}).first().click()
+    let d = await coming
+    fs.mkdir("out")
+    await d.saveAs("out/" + name)
+    await until(g, "!document.querySelector('#fig-share')", 20000)
+    return read("out/" + name) }
+  let png = await get_("fig-still", "PNG", "spin.png")
+  test.equal([png.readUInt32BE(16), png.readUInt32BE(20)], [295, 221])
+  test.equal([png.toString("latin1", 37, 41), png.readUInt32BE(41)], ["pHYs", 11811])
+  # both colors of the spin are in the picture
+  let seen = await g.evaluate("(async () => \{ const i = new Image(); i.src = 'data:image/png;base64,{png.toString("base64")}'; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 40, c.width, c.height - 40).data; let r = 0, b = 0; for (let k = 0; k < d.length; k += 4) \{ if (d[k] > d[k + 2] + 60) r++; if (d[k + 2] > d[k] + 60) b++ \} return [r, b] \})()")
+  test.ok(seen[0] > 300 and seen[1] > 300, "red and blue points: {seen}")
+  let svg = (await get_("fig-still", "SVG", "spin.svg")).toString()
+  test.ok(svg.includes("2.50cm") and svg.includes("spin up") and svg.endsWith("</svg>"))
+  test.ok((await get_("fig-still", "Cube", "spin.cube")).toString().split("\n")[2].trim().startsWith("10 "))
+  await g.click("[data-key=show-state-0]")
+  await pick_("fig-video", "360, small")
+  await pick_("fig-fps", "12")
+  await set_(g, "fig-seconds", "1")
+  await pick_("fig-change", "the state in time")
+  await g.click("[data-key=fig-play]")
+  let gif = await get_("fig-movie", "GIF", "state.gif")
+  test.equal([gif.toString("latin1", 0, 6), gif.readUInt16LE(8)], ["GIF89a", 360])
+  await pick_("fig-change", "nothing")
+  await pick_("fig-camera", "swings")
+  await g.click("[data-key=fig-play]")
+  let zip_ = await get_("fig-movie", "PNG frames", "frames.zip")
+  test.equal([zip_.toString("latin1", 0, 2), zip_.toString("latin1", 30, 44)], ["PK", "frame-0001.png"])
+  let words = await g.locator(".toast").allInnerTexts()
+  test.ok(not words.some(x => x.includes("range") or x.includes("undefined")), words.join(" "))
   await g.context().close()
 })
 await part("the three languages and a phone", async fn() {

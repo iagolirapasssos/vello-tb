@@ -109,6 +109,7 @@ pub fn last_project() = stored("project", nil)
 
 # ---------- workers ----------
 var helper = nil
+var artist = nil            # another one, for the figures: a long picture never delays the editor
 var asked = 1
 let waiting = Map()
 fn start_helper() {
@@ -130,6 +131,18 @@ pub fn ask(name, args) {
   asked += 1
   return Promise((done, fail) => { waiting.set(id, {done: done, fail: fail})
     helper.postMessage({t: "call", id: id, name: name, args: args}) })
+}
+let drawing = Map()
+pub fn ask_artist(name, args) {
+  if artist == nil { artist = Worker(URL("engine.js", document.baseURI), {type: "module"})
+    artist.onmessage = e => { let w = drawing.get(e.data.id)
+      if e.data.t != "answer" or w == nil { return nil }
+      drawing.delete(e.data.id)
+      if e.data.ok { w.done(e.data.value) } else { w.fail(Error(e.data.error)) } } }
+  let id = asked
+  asked += 1
+  return Promise((done, fail) => { drawing.set(id, {done: done, fail: fail})
+    artist.postMessage({t: "call", id: id, name: name, args: args}) })
 }
 # a helper that takes too long on one answer is replaced, so that the next edit does not wait for it
 var opening = 0
@@ -200,6 +213,22 @@ pub fn run_study() {
   S.running = run + {kind: "study", progress: {stage: "structure", done: 0, total: 0, text: ""}, seen: {}}
   tell("run")
 }
+# the frames of an animation: many small studies, one after the other
+pub fn run_frames(configs, elements) = Promise((done, fail) => {
+  if S.running != nil { return fail(Error(t("Something is already running.", "Já há algo rodando.", "Ya hay algo corriendo."))) }
+  let run = launch({t: "frames", configs: configs, elements: elements}, m => {
+    if m.t == "progress" { S.running.progress = m
+      tell("progress") }
+    if m.t == "done" { end_run()
+      tell("run")
+      done(m.frames) }
+    if m.t == "failed" { end_run()
+      tell("run")
+      fail(Error(local(m.error))) }
+  })
+  S.running = run + {kind: "frames", progress: {stage: "frames", done: 0, total: configs.length, text: ""}, seen: {}, fail: fail}
+  tell("run")
+})
 pub fn run_program(code, heard) {
   if S.running != nil { return nil }
   let run = launch({t: "program", config: copy_of(S.config), code: code}, m => {
@@ -220,11 +249,13 @@ pub fn load_results(R) {
   S.results = R
   S.results_of = mark_of(S.config)
   S.comparison = nil
-  tell("results", {fresh: true})
+  tell("results", {fresh: true, file: true})
 }
 fn end_run() { if S.running != nil { S.running.stop()
   S.running = nil } }
-pub fn stop_run() { end_run()
+pub fn stop_run() { let was = S.running
+  end_run()
+  if was?.fail != nil { was.fail(Error(t("Stopped.", "Parado.", "Detenido."))) }
   tell("run") }
 # what the results depend on: not the name, nor the text of the paper
 fn mark_of(c) { let x = c + {}

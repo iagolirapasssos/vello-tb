@@ -4,6 +4,7 @@ use "../src/tb/tightbinding" as tb
 use "../src/work/remote" { cluster_pool, hello }
 use js "node:child_process" as child
 
+let extern_env = extern js { process.env }
 let TOKEN = "a-token-only-for-this-test"
 let PORT = 7391
 let start = list => child.spawn("node", ["dist/tb-cluster.mjs"] + list, {stdio: ["ignore", "pipe", "inherit"]})
@@ -45,4 +46,30 @@ await test.run("a study on two computers gives the numbers of this one", async f
 })
 one.kill()
 two.kill()
+let fs = await extern js { import("node:fs") }
+let os = await extern js { import("node:os") }
+let room = fs.mkdtempSync(os.tmpdir() + "/vellotb-test-")
+let go = (list, env = {}) => Promise(done => { let p = child.spawn("node", ["dist/tb-cluster.mjs"] + list, {env: {...extern_env, ...env}})
+  var all = ""
+  p.stdout.on("data", d => { all += d })
+  p.stderr.on("data", d => { all += d })
+  p.on("close", code => done({code: code, text: all})) })
+await test.run("a study in the terminal: options for cores and for parts of the study", async fn() {
+  let r = await go(["run", "tests/study.yaml", "--cores", "2", "--out", room + "/a", "--formats", "vellotb,json,csv", "--set", "structure.build.width=4", "--quiet"])
+  test.equal(r.code, 0)
+  let back = tb.unpack(JSON.parse(fs.readFileSync(room + "/a/results.vellotb", "utf8")))
+  test.equal(back.structure.atoms.length, 10)
+  test.ok(Math.max(...back.moment) > 0.1, "the edges should have a moment")
+  test.ok(fs.existsSync(room + "/a/results.json"))
+  let bad = await go(["run", "no-such-file.yaml"])
+  test.ok(bad.code != 0 and bad.text.length > 10)
+})
+await test.run("two copies of one job find each other, as srun starts them", async fn() {
+  let base_ = ["run", "tests/study.yaml", "--cores", "1", "--job", "test-{Date.now()}", "--ranks", "2", "--meet", room, "--address", "127.0.0.1", "--port", "7393", "--formats", "vellotb"]
+  let r = await Promise.all([go(base_ + ["--rank", "0", "--out", room + "/b"]), go(base_ + ["--rank", "1"])])
+  test.equal(r.map(x => x.code), [0, 0])
+  let back = tb.unpack(JSON.parse(fs.readFileSync(room + "/b/results.vellotb", "utf8")))
+  test.equal(back.cores, 2)
+})
+fs.rmSync(room, {recursive: true})
 exit(0)

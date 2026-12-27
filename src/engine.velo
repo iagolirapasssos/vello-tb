@@ -38,6 +38,7 @@ async fn study(m) {
   return r
 }
 
+let clouds = {key: "", grid: nil, share: 0.0, of: "", level: 0.0}
 let TOOLS = {
   # what the editor needs after each change: atoms, bonds, sizes, mistakes
   "open": a => {
@@ -76,6 +77,27 @@ let TOOLS = {
   "hdf5": a => tb.hdf5_of(a.results), "json": a => tb.json_of(a.results),
   "draft": a => tb.draft(a.config, a.results, a.options),
   "compare": a => a.reference.kind == "dos" ? tb.compare_dos(a.results.dos, a.results.fermi, a.reference, a.options) : tb.compare_bands(a.results.bands, a.results.fermi, a.reference, a.options),
+  # the electrons in space, as the two surfaces that hold them. The grid is kept: another level or phase is quick
+  "cloud": a => {
+    if clouds.key != a.key { clouds.grid = a.state != nil ? tb.wave_cloud(a.R, a.state, {copies: a.copies, points: a.points}) : tb.atom_cloud(a.R, a.values, {copies: a.copies, points: a.points})
+      clouds.key = a.key }
+    let g = clouds.grid
+    if g == nil { return {up: nil, down: nil, level: 0.0} }
+    # the level comes from the whole wave, so that it does not jump while the phase turns
+    let size = g.im == nil ? g.re : Float64Array.from(g.re, (x, i) => Math.hypot(x, g.im[i]))
+    if clouds.share != a.share or clouds.of != a.key { clouds.level = tb.level_for(size, a.share, a.state != nil)
+      clouds.share = a.share
+      clouds.of = a.key }
+    let level = clouds.level * (a.scale ?? 1.0)
+    let c = Math.cos(a.phase ?? 0.0)
+    let s = Math.sin(a.phase ?? 0.0)
+    let v = a.state == nil or (a.phase ?? 0.0) == 0.0 ? g.re : g.im == nil ? g.re.map(x => x * c) : Float64Array.from(g.re, (x, i) => x * c + g.im[i] * s)
+    return {up: tb.surface(v, g, level), down: tb.surface(v, g, -level), level: level, largest: tb.largest(size), size: g.size, step: g.step}
+  },
+  "cube": a => { let g = a.state != nil ? tb.wave_cloud(a.R, a.state, {copies: a.copies, points: 8e5}) : tb.atom_cloud(a.R, a.values, {copies: a.copies, points: 8e5})
+    return tb.to_cube(g, a.R, a.title) },
+  "bonds": a => { let s = tb.from_json(a.structure)
+    return s.count() == 0 ? nil : pairs(s, tb.bonds(s, 1.25, a.elements)) },
   "hello": async a => await hello(a.url, a.token),
   # VelloScript to JavaScript, with the compiler of the language itself
   "compile": async a => {
@@ -116,6 +138,19 @@ fn pairs(s, nl) {
   return Int32Array.from(out)
 }
 
+# ---------- one study for each frame of an animation ----------
+async fn frames(m) {
+  let pool = await pool_for(m)
+  let out = []
+  for i, c in m.configs {
+    say({t: "progress", stage: "frames", done: i, total: m.configs.length, text: ""})
+    let R = await tb.study(c, pool)
+    let s = tb.from_json(R.structure)
+    out.push({structure: R.structure, bonds: pairs(s, tb.bonds(s, 1.25, m.elements)), charge: R.charge, moment: R.moment, gap: R.gap == nil or R.gap.metal ? 0.0 : R.gap.value, fermi: R.fermi, states: R.states, orbitals: R.orbitals, frames: R.frames})
+  }
+  say({t: "progress", stage: "frames", done: m.configs.length, total: m.configs.length, text: ""})
+  return out
+}
 # ---------- the user's own program ----------
 fn shown(x) = x is str ? x : str(x)
 async fn program(m) {
@@ -140,6 +175,7 @@ me.onmessage = async e => {
   match m.t {
     "hand" => { hand(m.port) }
     "study" => { try { say({t: "done", results: await study(m)}) } catch x { say({t: "failed", error: text_of(x)}) } }
+    "frames" => { try { say({t: "done", frames: await frames(m)}) } catch x { say({t: "failed", error: text_of(x)}) } }
     "program" => { try { say({t: "done", value: await program(m)}) } catch x { say({t: "failed", error: text_of(x), stack: str(x?.stack ?? "")}) } }
     "call" => { try { say({t: "answer", id: m.id, ok: true, value: await TOOLS[m.name](m.args)}) } catch x { say({t: "answer", id: m.id, ok: false, error: text_of(x)}) } }
     _ => {}

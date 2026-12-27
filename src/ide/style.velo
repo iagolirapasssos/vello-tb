@@ -102,6 +102,14 @@ h4{font-size:12.5px;font-weight:500;color:var(--soft)}
 .stale{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--warn-t);color:var(--warn);padding:5px 12px;border-radius:var(--r);font-size:13.5px}
 .facts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:1px;background:var(--face);border:1px solid var(--rule);border-radius:10px;overflow:hidden}.fact{background:var(--face);padding:11px 14px 12px;box-shadow:0 0 0 1px var(--rule)}.fact small{display:block;color:var(--soft);font-size:12.5px}.fact b{display:block;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:1px}.fact span{font-size:12.5px;color:var(--soft)}
 .controls{gap:12px}.controls .field{display:flex;align-items:center;gap:8px}.controls .field label{margin:0;white-space:nowrap}.controls .field .in{width:76px}.controls>a{display:inline-flex;align-items:center;gap:6px;font-size:13.5px}
+.figures{display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px;align-items:start}
+.fig-side{display:grid;gap:12px;align-content:start}.fig-main{position:sticky;top:0;display:grid;gap:12px;min-width:0}
+.fig-shows{display:grid;gap:4px}.fig-shows button{display:flex;align-items:center;gap:9px;min-height:38px;padding:7px 10px;border:1px solid var(--rule);border-radius:var(--r);background:none;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.fig-shows .ic{color:var(--act);font-size:20px}.fig-shows button:hover{border-color:var(--act)}.fig-shows button.on{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}
+.fig-window{position:relative;width:100%;background:#fff;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;touch-action:none;cursor:grab}.fig-window:active{cursor:grabbing}.fig-window.black{background:#000}.fig-window.clear{background:repeating-conic-gradient(#e6e9e9 0 25%,#fff 0 50%) 0 0/22px 22px}
+.fig-window canvas{position:absolute;inset:0;width:100%;height:100%}.fig-words{pointer-events:none}
+.fig-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fig-bar input[type=range],.fig-bar .grow{flex:1 1 160px;min-width:120px}
+.pair{display:inline-flex;gap:3px;padding:4px;border:1px solid var(--rule);border-radius:var(--r);background:none;cursor:pointer}.pair.on{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}.pair i{width:18px;height:18px;border-radius:50%}
+.made{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:8px}.made figure{margin:0;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}.made img,.made video{display:block;width:100%;background:#fff}.made figcaption{display:flex;align-items:center;gap:6px;justify-content:space-between;padding:4px 4px 4px 10px;font-size:12px}.made figcaption span{overflow-wrap:anywhere}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
 .chart{background:var(--face);border:1px solid var(--rule);border-radius:10px;padding:12px 14px 10px;min-width:0}.chart figcaption{display:flex;justify-content:space-between;align-items:center}.chart h3{font-size:14.5px;font-weight:600}
 .holder{position:relative}.plot svg{display:block;width:100%;height:auto}.legend{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12.5px;color:var(--soft);margin-bottom:4px}.legend span{display:inline-flex;align-items:center;gap:6px}.sw{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
@@ -136,7 +144,7 @@ body.wide{grid-template:"head" 50px "page" minmax(0,1fr) "rail" 58px/minmax(0,1f
 .logo b,.keep,.chip-btn{display:none}#head{padding:0 8px;gap:2px}.logo{margin-right:2px}.project-name{flex:1 1 60px}#head .grow{display:none}#head .btn{white-space:nowrap;flex:none}
 #head .run{min-width:0;padding:4px 10px}
 #hint{display:none}#tools{left:8px;top:8px;flex-direction:column}#views{right:8px;top:8px;flex-direction:column}.elem.big{margin:2px 0 0;padding:0 6px;height:30px}.float{padding:2px}.float .btn.tool{width:32px;height:32px}
-#status{gap:12px;padding:0 10px}.split,.script{grid-template-columns:1fr}.script{height:auto}.editor{height:46vh}.output{max-height:none;min-height:120px}
+#status{gap:12px;padding:0 10px}.split,.script,.figures{grid-template-columns:1fr}.fig-main{position:static;order:-1}.script{height:auto}.editor{height:46vh}.output{max-height:none;min-height:120px}
 .paper{padding:22px 16px}.periodic{gap:2px}.periodic button{font-size:11px}.periodic small{display:none}.tiles.three{grid-template-columns:1fr 1fr 1fr}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:3s!important}}

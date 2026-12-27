@@ -353,7 +353,7 @@ pub fn picture_svg(spec, o = {}) {
   let H = Math.round(spec.h * w / spec.w)
   let size = o.size ?? 12
   let body = spec.kind == "zone" ? flat_svg(spec, c, w, H, size) : spec.kind == "surface" ? surface_svg(spec, c, w, H, spec.look ?? VIEW) : states_svg(spec, c, w, H, size)
-  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {H}\" role=\"img\" aria-label=\"{esc(spec.title)}\" font-size=\"{size}\" style=\"font-family:{o.paper == true ? "'Times New Roman',Times,serif" : "inherit"}\">{body}</svg>"
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {H}\" role=\"img\" aria-label=\"{esc(spec.title)}\" font-size=\"{size}\" style=\"font-family:{o.font ?? (o.paper == true ? "'Times New Roman',Times,serif" : "inherit")}\">{body}</svg>"
 }
 # what is under the mouse: {title, list: [[name, series, value]]}
 fn under(spec, x, y) {
@@ -397,13 +397,13 @@ fn table_of(spec) {
   for b in spec.bands { out["{b.name} (eV)"] = Array.from(b.e) }
   return out
 }
-# to_png comes from plots.velo: this file knows nothing about the charts
-pub fn picture(spec, to_png) {
+# svg_file and png_file come from plots.velo: this file knows nothing about the charts
+pub fn picture(spec, svg_file, png_file) {
   let base = spec.file
-  let get = () => picture_svg(spec, {paper: true})
   let more = button("", "download", e => menu(e.currentTarget, [
-    ["image", "SVG", () => { save_file(base + ".svg", get(), "image/svg+xml") }],
-    ["photo", "PNG", () => { to_png(get(), spec.w, spec.h, 3, b => { save_file(base + ".png", b) }) }],
+    ["image", "SVG", () => { save_file(base + ".svg", svg_file(spec), "image/svg+xml") }],
+    ["photo", "PNG, 600 dpi", async () => { save_file(base + ".png", await png_file(spec, 600)) }],
+    ["photo", "PNG, 1200 dpi", async () => { save_file(base + ".png", await png_file(spec, 1200)) }],
     ["table", "CSV", () => { save_file(base + ".csv", to_csv(table_of(spec)), "text/csv") }]
   ]), {title: t("Download this chart", "Baixar este gráfico", "Descargar este gráfico"), class: "tool"})
   let head = h("figcaption", {}, h("h3", {}, spec.title), more)

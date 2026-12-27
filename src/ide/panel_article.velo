@@ -52,6 +52,10 @@ fn figures(paper) {
   for k, name in map { if f[name] != nil { out[k] = svg_of(f[name], {paper: paper, w: 480, h: 320, size: 13}) } }
   return out
 }
+# the paper as LaTeX, for a folder with everything; nil before a study
+pub async fn paper_file() { await refresh_draft()
+  let a = whole()
+  return a == nil ? nil : as_tex(a) }
 fn as_tex(a) = to_tex(a, tex_figures(S.results, comparison()), own().refs)
 fn print_paper(a) {
   let old = document.querySelector("#print-frame")
