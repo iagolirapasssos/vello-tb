@@ -38,3 +38,12 @@ Not checked against outside data yet: `.skf` files from real DFTB+ sets, `vaspru
 | Shift at 10 T, 300 Å wide, 2π/a | 2.4 × 10⁻⁵ | 1.44 × 10⁻⁴, in both theories |
 
 The last value does not agree. The straight line of the paper's own Fig. 10 gives ours.
+
+`papers/penta.velo` calculates penta-graphene, for which no parameter here was fitted. [The page](https://iagolirapasssos.github.io/vello-tb/penta/) compares it with the published models.
+
+| Gap of penta-graphene | eV |
+|---|---|
+| VelloTB, orbitals fitted to graphene | 2.51 |
+| VelloTB, Hoffmann's general parameters | 0.95 |
+| DFT, common functionals ([Einollahzadeh et al.](https://doi.org/10.1016/j.ssc.2015.12.012)) | 2.21 to 2.36 |
+| DFT, HSE06 ([Zhang et al.](https://doi.org/10.1073/pnas.1416591112)) | 3.25 |

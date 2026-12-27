@@ -1,0 +1,38 @@
+# theory.velo - the curves of the article about the method (site/text/theory.*.md): velo run --release papers/theory.velo
+use fs
+use "../src/tb/tightbinding" as tb
+
+let short = (x, d = 5) => Number(x.toFixed(d))
+let carbon = tb.model_of("carbon-huckel")
+# ---------- hoppings and overlaps of carbon worked out from the orbitals ----------
+let r = Array.from({length: 77}, (_, i) => short(1.2 + 0.05 * i, 3))
+let integrals = {}
+for key in ["ss_sigma", "sp_sigma", "pp_sigma", "pp_pi"] { let all = r.map(x => tb.integrals_at(carbon, "C", "C", x)[key])
+  integrals[key] = {h: all.map(x => short(x.h)), s: all.map(x => short(x.s))} }
+# ---------- the pi bands of graphene by the three ways ----------
+let sheet = tb.build({kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]})
+let way = tb.path(sheet, "G-K-M-G", 50)
+let bands = {}
+let flat = {use: "carbon-huckel", species: {C: {basis: "pz"}}}
+for name, model in {near: "graphene-pz", fitted: "graphene-pz-3nn", orbitals: flat} {
+  let sys = tb.assemble(sheet, tb.model_of(model))
+  let zero = tb.levels_at(sys, way.k[50], 0, false).e[0]
+  let all = way.k.map(k => tb.levels_at(sys, k, 0, false).e)
+  bands[name] = [0, 1].map(i => all.map(e => short(e[i] - zero)))
+}
+# ---------- gaps of zigzag tubes ----------
+let gaps = []
+for n in 5..=20 { let row = {n: n}
+  for name, model in {near: ["graphene-pz", 2.46], orbitals: ["carbon-huckel", 1.44 * Math.sqrt(3)]} {
+    let tube = tb.build({kind: "nanotube", n: n, m: 0, cells: 1, sheet: {kind: "crystal", prototype: "honeycomb", a: model[1], elements: ["C"]}})
+    let sys = tb.assemble(tube, tb.model_of(model[0]))
+    let full = sys.electrons / 2
+    var top = -inf
+    var bottom = inf
+    for q in 0..=10 { let e = tb.levels_at(sys, [0.0, 0.0, 0.05 * q], 0, false).e
+      top = Math.max(top, e[full - 1])
+      bottom = Math.min(bottom, e[full]) }
+    row[name] = short(Math.max(0, bottom - top)) }
+  gaps.push(row) }
+fs.write("papers/data/theory.json", JSON.stringify({r: r, integrals: integrals, path: {x: way.x.map(v => short(v)), marks: way.marks}, bands: bands, gaps: gaps}))
+print(gaps.map(g => "{g.n}: {g.near} {g.orbitals}").join("\n"))

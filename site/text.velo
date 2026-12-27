@@ -67,6 +67,13 @@ pub fn from_text(text, parts) {
       out.push("<h2 id=\"{id}\">{inline(l.slice(3))}</h2>")
       i += 1
       continue }
+    if l.startsWith("### ") { out.push("<h3 class=\"part\">{inline(l.slice(4))}</h3>")
+      i += 1
+      continue }
+    # where in the program: @@ words
+    if l.startsWith("@@ ") { out.push("<p class=\"where\">{inline(l.slice(3))}</p>")
+      i += 1
+      continue }
     if l.startsWith("> ") { out.push("<p class=\"lead\">{inline(take(x => x.startsWith("> ")).map(x => x.slice(2)).join(" "))}</p>")
       continue }
     if l.startsWith("- ") { out.push("<ul>{take(x => x.startsWith("- ")).map(x => "<li>{inline(x.slice(2))}</li>").join("")}</ul>")
@@ -77,7 +84,7 @@ pub fn from_text(text, parts) {
     if l.startsWith("|") { let rows = take(x => x.startsWith("|")).map(x => x.split("|").slice(1, -1).map(c => c.trim()))
       out.push("<div class=\"tab words\"><table><tr>{rows[0].map(c => "<th>{inline(c)}</th>").join("")}</tr>{rows.slice(2).map(r => "<tr>{r.map(c => "<td>{inline(c)}</td>").join("")}</tr>").join("")}</table></div>")
       continue }
-    out.push("<p>{inline(take(x => x.trim() != "" and not RegExp("^(#|- |> |\\||\\[\\[|\\$\\$|```)").test(x)).join(" "))}</p>")
+    out.push("<p>{inline(take(x => x.trim() != "" and not RegExp("^(#|- |> |@@ |\\||\\[\\[|\\$\\$|```)").test(x)).join(" "))}</p>")
   }
   return out.join("\n")
 }

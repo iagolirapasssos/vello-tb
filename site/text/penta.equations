@@ -1,0 +1,14 @@
+[secular]
+H(\mathbf k)\,\mathbf c = E\,S(\mathbf k)\,\mathbf c, \qquad H_{ij}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,t_{ij}(\mathbf R), \qquad S_{ij}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,s_{ij}(\mathbf R)
+
+[helmholz]
+s_{ij}(\mathbf r) = \int\varphi_i(\mathbf r')\,\varphi_j(\mathbf r'-\mathbf r)\,d^3r', \qquad t_{ij} = K\,s_{ij}\,\frac{E_i+E_j}{2}
+
+[field]
+\varepsilon_i\to\varepsilon_i+e\,E_z\,z_i, \qquad \Delta U = 2h\,eE_z
+
+[thermo]
+\mathcal S(\mu,T) = -\frac{1}{eT}\,\frac{\int(E-\mu)\left(-\partial f/\partial E\right)M(E)\,dE}{\int\left(-\partial f/\partial E\right)M(E)\,dE}
+
+[peak]
+\mathcal S_{\max} \approx \frac{E_g}{2eT}

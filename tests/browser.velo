@@ -264,12 +264,21 @@ await part("the video lessons, in the IDE and on their page", async fn() {
   test.ok((await g.locator("dialog video").getAttribute("src")).endsWith("lesson-2.mp4"))
   test.equal(await g.evaluate("fetch('videos/lesson-2.mp4').then(r => r.status)"), 200)
   await g.goto(URL_ + "videos/pt/")
-  test.equal(await g.locator("video").count(), 11)
+  test.equal(await g.locator("video").count(), 12)
   # the text over the video, both in the same column
   let head = await g.locator("main h2").first().boundingBox()
   let film = await g.locator("video").first().boundingBox()
   test.ok(Math.abs(head.x - film.x) < 2 and film.y > head.y + head.height)
   test.ok((await g.locator("h1").innerText()).includes("Videoaulas"))
+  await g.context().close()
+})
+await part("the articles: equations, figures and references, on a phone too", async fn() {
+  let g = await fresh({viewport: {width: 390, height: 800}})
+  for name, want in {theory: [66, 50], penta: [5, 7]} { await g.goto(URL_ + name + "/pt/")
+    test.equal([await g.locator(".formula").count(), await g.locator(".refs li").count()], want)
+    test.equal(await g.evaluate("document.documentElement.scrollWidth"), 390)
+    test.equal(await g.evaluate("[...document.querySelectorAll('main a[href^=\"#\"]')].filter(a => document.getElementById(a.hash.slice(1)) == null).length"), 0)
+    test.equal((await g.request.get(await g.evaluate("document.querySelector('main a[href$=pdf]').href"))).status(), 200) }
   await g.context().close()
 })
 await part("a study can be stopped", async fn() {
@@ -433,4 +442,4 @@ await part("the three languages and a phone", async fn() {
 await test.run("no errors in the console", fn() { test.equal(errors.join("\n"), "") })
 await browser.close()
 server.close()
-exit(0)
+exit(test.summary().failed > 0 ? 1 : 0)

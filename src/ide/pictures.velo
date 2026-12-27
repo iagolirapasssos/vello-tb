@@ -337,7 +337,7 @@ fn states_svg(spec, c, w, H, size) {
     for side in [1, -1] { let d = []
       for a in spec.pts { let s = p.sign == nil ? 1 : p.sign[a.of]
         if (s < 0 ? -1 : 1) != side { continue }
-        let r = big * Math.sqrt(p.w[a.of] / top)
+        let r = big * Math.sqrt(Math.max(0, p.w[a.of]) / top)
         if r < 0.4 { continue }
         let z = r.toFixed(1)
         d.push("M{(Number(px(a.x)) - r).toFixed(1)} {py(a.y)}a{z} {z} 0 1 0 {(2 * r).toFixed(1)} 0a{z} {z} 0 1 0 -{(2 * r).toFixed(1)} 0") }

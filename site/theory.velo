@@ -1,0 +1,57 @@
+# theory.velo - the article about the method: site/text/theory.*.md and theory.equations, with curves from
+# papers/data/theory.json (made by papers/theory.velo). The same parts make the page and the PDF.
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+let D = JSON.parse(fs.read("papers/data/theory.json"))
+# gaps of Kienle, Cerda and Ghosh (2006), Table II, in eV
+let KIENLE = {6: 0.12, 9: 0.075, 10: 0.91, 12: 0.045, 13: 0.71, 15: 0.026, 16: 0.59}
+
+pub fn theory_parts(lang) {
+  let t = t3(lang)
+  let c = s => lang == "en" ? s : s.replace(RegExp("(\\d)\\.(\\d)", "g"), "$1,$2")
+  let figures = name => {
+    if name == "integrals" { let keys_ = [["ss_sigma", "ssσ"], ["sp_sigma", "spσ"], ["pp_sigma", "ppσ"], ["pp_pi", "ppπ"]]
+      let draw = (what, title, ylabel, y, note) => ({title: title, note: note, keys: keys_.map((k, i) => [i, k[1]]), spec: {x: [1.2, 5], y: y, xlabel: "r (Å)", ylabel: ylabel, lines: keys_.map((k, i) => ({x: D.r, y: D.integrals[k[0]][what], series: i, wide: 1.8}))}})
+      return [draw("s", t("Overlaps between two carbon atoms", "Overlaps entre dois átomos de carbono", "Overlaps entre dos átomos de carbono"), "S", [-0.4, 0.6], t("From (eq:overlap), with the orbitals of Kienle and coworkers.", "Da equação (eq:overlap), com os orbitais de Kienle e colaboradores.", "De la ecuación (eq:overlap), con los orbitales de Kienle y colaboradores.")), draw("h", t("The hoppings that follow from them", "Os hoppings que saem deles", "Los hoppings que salen de ellos"), "V (eV)", [-30, 20], t("From (eq:helmholz), with $K=2.8$.", "Da equação (eq:helmholz), com $K=2\{,\}8$.", "De la ecuación (eq:helmholz), con $K=2\{,\}8$."))] }
+    if name == "graphene" { let ways = [["near", t("one hopping from a paper", "um hopping de artigo", "un hopping de artículo")], ["fitted", t("three neighbours and overlap, fitted to DFT", "três vizinhos e overlap, ajustados a DFT", "tres vecinos y overlap, ajustados a DFT")], ["orbitals", t("from the orbitals", "pelos orbitais", "de los orbitales")]]
+      return [{title: t("The π bands of graphene by three models", "As bandas π do grafeno em três modelos", "Las bandas π del grafeno en tres modelos"), note: t("Zero is the energy where the bands touch, at K.", "O zero é a energia em que as bandas se tocam, em K.", "El cero es la energía donde las bandas se tocan, en K."), keys: ways.map((w, i) => [i, w[1], i == 2]), spec: {x: [0, D.path.x[D.path.x.length - 1]], y: [-10, 16], ylabel: "E (eV)", xlabel: "", marks: D.path.marks, lines: ways.flatMap((w, i) => D.bands[w[0]].map(y => ({x: D.path.x, y: y, series: i, wide: 1.8, dash: i == 2})))}}] }
+    if name == "tubes" { let n = D.gaps.filter(g => g.n > 5)
+      return [{title: t("Gap of zigzag (n,0) nanotubes", "Gap de nanotubos zigzag (n,0)", "Gap de nanotubos zigzag (n,0)"), note: t("Circles in orange are the published values [@kienle2006]. One hopping per atom misses the small gaps that the curvature opens when $n$ is a multiple of 3.", "Os pontos laranja são os valores publicados [@kienle2006]. Um orbital por átomo erra os gaps pequenos que a curvatura abre quando $n$ é múltiplo de 3.", "Los puntos naranja son los valores publicados [@kienle2006]. Un orbital por átomo falla en los gaps pequeños que la curvatura abre cuando $n$ es múltiplo de 3."), keys: [[0, t("from the orbitals (s and p)", "pelos orbitais (s e p)", "de los orbitales (s y p)"), false, true], [2, t("one π orbital", "um orbital π", "un orbital π"), false, true], [1, "Kienle et al.", false, true]], spec: {x: [5, 21], y: [0, 1.6], xlabel: "n", ylabel: "Gap (eV)", lines: [], dots: [{x: n.map(g => g.n), y: n.map(g => g.near), series: 2, r: 4}, {x: n.map(g => g.n), y: n.map(g => g.orbitals), series: 0, r: 7}, {x: keys(KIENLE).map(Number), y: values(KIENLE), series: 1, r: 3.4}]}}] }
+    throw Error("no figure called {name}")
+  }
+  let tables = name => {
+    let near = n => D.gaps.find(g => g.n == n).orbitals
+    let same = t("same work", "mesmo trabalho", "mismo trabajo")
+    return [
+      [t("Quantity", "Grandeza", "Magnitud"), "VelloTB", t("Published", "Publicado", "Publicado"), t("Source", "Fonte", "Fuente")],
+      [t("Fermi velocity of graphene", "Velocidade de Fermi do grafeno", "Velocidad de Fermi del grafeno"), c("8.745 × 10⁵ m/s"), c("8.74 × 10⁵ m/s"), "[@castroneto2009]"],
+      [t("Gap of silicon, sp³d⁵s*", "Gap do silício, sp³d⁵s*", "Gap del silicio, sp³d⁵s*"), c("1.131 eV"), c("1.13 eV"), "[@boykin2004]"],
+      [t("Lattice constant of diamond", "Parâmetro de rede do diamante", "Parámetro de red del diamante"), c("3.554 Å"), c("3.555 Å"), "[@xu1992]"],
+      [t("Raman mode of diamond", "Modo Raman do diamante", "Modo Raman del diamante"), c("36.7 THz"), c("37.8 THz"), same],
+      [t("Elastic constants of silicon, C₁₁ / C₁₂ / C₄₄", "Constantes elásticas do silício, C₁₁ / C₁₂ / C₄₄", "Constantes elásticas del silicio, C₁₁ / C₁₂ / C₄₄"), "179 / 70 / 95 GPa", "179 / 73 / 95 GPa", "[@bernstein2000]"],
+      [t("Gap of the (10,0) tube, from the orbitals", "Gap do tubo (10,0), pelos orbitais", "Gap del tubo (10,0), de los orbitales"), c("{near(10).toFixed(3)} eV"), c("0.91 eV"), "[@kienle2006]"],
+      [t("Gap of a metallic tube in a 10 T field", "Gap de um tubo metálico em 10 T", "Gap de un tubo metálico a 10 T"), c("0.507 meV"), c("0.51 meV"), "[@ajiki1996]"],
+      [t("Chern number of Haldane's model", "Número de Chern do modelo de Haldane", "Número de Chern del modelo de Haldane"), t("1 and 0", "1 e 0", "1 y 0"), t("±1 and 0", "±1 e 0", "±1 y 0"), "[@haldane1988]"]
+    ]
+  }
+  return {figures: figures, tables: tables}
+}
+pub fn theory_paper(lang, root) { set_lang(lang)
+  let p = load("theory", lang)
+  p.text = p.text.replaceAll("PAGES/", root).replaceAll("/LANG", lang == "en" ? "/" : "/{lang}/")
+  return p }
+pub fn theory_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let p = theory_paper(lang, up)
+  let parts = theory_parts(lang) + {downloads: "<p><a href=\"{up}theory/VelloTB-theory.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a> · <a href=\"{up}theory/VelloTB-theory.{lang}.tex\">LaTeX</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("The tight-binding method of VelloTB, equation by equation", "O método tight binding do VelloTB, equação por equação", "El método tight binding de VelloTB, ecuación por ecuación"), about: t("All the theory in the program, from the atoms to the properties, with the works that each equation comes from.", "Toda a teoria do programa, dos átomos às propriedades, com os trabalhos de onde cada equação veio.", "Toda la teoría del programa, de los átomos a las propiedades, con los trabajos de donde vino cada ecuación."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}results/{lang == "en" ? "" : lang + "/"}\">{t("Results of a paper", "Resultados de um artigo", "Resultados de un artículo")}</a>", body: to_html(p, parts)})
+}
+pub fn theory_latex(lang) {
+  let t = t3(lang)
+  let p = theory_paper(lang, "https://iagolirapasssos.github.io/vello-tb/")
+  return to_latex(p, theory_parts(lang) + {downloads: ""}, {date: t("December 2026", "Dezembro de 2026", "Diciembre de 2026")})
+}

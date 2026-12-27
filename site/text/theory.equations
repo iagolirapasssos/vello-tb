@@ -1,0 +1,197 @@
+[cell]
+\mathbf R = n_1\mathbf a_1+n_2\mathbf a_2+n_3\mathbf a_3, \qquad \mathbf a_i\cdot\mathbf b_j = 2\pi\,\delta_{ij}, \qquad \mathbf r_{i\mathbf R} = \boldsymbol\tau_i+\mathbf R
+
+[tube]
+\mathbf C = n\,\mathbf a_1+m\,\mathbf a_2, \qquad |\mathbf C| = a\sqrt{n^2+nm+m^2}, \qquad D = \frac{|\mathbf C|}{\pi}
+
+[twist]
+\cos\theta = \frac{3m^2+3mr+r^2/2}{3m^2+3mr+r^2}
+
+[schrodinger]
+\left[-\frac{\hbar^2}{2m_e}\nabla^2+\sum_{i\mathbf R}V_i(\mathbf r-\mathbf r_{i\mathbf R})\right]\psi_{n\mathbf k}(\mathbf r) = E_{n\mathbf k}\,\psi_{n\mathbf k}(\mathbf r)
+
+[lcao]
+\psi_{n\mathbf k}(\mathbf r) = \frac{1}{\sqrt N}\sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\sum_{i\alpha}c^{n\mathbf k}_{i\alpha}\,\varphi_{i\alpha}(\mathbf r-\mathbf r_{i\mathbf R})
+
+[blochsum]
+H_{i\alpha,j\beta}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,\langle\varphi_{i\alpha\mathbf 0}|\hat H|\varphi_{j\beta\mathbf R}\rangle, \qquad S_{i\alpha,j\beta}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,\langle\varphi_{i\alpha\mathbf 0}|\varphi_{j\beta\mathbf R}\rangle
+
+[secular]
+H(\mathbf k)\,\mathbf c_{n\mathbf k} = E_{n\mathbf k}\,S(\mathbf k)\,\mathbf c_{n\mathbf k}, \qquad \mathbf c^\dagger_{n\mathbf k}\,S(\mathbf k)\,\mathbf c_{m\mathbf k} = \delta_{nm}
+
+[cholesky]
+S = LL^\dagger, \qquad \left(L^{-1}HL^{-\dagger}\right)\mathbf y = E\,\mathbf y, \qquad \mathbf c = L^{-\dagger}\mathbf y
+
+[second]
+\hat H = \sum_{i\alpha}\varepsilon_{i\alpha}\,\hat c^\dagger_{i\alpha}\hat c_{i\alpha}+\sum_{i\alpha\neq j\beta}t_{i\alpha,j\beta}\,\hat c^\dagger_{i\alpha}\hat c_{j\beta}
+
+[graphene]
+E_\pm(\mathbf k) = \frac{\varepsilon_p\pm t\,|f(\mathbf k)|}{1\pm s\,|f(\mathbf k)|}, \qquad f(\mathbf k) = 1+e^{i\mathbf k\cdot\mathbf a_1}+e^{i\mathbf k\cdot\mathbf a_2}, \qquad v_F = \frac{\sqrt3\,a\,|t|}{2\hbar}
+
+[orbital]
+\varphi_{n\ell m}(\mathbf r) = R_{n\ell}(r)\,Y_{\ell m}(\hat{\mathbf r})
+
+[twocenter]
+V_{\ell\ell'\mu}(r) = \langle\ell\mu|\hat H|\ell'\mu\rangle_{\hat{\mathbf z}\parallel\mathbf r}, \qquad \mu = 0,1,2,3 \;\;(\sigma,\pi,\delta,\phi)
+
+[rotation]
+t_{\ell m,\ell'm'}(\mathbf r) = \sum_{\mu}D^{\ell}_{m\mu}(\hat{\mathbf r})\;V_{\ell\ell'|\mu|}(r)\;D^{\ell'}_{m'\mu}(\hat{\mathbf r})
+
+[table]
+\begin{aligned} t_{s,s} &= V_{ss\sigma} \\ t_{s,x} &= l\,V_{sp\sigma} \\ t_{x,x} &= l^2V_{pp\sigma}+(1-l^2)V_{pp\pi} \\ t_{x,y} &= lm\,(V_{pp\sigma}-V_{pp\pi}) \\ t_{s,xy} &= \sqrt3\,lm\,V_{sd\sigma} \\ t_{x,xy} &= \sqrt3\,l^2m\,V_{pd\sigma}+m(1-2l^2)V_{pd\pi} \\ t_{xy,xy} &= 3l^2m^2V_{dd\sigma}+(l^2+m^2-4l^2m^2)V_{dd\pi}+(n^2+l^2m^2)V_{dd\delta} \end{aligned}
+
+[swap]
+V_{\ell'\ell\mu} = (-1)^{\ell+\ell'}\,V_{\ell\ell'\mu}
+
+[laws]
+\begin{aligned} \text{constant:}\quad & V(r) = V_n \;\;\text{(shell } n\text{)} \\ \text{Harrison:}\quad & V(r) = V_0\,(r_0/r)^n \\ \text{exponential:}\quad & V(r) = V_0\,e^{-(r-r_0)/\delta} \\ \text{GSP:}\quad & V(r) = V_0\,(r_0/r)^n\exp\!\left\{n\left[(r_0/r_c)^{n_c}-(r/r_c)^{n_c}\right]\right\} \\ \text{polynomial:}\quad & V(r) = \textstyle\sum_q c_q\,r^q \\ \text{NRL:}\quad & V(r) = (e+fr+gr^2+dr^3)\,e^{-h^2r} \end{aligned}
+
+[cutoff]
+F_c(r) = 1-x^3\,(10-15x+6x^2), \qquad x = \frac{r-(r_c-w)}{w}, \qquad r_c-w\le r\le r_c
+
+[fermicut]
+F_c(r) = \left[1+e^{(r-r_c)/w}\right]^{-1}, \qquad r<r_c
+
+[slater]
+R(r) = \sum_q c_q\,N_q\,r^{\,n-1}e^{-\zeta_qr}, \qquad N_q = \frac{(2\zeta_q)^{n+1/2}}{\sqrt{(2n)!}}
+
+[prolate]
+\xi = \frac{r_a+r_b}{r}, \qquad \eta = \frac{r_a-r_b}{r}, \qquad \cos\theta_a = \frac{1+\xi\eta}{\xi+\eta}, \qquad \cos\theta_b = \frac{\xi\eta-1}{\xi-\eta}
+
+[overlap]
+S_{\ell\ell'\mu}(r) = \left(\frac r2\right)^{3}\int_1^\infty\!d\xi\int_{-1}^{1}\!d\eta\;(\xi^2-\eta^2)\,R_a(r_a)\,R_b(r_b)\,\Theta_{\ell\mu}(\theta_a)\,\Theta_{\ell'\mu}(\theta_b)
+
+[helmholz]
+H_{\alpha\alpha} = E_\alpha, \qquad H_{\alpha\beta} = K_{\alpha\beta}\,S_{\alpha\beta}\,\frac{E_\alpha+E_\beta}{2}
+
+[ammeter]
+K_{\alpha\beta} = K+\Delta^2+\Delta^4(1-K), \qquad \Delta = \frac{E_\alpha-E_\beta}{E_\alpha+E_\beta}, \qquad K = 1.75
+
+[wannier]
+H_{mn}(\mathbf k) = \sum_{\mathbf R}\frac{e^{i\mathbf k\cdot\mathbf R}}{\omega_{\mathbf R}}\,\langle m\mathbf 0|\hat H|n\mathbf R\rangle
+
+[screening]
+t_{ij}\to t_{ij}\,(1-\mathcal S_{ij}), \qquad \mathcal S_{ij} = \tanh\!\left[\beta_1\sum_{l}\exp\!\left(-\beta_2\left(\frac{r_{il}+r_{jl}}{r_{ij}}\right)^{\beta_3}\right)\right]
+
+[coordination]
+\varepsilon_{i\ell} = \varepsilon^0_\ell+\delta_\ell\,(Z_i-Z_0), \qquad Z_i = \sum_{j\ne i}F_c(r_{ij})
+
+[nrl]
+\rho_i = \sum_{j\ne i}e^{-\lambda^2r_{ij}}F_c(r_{ij}), \qquad \varepsilon_{i\ell} = \alpha_\ell+\beta_\ell\,\rho_i^{2/3}+\gamma_\ell\,\rho_i^{4/3}+\chi_\ell\,\rho_i^{2}
+
+[soc]
+\hat H_{\mathrm{SO}} = \sum_{i\ell}\lambda_{i\ell}\,\hat{\mathbf L}\cdot\hat{\mathbf S} = \sum_{i\ell}\frac{\lambda_{i\ell}}{2}\begin{pmatrix}\hat L_z & \hat L_-\\ \hat L_+ & -\hat L_z\end{pmatrix}
+
+[electric]
+\varepsilon_{i\alpha}\to\varepsilon_{i\alpha}+e\,\mathbf E\cdot(\mathbf r_i-\mathbf r_0)
+
+[peierls]
+t_{ij}\to t_{ij}\,\exp\!\left(\frac{ie}{\hbar}\int_{\mathbf r_i}^{\mathbf r_j}\mathbf A\cdot d\mathbf l\right), \qquad \mathbf A = (\mathbf B\times\hat{\mathbf u}\cdot\mathbf r)\,\hat{\mathbf u}+\tfrac12\,\mathbf B_\parallel\times\mathbf r
+
+[flux]
+B\,A_{\text{cell}} = p\,\frac he, \qquad p = \pm1,\pm2,\ldots
+
+[zeeman]
+\hat H_Z = \mu_B\,\mathbf B\cdot\hat{\boldsymbol\sigma}
+
+[kp]
+\gamma\left[(\hat k_x-i\hat k_y)+\frac{a}{4\sqrt3}\,e^{3i\eta}\,(\hat k_x+i\hat k_y)^2\right]F^B = E\,F^A, \qquad \gamma = \frac{\sqrt3}{2}\,a\gamma_0, \qquad \hat{\mathbf k} = -i\nabla+\frac e\hbar\mathbf A
+
+[mesh]
+\mathbf k = \sum_{a}\frac{m_a+\sigma_a}{N_a}\,\mathbf b_a, \qquad m_a = 0,\ldots,N_a-1, \qquad \sum_{\mathbf k}w_{\mathbf k} = 1
+
+[filling]
+N_e = g_s\sum_{n\mathbf k}w_{\mathbf k}\,f(E_{n\mathbf k}-E_F), \qquad f(x) = \frac{1}{e^{x/k_BT}+1}
+
+[mp]
+f(x) = \tfrac12\operatorname{erfc}(t)+\sum_{q=1}^{M}A_q\,H_{2q-1}(t)\,e^{-t^2}, \qquad t = \frac xw, \qquad A_q = \frac{(-1)^q}{q!\,4^q\sqrt\pi}
+
+[free]
+F = E-TS, \qquad TS = -k_BT\,g_s\sum_{n\mathbf k}w_{\mathbf k}\left[f\ln f+(1-f)\ln(1-f)\right]
+
+[mulliken]
+q_i = g_s\sum_{n\mathbf k}w_{\mathbf k}f_{n\mathbf k}\sum_{\alpha\in i}\operatorname{Re}\!\left[c^{*}_{i\alpha}\,(S\mathbf c)_{i\alpha}\right]_{n\mathbf k}, \qquad \Delta q_i = q_i-q_i^0
+
+[scc]
+H_{i\alpha,j\beta} = H^0_{i\alpha,j\beta}+\tfrac12\,S_{i\alpha,j\beta}\,(U_i+U_j), \qquad U_i = \sum_k\gamma_{ik}\,\Delta q_k
+
+[gamma]
+\gamma_{ij} = \frac{e^2}{r}-s(r;\tau_i,\tau_j), \qquad \tau_i = \tfrac{16}{5}\,U^{\mathrm H}_i, \qquad \gamma_{ii} = U^{\mathrm H}_i
+
+[ohno]
+\gamma_{ij} = \frac{e^2}{\sqrt{r^2+\left[\tfrac{e^2}{2}\left(1/U^{\mathrm H}_i+1/U^{\mathrm H}_j\right)\right]^2}}
+
+[ewald]
+\sum_{\mathbf R}{}^{'}\frac{1}{|\mathbf r_{ij}+\mathbf R|} = \sum_{\mathbf R}{}^{'}\frac{\operatorname{erfc}(\kappa|\mathbf r_{ij}+\mathbf R|)}{|\mathbf r_{ij}+\mathbf R|}+\frac{4\pi}{\Omega}\sum_{\mathbf G\ne0}\frac{e^{-G^2/4\kappa^2}}{G^2}\cos(\mathbf G\cdot\mathbf r_{ij})-\frac{\pi}{\kappa^2\Omega}-\frac{2\kappa}{\sqrt\pi}\,\delta_{ij}
+
+[hubbard]
+V_{\alpha\uparrow} = U_\alpha\left(\langle n_{\alpha\downarrow}\rangle-\tfrac12n^0_\alpha\right), \qquad V_{\alpha\downarrow} = U_\alpha\left(\langle n_{\alpha\uparrow}\rangle-\tfrac12n^0_\alpha\right)
+
+[electronic]
+E_{\mathrm{el}} = g_s\sum_{n\mathbf k}w_{\mathbf k}f_{n\mathbf k}E_{n\mathbf k}-\tfrac12\sum_{ij}\gamma_{ij}\,\Delta q_i\,(q_j+q_j^0)-\sum_\alpha U_\alpha\langle n_{\alpha\uparrow}\rangle\langle n_{\alpha\downarrow}\rangle
+
+[broyden]
+\mathbf x_{m+1} = \mathbf x_m+\alpha\,\mathbf F_m-\sum_l\gamma_l\,\mathbf u_l, \qquad \mathbf F_m = \mathbf x^{\text{out}}[\mathbf x_m]-\mathbf x_m
+
+[dos]
+\rho(E) = g_s\sum_{n\mathbf k}w_{\mathbf k}\,\delta(E-E_{n\mathbf k}), \qquad \rho_\alpha(E) = g_s\sum_{n\mathbf k}w_{\mathbf k}\operatorname{Re}\!\left[c^{*}_{\alpha}(S\mathbf c)_\alpha\right]_{n\mathbf k}\delta(E-E_{n\mathbf k})
+
+[mass]
+\left(\frac{1}{m^*}\right)_{ab} = \frac{1}{\hbar^2}\,\frac{\partial^2E_{n\mathbf k}}{\partial k_a\,\partial k_b}, \qquad v_F = \frac1\hbar\left|\nabla_{\mathbf k}E_{n\mathbf k}\right|
+
+[bondorder]
+B_{ij} = \sum_{\alpha\in i}\sum_{\beta\in j}(PS)_{\alpha\beta}\,(PS)_{\beta\alpha}, \qquad P_{\alpha\beta} = g_s\sum_nf_n\,c_{\alpha n}c^{*}_{\beta n}
+
+[ipr]
+\mathrm{IPR} = \frac{\sum_ip_i^2}{\left(\sum_ip_i\right)^2}, \qquad p_i = \sum_{\alpha\in i}\operatorname{Re}\!\left[c^{*}_{\alpha}(S\mathbf c)_\alpha\right]
+
+[optics]
+\sigma_a(\omega) = \frac{\pi e^2}{\hbar\,\Omega}\,g_s\sum_{\mathbf k}w_{\mathbf k}\sum_{cv}(f_v-f_c)\,\frac{|\langle c|\,\partial_{k_a}H-E_v\,\partial_{k_a}S\,|v\rangle|^2}{E_c-E_v}\,\delta(E_c-E_v-\hbar\omega)
+
+[absorption]
+A(\omega) = \pi\alpha_{\mathrm f}\,\frac{\sigma(\omega)}{e^2/4\hbar}, \qquad \epsilon_2(\omega) = \frac{\sigma(\omega)}{\epsilon_0\,\omega}
+
+[chern]
+C = \frac{1}{2\pi}\sum_{\square}\arg\left(U_{12}\,U_{23}\,U_{34}\,U_{41}\right), \qquad U_{ab} = \det\langle u_m(\mathbf k_a)|u_n(\mathbf k_b)\rangle
+
+[landauer]
+G = \frac{2e^2}{h}\,\mathcal T(E_F), \qquad \mathcal T(E) = \operatorname{Tr}\left[\Gamma_L\,G^r\,\Gamma_R\,G^a\right], \qquad G^r = \left[(E+i0^+)S-H-\Sigma_L-\Sigma_R\right]^{-1}
+
+[selfenergy]
+\Sigma = V\,g\,V^\dagger, \qquad \Gamma = i\left(\Sigma-\Sigma^\dagger\right)
+
+[decimation]
+\begin{aligned} \alpha_{n+1} &= \alpha_n g_n\alpha_n, \qquad \beta_{n+1} = \beta_n g_n\beta_n, \qquad g_n = e_n^{-1} \\ e_{n+1} &= e_n-\alpha_n g_n\beta_n-\beta_n g_n\alpha_n, \qquad e^{s}_{n+1} = e^{s}_n-\alpha_n g_n\beta_n \end{aligned}
+
+[thermo]
+L_n = \int(E-\mu)^n\left(-\frac{\partial f}{\partial E}\right)\mathcal T(E)\,dE, \qquad G = \frac{2e^2}{h}L_0, \qquad \mathcal S = -\frac{1}{eT}\frac{L_1}{L_0}, \qquad \kappa_e = \frac{2}{hT}\left(L_2-\frac{L_1^2}{L_0}\right)
+
+[total]
+E = E_{\mathrm{el}}+E_{\mathrm{rep}}, \qquad E_{\mathrm{rep}} = \tfrac12\sum_{i\ne j}\phi(r_{ij}) \quad\text{or}\quad E_{\mathrm{rep}} = \sum_i\mathcal F\Big(\sum_{j\ne i}\phi(r_{ij})\Big)
+
+[forces]
+\mathbf F_i = -g_s\sum_{n\mathbf k}w_{\mathbf k}f_{n\mathbf k}\,\mathbf c^\dagger_{n\mathbf k}\left(\frac{\partial H}{\partial\mathbf r_i}-E_{n\mathbf k}\frac{\partial S}{\partial\mathbf r_i}\right)\mathbf c_{n\mathbf k}-\frac{\partial E_{\mathrm{rep}}}{\partial\mathbf r_i}
+
+[stress]
+\sigma_{ab} = \frac1\Omega\,\frac{\partial E}{\partial\varepsilon_{ab}}, \qquad C_{ij} = \frac{\sigma_i(+\varepsilon_j)-\sigma_i(-\varepsilon_j)}{2\varepsilon_j}
+
+[hill]
+B = \tfrac12(B_V+B_R), \qquad G = \tfrac12(G_V+G_R), \qquad Y = \frac{9BG}{3B+G}, \qquad \nu = \frac{3B-2G}{2(3B+G)}
+
+[sheetmoduli]
+Y_x = \frac{C_{11}C_{22}-C_{12}^2}{C_{22}}, \qquad \nu_x = \frac{C_{12}}{C_{22}}
+
+[birch]
+E(V) = E_0+\frac{9V_0B_0}{16}\left\{\left[\left(\tfrac{V_0}{V}\right)^{2/3}-1\right]^3B_0'+\left[\left(\tfrac{V_0}{V}\right)^{2/3}-1\right]^2\left[6-4\left(\tfrac{V_0}{V}\right)^{2/3}\right]\right\}
+
+[phonons]
+D_{ia,jb}(\mathbf q) = \frac{1}{\sqrt{M_iM_j}}\sum_{\mathbf R}\Phi_{ia,jb}(\mathbf R)\,e^{i\mathbf q\cdot\mathbf R}, \qquad D\,\mathbf e = \omega^2\,\mathbf e, \qquad \Phi_{ia,jb} = -\frac{F_{jb}(+h_{ia})-F_{jb}(-h_{ia})}{2h}
+
+[thermal]
+F_{\mathrm{vib}} = \sum_{\nu\mathbf q}w_{\mathbf q}\left[\frac{\hbar\omega}{2}+k_BT\ln\!\left(1-e^{-\hbar\omega/k_BT}\right)\right], \qquad C_V = k_B\sum_{\nu\mathbf q}w_{\mathbf q}\,\frac{x^2e^{x}}{(e^{x}-1)^2}, \qquad x = \frac{\hbar\omega}{k_BT}
+
+[kpm]
+\rho(E) \simeq \frac{1}{\pi a\sqrt{1-x^2}}\left[\mu_0g_0+2\sum_{n=1}^{M-1}\mu_ng_nT_n(x)\right], \qquad x = \frac{E-b}{a}, \qquad \mu_n = \frac1D\operatorname{Tr}T_n(\tilde H) \simeq \frac{1}{RD}\sum_{r=1}^{R}\langle r|T_n(\tilde H)|r\rangle
+
+[jackson]
+g_n = \frac{(M-n+1)\cos\frac{\pi n}{M+1}+\sin\frac{\pi n}{M+1}\cot\frac{\pi}{M+1}}{M+1}, \qquad \delta E \simeq \frac{\pi a}{M}

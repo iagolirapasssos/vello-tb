@@ -9,7 +9,7 @@ Everything here is written in [VelloScript](https://github.com/iagolirapasssos/v
 
 ## Video lessons
 
-Eleven short lessons, spoken in English with Portuguese subtitles. They also play inside the IDE and on [their page](https://iagolirapasssos.github.io/vello-tb/videos/).
+Twelve short lessons, spoken in English with Portuguese subtitles. They also play inside the IDE and on [their page](https://iagolirapasssos.github.io/vello-tb/videos/).
 
 | | |
 |---|---|
@@ -23,8 +23,8 @@ Eleven short lessons, spoken in English with Portuguese subtitles. They also pla
 | **7. More precise results.** The mesh, the hoppings, the orbitals, and DFT beside them | **8. The distance between two atoms.** The 3D ruler, and the gap that follows it |
 | [![Lesson 9](videos/lesson-9.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-9) | [![Lesson 10](videos/lesson-10.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-10) |
 | **9. Spin and charge polarization.** Magnetic edges, a ribbon in a field, the dipole | **10. Figures and animations for a paper.** Orbitals, 1200 dpi, vectors, MP4 and GIF |
-| [![Lesson 11](videos/lesson-11.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-11) |  |
-| **11. An executable for the cluster.** Linux, Windows and Mac, with options for cores and Slurm |  |
+| [![Lesson 11](videos/lesson-11.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-11) | [![Lesson 12](videos/lesson-12.jpg)](https://iagolirapasssos.github.io/vello-tb/videos/#lesson-12) |
+| **11. An executable for the cluster.** Linux, Windows and Mac, with options for cores and Slurm | **12. Hoppings from the orbitals.** Working them out, and adding values that you already have |
 
 ## What it does
 
@@ -69,6 +69,12 @@ let r = await tb.study({
 }, tb.local_pool())
 print(r.gap.value)      # 1.131 eV
 ```
+
+## Articles
+
+- [The method, equation by equation](https://iagolirapasssos.github.io/vello-tb/theory/): all the theory in the program, with 66 equations and the works they come from. PDF in [English](docs/papers/VelloTB-theory.en.pdf), [Portuguese](docs/papers/VelloTB-theory.pt.pdf) and [Spanish](docs/papers/VelloTB-theory.es.pdf).
+- [Penta-graphene](https://iagolirapasssos.github.io/vello-tb/penta/): the published tight-binding models beside ours. PDF in [English](docs/papers/VelloTB-penta.en.pdf), [Portuguese](docs/papers/VelloTB-penta.pt.pdf) and [Spanish](docs/papers/VelloTB-penta.es.pdf).
+- Papers calculated again: [opened C60](https://iagolirapasssos.github.io/vello-tb/results/) and [nanotubes in magnetic fields](https://iagolirapasssos.github.io/vello-tb/nanotubes/).
 
 ## How far to trust it
 

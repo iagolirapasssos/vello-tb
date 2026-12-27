@@ -1,0 +1,113 @@
+# penta.velo - penta-graphene with the models of this library, for the article that compares them with published
+# tight-binding works: velo run --release papers/penta.velo
+use fs
+use "../src/tb/tightbinding" as tb
+
+let short = (x, d = 5) => Number(x.toFixed(d))
+let build = (elements, more = {}) => tb.build({kind: "crystal", prototype: "penta", a: 3.64, u: 0.1302, height: 0.6, elements: elements} + more)
+let sheet = build(["C"])
+let two = build(["C1", "C2"])
+let base = tb.MODELS["carbon-huckel"]
+let kinds = {C1: base.species.C, C2: base.species.C}
+let orbitals = {species: kinds} + {integrals: base.integrals, pairs: {}, range: base.range, orthogonal: false, title: "orbitals", good_for: ["bands"]}
+# the edges of the bands on a mesh and along the path
+fn edges(sys, n = 24, plain = false) {
+  if plain { sys.o = nil }
+  let way = tb.path(sys.s, "G-X-M-G", 30)
+  let ks = tb.mesh(sys.s, [n, n, 1]).k + way.k
+  let full = Math.round(sys.electrons / 2)
+  var top = [-inf, nil]
+  var bottom = [inf, nil]
+  for k in ks { let e = tb.levels_at(sys, k, 0, false).e
+    if e[full - 1] > top[0] + 1e-7 { top = [e[full - 1], k] }
+    if e[full] < bottom[0] - 1e-7 { bottom = [e[full], k] } }
+  return {gap: short(Math.max(0, bottom[0] - top[0]), 4), top: top[1].map(x => short(x, 3)), bottom: bottom[1].map(x => short(x, 3)), v: top[0], c: bottom[0]}
+}
+let D = {}
+# ---------- 1. the three models that need no fit to this material ----------
+let models = {orbitals: "carbon-huckel", hoffmann: "extended-huckel"}
+D.models = {}
+let way = tb.path(sheet, "G-X-M-G", 40)
+for name, m in models { let sys = tb.assemble(sheet, tb.model_of(m))
+  let e = edges(sys)
+  let mid = (e.v + e.c) / 2
+  let all = way.k.map(k => tb.levels_at(sys, k, 0, false).e.map(x => x - mid))
+  let want = Array.from(all[0], (_, i) => i).filter(i => all.some(r => Math.abs(r[i]) < 9))
+  D.models[name] = {gap: e.gap, top: e.top, bottom: e.bottom, bands: want.map(i => all.map(r => short(r[i], 4)))}
+  print(name, e.gap, e.top.join(","), e.bottom.join(",")) }
+D.path = {x: way.x.map(x => short(x)), marks: way.marks}
+# where the two edges sit: share of the orbitals of the outer atoms
+let q = tb.levels_at(tb.assemble(two, tb.model_of(orbitals)), [0, 0, 0], 0, true)
+let n2 = tb.assemble(two, tb.model_of(orbitals))
+let full = Math.round(n2.electrons / 2)
+let share = b => { var x = 0.0
+  for a in 0..n2.n { if two.el[n2.site[a]] == "C2" { x += q.w[b * n2.n + a] } }
+  return short(x, 3) }
+D.on_outer = {top: share(full - 1), bottom: share(full)}
+print("on C2", D.on_outer)
+# the parameters of Bravo, Correa, Chico and Pacheco (arXiv:1712.07544, Table I), without overlap
+let bravo = tb.model_of({title: "Bravo et al.", good_for: ["bands"], species: {C1: {basis: "sp3", electrons: 4, onsite: {s: -2.492, p: 5.549}}, C2: {basis: "sp3", electrons: 4, onsite: {s: 12.035, p: -2.125}}},
+  pairs: {"C1-C2": {type: "constant", cutoff: 1.7, values: {ss_sigma: -3.789, sp_sigma: 0.530, ps_sigma: 0.530, pp_sigma: 9.270, pp_pi: -1.050}}, "C2-C2": {type: "constant", values: {ss_sigma: [7.383, -4.054], sp_sigma: [-2.181, 3.809], pp_sigma: [6.981, 0.545], pp_pi: [-0.671, -0.099]}}, "C1-C1": {type: "constant", cutoff: 0.1, values: {ss_sigma: 0.0}}}, range: {distances: [1.34, 2.348], tolerance: 0.25}, missing: "none"})
+let e3 = edges(tb.assemble(two, bravo))
+D.bravo = e3.gap
+print("Bravo", e3.gap, e3.top.join(","), e3.bottom.join(","))
+# one pi orbital on each outer atom (Stauber, Beltran and Schliemann, 2016), t / t0 = 0.056: their equations 3 and 4
+let small = 0.056
+var low = inf
+var high = -inf
+for i in 0..=40 { for j in 0..=40 { let a = Math.PI * i / 40
+  let b = Math.PI * j / 40
+  let z = sign => Math.hypot(1 + (Math.cos(a) + Math.cos(b)) * small, (Math.sin(a) + sign * Math.sin(b)) * small)
+  let z0 = Math.hypot(1 + Math.cos(a), Math.sin(a)) * Math.hypot(1 + Math.cos(b), Math.sin(b))
+  low = Math.min(low, z(1), z(-1))
+  high = Math.max(high, -1 - (Math.cos(a) + Math.cos(b)) * small + z0 * small) } }
+D.stauber = short(2.7 * (low - high), 3)
+print("one orbital", D.stauber)
+# ---------- 2. what each ingredient does to the gap ----------
+let reach = [1.7, 2.45, 2.7, 3.0, 3.7, 4.2, 5.0, 6.0, 7.5, 9.0]
+D.range = reach.map(c => { let m = tb.model_of(orbitals + {range: {cutoff: c}})
+  return {cutoff: c, gap: edges(tb.assemble(two, m), 16).gap, plain: edges(tb.assemble(two, m), 16, true).gap} })
+print(D.range.map(x => "{x.cutoff} {x.gap} {x.plain}").join("\n"))
+let shifted = d => { let k = JSON.parse(JSON.stringify(kinds))
+  for l in ["s", "p"] { k.C1.onsite[l] += d }
+  return tb.model_of(orbitals + {species: k}) }
+D.onsite = [-3, -2, -1, 0, 1, 2, 3].map(d => ({shift: d, gap: edges(tb.assemble(two, shifted(d)), 16).gap}))
+print(D.onsite.map(x => "{x.shift} {x.gap}").join("  "))
+# ---------- 3. a field across the sheet ----------
+D.field = [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map(E => ({field: E, gap: edges(tb.assemble(sheet, tb.model_of("carbon-huckel"), {}, {electric: [0, 0, E]}), 16).gap}))
+print(D.field.map(x => "{x.field} {x.gap}").join("  "))
+# ---------- 4. thermopower without scattering ----------
+# the number of open channels per width at each energy: every band that goes through it, counted for each k across
+fn channels(sys, energies, nx, ny) {
+  let M = Float64Array(energies.length)
+  let de = energies[1] - energies[0]
+  for j in 0..ny { var old = nil
+    for i in 0..=nx { let e = tb.levels_at(sys, [i / nx, (j + 0.5) / ny - 0.5, 0.0], 0, false).e
+      if old != nil { for b in 0..e.length { let a = Math.min(old[b], e[b])
+        let z = Math.max(old[b], e[b])
+        let from = Math.max(0, Math.ceil((a - energies[0]) / de))
+        let to = Math.min(energies.length - 1, Math.floor((z - energies[0]) / de))
+        for q in from..=to { M[q] += 0.5 / ny } } }
+      old = e } }
+  return M
+}
+fn seebeck(sys, middle, half, nx, ny) {
+  let energies = Array.from({length: 2401}, (_, i) => middle - half + i * half / 1200)
+  let M = channels(sys, energies, nx, ny)
+  let mus = Array.from({length: 241}, (_, i) => middle - half * 0.7 + i * half * 0.7 / 120)
+  let r = tb.thermoelectric(energies, M, mus, 300)
+  return {mu: mus.map(x => short(x - middle, 4)), S: r.map(x => short(x.S * 1e6, 2)), peak: short(Math.max(...r.map(x => Math.abs(x.S))) * 1e6, 1)}
+}
+let penta = tb.assemble(sheet, tb.model_of("carbon-huckel"))
+let pe = edges(penta)
+D.seebeck = {penta: seebeck(penta, (pe.v + pe.c) / 2, 2.0, 60, 40)}
+let flat = tb.assemble(tb.build({kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]}), tb.model_of("graphene-pz"))
+D.seebeck.graphene = seebeck(flat, 0.0, 0.6, 900, 600)
+print("Seebeck, uV/K:", D.seebeck.penta.peak, D.seebeck.graphene.peak, "ratio", D.seebeck.penta.peak / D.seebeck.graphene.peak)
+# ---------- 5. the drawing: atoms and bonds of 3 x 3 cells ----------
+let nine = tb.supercell(two, 3, 3, 1)
+D.atoms = nine.el.map((e, i) => [0, 1, 2].map(k => short(nine.xyz[3 * i + k], 3)) + [e == "C1" ? 0 : 1])
+D.bonds = []
+for i in 0..D.atoms.length { for j in 0..i { if Math.hypot(...[0, 1, 2].map(k => D.atoms[i][k] - D.atoms[j][k])) < 1.7 { D.bonds.push([j, i]) } } }
+print("atoms", D.atoms.length, "bonds", D.bonds.length)
+fs.write("papers/data/penta.json", JSON.stringify(D))

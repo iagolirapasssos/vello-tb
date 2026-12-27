@@ -1,0 +1,634 @@
+% Made by scripts/papers.velo from site/text. Change it there.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb,mathptmx,microtype,graphicx,booktabs,tabularx,pgfplots}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[colorlinks,linkcolor=ink0,citecolor=ink0,urlcolor=ink0]{hyperref}
+\pgfplotsset{compat=1.17}
+\definecolor{ink0}{HTML}{1B7F6E}
+\definecolor{ink1}{HTML}{C4561D}
+\definecolor{ink2}{HTML}{2F6FB3}
+\definecolor{ink3}{HTML}{8A5BB5}
+\definecolor{ink4}{HTML}{B8860B}
+\definecolor{ink5}{HTML}{B03A5B}
+\definecolor{ink6}{HTML}{4C4C4C}
+\setlength{\emergencystretch}{3em}
+\title{El método tight binding de VelloTB, ecuación por ecuación}
+\author{Francisco Iago Lira Passos\\\small VelloTB $\cdot$ \url{https://iagolirapasssos.github.io/vello-tb/}}
+\date{Diciembre de 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Este artículo reúne toda la teoría que usa el programa, en el orden en que la usa: de los átomos a la matriz, de la matriz a los niveles y de los niveles a las propiedades. Cada ecuación es la que está en el código, con los trabajos de donde vino.
+\end{abstract}
+\section{La idea en una página}
+
+El tight binding describe los electrones de un material con pocos orbitales por átomo. La función de onda es una suma de esos orbitales, y todo lo que hay que saber cabe en dos tablas: la energía del electrón en cada orbital y la facilidad con que pasa de un orbital al del átomo vecino, el hopping. La idea nació con Bloch en 1929~\cite{bloch1929} y se volvió una herramienta de cálculo con Slater y Koster en 1954~\cite{slater1954}. Hay buenas revisiones del método~\cite{goringe1997,papacon2003}.
+
+El programa da cuatro pasos:
+
+\begin{enumerate}
+\item Armar la estructura: la celda, los átomos y los vecinos de cada uno.
+\item Armar las matrices $H(\mathbf k)$ y $S(\mathbf k)$ a partir del modelo.
+\item Resolver el problema de autovalores y llenar los niveles con los electrones.
+\item Calcular las propiedades a partir de los niveles y de los vectores.
+\end{enumerate}
+
+Las energías están en eV y las longitudes en \AA{}, salvo aviso.
+
+\section{Estructura}
+
+Un cristal es una celda que se repite. Sus vectores $\mathbf a_i$, los vectores recíprocos $\mathbf b_j$ y las posiciones de los átomos obedecen a
+
+\begin{equation}\label{eq:cell}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \mathbf R = n_1\mathbf a_1+n_2\mathbf a_2+n_3\mathbf a_3, \qquad \mathbf a_i\cdot\mathbf b_j = 2\pi\,\delta_{ij}, \qquad \mathbf r_{i\mathbf R} = \boldsymbol\tau_i+\mathbf R$}
+\end{equation}
+
+con $\boldsymbol\tau_i$ la posición del átomo $i$ en la celda. La estructura puede repetirse en tres direcciones (cristal), dos (lámina), una (cinta, hilo, tubo) o ninguna (molécula). Un nanotubo $(n,m)$ es la lámina enrollada a lo largo del vector $\mathbf C$~\cite{saito1998}:
+
+\begin{equation}\label{eq:tube}
+\mathbf C = n\,\mathbf a_1+m\,\mathbf a_2, \qquad |\mathbf C| = a\sqrt{n^2+nm+m^2}, \qquad D = \frac{|\mathbf C|}{\pi}
+\end{equation}
+
+y dos láminas giradas solo tienen celda común en ciertos ángulos~\cite{lopes2007}, dados por dos enteros $m$ y $r$:
+
+\begin{equation}\label{eq:twist}
+\cos\theta = \frac{3m^2+3mr+r^2/2}{3m^2+3mr+r^2}
+\end{equation}
+
+En superficies curvas, el orbital $\pi$ de cada átomo apunta en la dirección que forma el mismo ángulo con los tres enlaces~\cite{haddon1986}.
+
+\begin{quote}\footnotesize \texttt{tb\_lattice}, \texttt{tb\_build}, \texttt{tb\_defects}. En la IDE: \textbf{Estructura}.\end{quote}
+
+\section{De la ecuación de Schrödinger a las matrices}
+
+Cada electrón se mueve en el potencial de todos los átomos:
+
+\begin{equation}\label{eq:schrodinger}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \left[-\frac{\hbar^2}{2m_e}\nabla^2+\sum_{i\mathbf R}V_i(\mathbf r-\mathbf r_{i\mathbf R})\right]\psi_{n\mathbf k}(\mathbf r) = E_{n\mathbf k}\,\psi_{n\mathbf k}(\mathbf r)$}
+\end{equation}
+
+La función de onda se escribe con orbitales $\varphi_{i\alpha}$ centrados en los átomos, ya en la forma que pide el teorema de Bloch~\cite{bloch1929}:
+
+\begin{equation}\label{eq:lcao}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \psi_{n\mathbf k}(\mathbf r) = \frac{1}{\sqrt N}\sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\sum_{i\alpha}c^{n\mathbf k}_{i\alpha}\,\varphi_{i\alpha}(\mathbf r-\mathbf r_{i\mathbf R})$}
+\end{equation}
+
+Poner \eqref{eq:lcao} en \eqref{eq:schrodinger} y proyectar sobre cada orbital cambia la ecuación diferencial por matrices,
+
+\begin{equation}\label{eq:blochsum}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle H_{i\alpha,j\beta}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,\langle\varphi_{i\alpha\mathbf 0}|\hat H|\varphi_{j\beta\mathbf R}\rangle, \qquad S_{i\alpha,j\beta}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,\langle\varphi_{i\alpha\mathbf 0}|\varphi_{j\beta\mathbf R}\rangle$}
+\end{equation}
+
+y los niveles salen del problema generalizado
+
+\begin{equation}\label{eq:secular}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle H(\mathbf k)\,\mathbf c_{n\mathbf k} = E_{n\mathbf k}\,S(\mathbf k)\,\mathbf c_{n\mathbf k}, \qquad \mathbf c^\dagger_{n\mathbf k}\,S(\mathbf k)\,\mathbf c_{m\mathbf k} = \delta_{nm}$}
+\end{equation}
+
+Cuando los orbitales de átomos vecinos se toman como ortogonales, $S$ es la identidad. Cuando no lo son, el programa factoriza $S$ y vuelve a un problema común:
+
+\begin{equation}\label{eq:cholesky}
+S = LL^\dagger, \qquad \left(L^{-1}HL^{-\dagger}\right)\mathbf y = E\,\mathbf y, \qquad \mathbf c = L^{-\dagger}\mathbf y
+\end{equation}
+
+La misma física en segunda cuantización, con $\varepsilon$ las energías on-site y $t$ los hoppings, es
+
+\begin{equation}\label{eq:second}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \hat H = \sum_{i\alpha}\varepsilon_{i\alpha}\,\hat c^\dagger_{i\alpha}\hat c_{i\alpha}+\sum_{i\alpha\neq j\beta}t_{i\alpha,j\beta}\,\hat c^\dagger_{i\alpha}\hat c_{j\beta}$}
+\end{equation}
+
+El grafeno con un orbital $\pi$ por átomo muestra todo esto en una línea. Con hopping $t$ y overlap $s$ entre primeros vecinos~\cite{castroneto2009},
+
+\begin{equation}\label{eq:graphene}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle E_\pm(\mathbf k) = \frac{\varepsilon_p\pm t\,|f(\mathbf k)|}{1\pm s\,|f(\mathbf k)|}, \qquad f(\mathbf k) = 1+e^{i\mathbf k\cdot\mathbf a_1}+e^{i\mathbf k\cdot\mathbf a_2}, \qquad v_F = \frac{\sqrt3\,a\,|t|}{2\hbar}$}
+\end{equation}
+
+Las bandas se tocan en las esquinas de la zona, donde $f=0$, y la pendiente ahí es la velocidad de Fermi. El overlap $s$ rompe la simetría entre las dos bandas.
+
+\begin{quote}\footnotesize \texttt{tb\_hamiltonian}, funciones \texttt{assemble} y \texttt{at\_k}. \textbf{Modelo > Alcance y base} activa el overlap.\end{quote}
+
+\section{Orbitales y reglas de Slater y Koster}
+
+Cada orbital tiene una parte radial y una angular, con armónicos esféricos reales:
+
+\begin{equation}\label{eq:orbital}
+\varphi_{n\ell m}(\mathbf r) = R_{n\ell}(r)\,Y_{\ell m}(\hat{\mathbf r})
+\end{equation}
+
+El elemento de matriz entre dos orbitales tiene términos en que el potencial está en uno de los dos átomos y términos en que está en un tercero. Slater y Koster~\cite{slater1954} guardan solo los de dos centros. Entonces el hopping depende solo de la distancia $r$ y de la dirección del enlace. Con el eje $z$ en el enlace, solo se mezclan orbitales con el mismo momento angular en torno a él, y quedan pocas integrales:
+
+\begin{equation}\label{eq:twocenter}
+V_{\ell\ell'\mu}(r) = \langle\ell\mu|\hat H|\ell'\mu\rangle_{\hat{\mathbf z}\parallel\mathbf r}, \qquad \mu = 0,1,2,3 \;\;(\sigma,\pi,\delta,\phi)
+\end{equation}
+
+Son los números $V_{ss\sigma}$, $V_{sp\sigma}$, $V_{pp\sigma}$, $V_{pp\pi}$ y así sucesivamente, que un modelo tiene que dar. Para un enlace en cualquier dirección, los dos orbitales se giran:
+
+\begin{equation}\label{eq:rotation}
+t_{\ell m,\ell'm'}(\mathbf r) = \sum_{\mu}D^{\ell}_{m\mu}(\hat{\mathbf r})\;V_{\ell\ell'|\mu|}(r)\;D^{\ell'}_{m'\mu}(\hat{\mathbf r})
+\end{equation}
+
+Las matrices $D^\ell$ que giran los armónicos reales vienen de una recurrencia~\cite{ivanic1996}, así que los orbitales $f$ siguen la misma regla que los $s$. Con $(l,m,n)$ los cosenos directores del enlace, \eqref{eq:rotation} reproduce la tabla de 1954, por ejemplo
+
+\begin{equation}\label{eq:table}
+\begin{aligned} t_{s,s} &= V_{ss\sigma} \\ t_{s,x} &= l\,V_{sp\sigma} \\ t_{x,x} &= l^2V_{pp\sigma}+(1-l^2)V_{pp\pi} \\ t_{x,y} &= lm\,(V_{pp\sigma}-V_{pp\pi}) \\ t_{s,xy} &= \sqrt3\,lm\,V_{sd\sigma} \\ t_{x,xy} &= \sqrt3\,l^2m\,V_{pd\sigma}+m(1-2l^2)V_{pd\pi} \\ t_{xy,xy} &= 3l^2m^2V_{dd\sigma}+(l^2+m^2-4l^2m^2)V_{dd\pi}+(n^2+l^2m^2)V_{dd\delta} \end{aligned}
+\end{equation}
+
+El orden de los orbitales cambia el signo cuando la suma de los $\ell$ es impar:
+
+\begin{equation}\label{eq:swap}
+V_{\ell'\ell\mu} = (-1)^{\ell+\ell'}\,V_{\ell\ell'\mu}
+\end{equation}
+
+\begin{quote}\footnotesize \texttt{tb\_orbitals}. Bases listas: \texttt{s}, \texttt{pz}, \texttt{p}, \texttt{sp2}, \texttt{sp3}, \texttt{sp3s*}, \texttt{d5}, \texttt{sp3d5}, \texttt{sp3d5s*}, \texttt{sp3d5f7}, o una escrita a mano. \textbf{Modelo > Orbitales de cada elemento}.\end{quote}
+
+\section{De dónde vienen los hoppings}
+
+Hay tres caminos, y el programa acepta los tres.
+
+\subsection{De un artículo}
+
+La mayoría de los modelos trae $V$ ajustado a experimentos o a DFT. Una ley dice cómo cambia con la distancia~\cite{harrison1999,goodwin1989,mehl1996}:
+
+\begin{equation}\label{eq:laws}
+\begin{aligned} \text{constante:}\quad & V(r) = V_n \;\;\text{(capa } n\text{)} \\ \text{Harrison:}\quad & V(r) = V_0\,(r_0/r)^n \\ \text{exponencial:}\quad & V(r) = V_0\,e^{-(r-r_0)/\delta} \\ \text{GSP:}\quad & V(r) = V_0\,(r_0/r)^n\exp\!\left\{n\left[(r_0/r_c)^{n_c}-(r/r_c)^{n_c}\right]\right\} \\ \text{polinomial:}\quad & V(r) = \textstyle\sum_q c_q\,r^q \\ \text{NRL:}\quad & V(r) = (e+fr+gr^2+dr^3)\,e^{-h^2r} \end{aligned}
+\end{equation}
+
+También sirve una tabla de puntos, leída con interpolación cúbica. Las interacciones terminan en un radio $r_c$, de modo suave para que las fuerzas no salten,
+
+\begin{equation}\label{eq:cutoff}
+F_c(r) = 1-x^3\,(10-15x+6x^2), \qquad x = \frac{r-(r_c-w)}{w}, \qquad r_c-w\le r\le r_c
+\end{equation}
+
+o con la forma usada en los modelos del NRL~\cite{mehl1996}:
+
+\begin{equation}\label{eq:fermicut}
+F_c(r) = \left[1+e^{(r-r_c)/w}\right]^{-1}, \qquad r<r_c
+\end{equation}
+
+Si un par de elementos no está en el modelo, vale el promedio de los dos pares puros, y el programa avisa.
+
+\subsection{De los propios orbitales}
+
+El método de Hückel extendido~\cite{hoffmann1963} calcula el hopping en vez de leerlo. Cada orbital tiene la forma de Slater, con uno o dos exponentes $\zeta$:
+
+\begin{equation}\label{eq:slater}
+R(r) = \sum_q c_q\,N_q\,r^{\,n-1}e^{-\zeta_qr}, \qquad N_q = \frac{(2\zeta_q)^{n+1/2}}{\sqrt{(2n)!}}
+\end{equation}
+
+El overlap de dos orbitales a una distancia $r$ es una integral en todo el espacio. En coordenadas elípticas con los átomos en los focos~\cite{mulliken1949},
+
+\begin{equation}\label{eq:prolate}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \xi = \frac{r_a+r_b}{r}, \qquad \eta = \frac{r_a-r_b}{r}, \qquad \cos\theta_a = \frac{1+\xi\eta}{\xi+\eta}, \qquad \cos\theta_b = \frac{\xi\eta-1}{\xi-\eta}$}
+\end{equation}
+
+se vuelve una integral doble,
+
+\begin{equation}\label{eq:overlap}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle S_{\ell\ell'\mu}(r) = \left(\frac r2\right)^{3}\int_1^\infty\!d\xi\int_{-1}^{1}\!d\eta\;(\xi^2-\eta^2)\,R_a(r_a)\,R_b(r_b)\,\Theta_{\ell\mu}(\theta_a)\,\Theta_{\ell'\mu}(\theta_b)$}
+\end{equation}
+
+en que $\Theta_{\ell\mu}$ es la parte del armónico que depende del ángulo con el enlace. El integrando es un polinomio por dos exponenciales. El programa usa 10 puntos de Gauss-Laguerre en $\xi$, que son exactos, y 48 de Gauss-Legendre en $\eta$. El hopping sale del overlap por la regla de Wolfsberg y Helmholz~\cite{wolfsberg1952},
+
+\begin{equation}\label{eq:helmholz}
+H_{\alpha\alpha} = E_\alpha, \qquad H_{\alpha\beta} = K_{\alpha\beta}\,S_{\alpha\beta}\,\frac{E_\alpha+E_\beta}{2}
+\end{equation}
+
+con $E_\alpha$ la energía del orbital en el átomo, cerca del potencial de ionización con el signo cambiado. La constante $K$ es 1,75 en el trabajo de Hoffmann. La forma ponderada de Ammeter y colaboradores evita que orbitales muy distintos se mezclen en el orden equivocado~\cite{ammeter1978}:
+
+\begin{equation}\label{eq:ammeter}
+K_{\alpha\beta} = K+\Delta^2+\Delta^4(1-K), \qquad \Delta = \frac{E_\alpha-E_\beta}{E_\alpha+E_\beta}, \qquad K = 1{,}75
+\end{equation}
+
+La biblioteca tiene formas y energías para 62 elementos, las reunidas por el grupo de Hoffmann. Para el carbono está también el conjunto de Kienle, Cerda y Ghosh, ajustado a DFT, con $K=2{,}8$~\cite{kienle2006}.
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[scale only axis,width=6.0cm,height=4.6cm,xmin=1.2,xmax=5,ymin=-0.4,ymax=0.6,xlabel={r (\AA{})},ylabel={S},tick label style={font=\footnotesize},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(1.2,0.19583) (1.25,0.1804) (1.3,0.16577) (1.35,0.15195) (1.4,0.13897) (1.45,0.12681) (1.5,0.11547) (1.55,0.10492) (1.6,0.09514) (1.65,0.08611) (1.7,0.07779) (1.75,0.07014) (1.8,0.06314) (1.85,0.05674) (1.9,0.0509) (1.95,0.0456) (2,0.04078) (2.05,0.03642) (2.1,0.03248) (2.15,0.02892) (2.2,0.02572) (2.25,0.02285) (2.3,0.02027) (2.35,0.01796) (2.4,0.01589) (2.45,0.01405) (2.5,0.0124) (2.55,0.01094) (2.6,0.00964) (2.65,0.00848) (2.7,0.00746) (2.75,0.00655) (2.8,0.00575) (2.85,0.00504) (2.9,0.00442) (2.95,0.00387) (3,0.00338) (3.05,0.00296) (3.1,0.00258) (3.15,0.00225) (3.2,0.00196) (3.25,0.00171) (3.3,0.00149) (3.35,0.0013) (3.4,0.00113) (3.45,0.00098) (3.5,0.00085) (3.55,0.00074) (3.6,0.00064) (3.65,0.00055) (3.7,0.00048) (3.75,0.00042) (3.8,0.00036) (3.85,0.00031) (3.9,0.00027) (3.95,0.00023) (4,0.0002) (4.05,0.00017) (4.1,0.00015) (4.15,0.00013) (4.2,0.00011) (4.25,0.0001) (4.3,0.00008) (4.35,0.00007) (4.4,0.00006) (4.45,0.00005) (4.5,0.00004) (4.55,0.00004) (4.6,0.00003) (4.65,0.00003) (4.7,0.00002) (4.75,0.00002) (4.8,0.00002) (4.85,0.00002) (4.9,0.00001) (4.95,0.00001) (5,0.00001)};
+\addplot[color=ink1,line width=1.08pt] coordinates {(1.2,-0.2629) (1.25,-0.24782) (1.3,-0.23274) (1.35,-0.21782) (1.4,-0.20319) (1.45,-0.18897) (1.5,-0.17524) (1.55,-0.16207) (1.6,-0.14952) (1.65,-0.1376) (1.7,-0.12635) (1.75,-0.11576) (1.8,-0.10585) (1.85,-0.0966) (1.9,-0.08799) (1.95,-0.08001) (2,-0.07263) (2.05,-0.06582) (2.1,-0.05956) (2.15,-0.05382) (2.2,-0.04856) (2.25,-0.04376) (2.3,-0.03937) (2.35,-0.03539) (2.4,-0.03176) (2.45,-0.02848) (2.5,-0.02551) (2.55,-0.02282) (2.6,-0.02039) (2.65,-0.0182) (2.7,-0.01624) (2.75,-0.01447) (2.8,-0.01288) (2.85,-0.01145) (2.9,-0.01018) (2.95,-0.00904) (3,-0.00802) (3.05,-0.00711) (3.1,-0.00629) (3.15,-0.00557) (3.2,-0.00493) (3.25,-0.00435) (3.3,-0.00384) (3.35,-0.00339) (3.4,-0.00299) (3.45,-0.00264) (3.5,-0.00232) (3.55,-0.00205) (3.6,-0.0018) (3.65,-0.00158) (3.7,-0.00139) (3.75,-0.00122) (3.8,-0.00107) (3.85,-0.00094) (3.9,-0.00082) (3.95,-0.00072) (4,-0.00063) (4.05,-0.00055) (4.1,-0.00049) (4.15,-0.00042) (4.2,-0.00037) (4.25,-0.00032) (4.3,-0.00028) (4.35,-0.00025) (4.4,-0.00022) (4.45,-0.00019) (4.5,-0.00016) (4.55,-0.00014) (4.6,-0.00012) (4.65,-0.00011) (4.7,-0.00009) (4.75,-0.00008) (4.8,-0.00007) (4.85,-0.00006) (4.9,-0.00005) (4.95,-0.00005) (5,-0.00004)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(1.2,-0.27726) (1.25,-0.27113) (1.3,-0.26317) (1.35,-0.2538) (1.4,-0.24337) (1.45,-0.2322) (1.5,-0.22053) (1.55,-0.20858) (1.6,-0.19655) (1.65,-0.18458) (1.7,-0.17279) (1.75,-0.16129) (1.8,-0.15014) (1.85,-0.13941) (1.9,-0.12915) (1.95,-0.11937) (2,-0.1101) (2.05,-0.10136) (2.1,-0.09313) (2.15,-0.08542) (2.2,-0.07822) (2.25,-0.07151) (2.3,-0.06527) (2.35,-0.05949) (2.4,-0.05415) (2.45,-0.04922) (2.5,-0.04468) (2.55,-0.04051) (2.6,-0.03669) (2.65,-0.03318) (2.7,-0.02998) (2.75,-0.02706) (2.8,-0.0244) (2.85,-0.02198) (2.9,-0.01978) (2.95,-0.01778) (3,-0.01597) (3.05,-0.01433) (3.1,-0.01285) (3.15,-0.01151) (3.2,-0.01031) (3.25,-0.00922) (3.3,-0.00824) (3.35,-0.00736) (3.4,-0.00657) (3.45,-0.00586) (3.5,-0.00522) (3.55,-0.00465) (3.6,-0.00414) (3.65,-0.00368) (3.7,-0.00327) (3.75,-0.00291) (3.8,-0.00258) (3.85,-0.00229) (3.9,-0.00203) (3.95,-0.0018) (4,-0.0016) (4.05,-0.00141) (4.1,-0.00125) (4.15,-0.00111) (4.2,-0.00098) (4.25,-0.00086) (4.3,-0.00076) (4.35,-0.00067) (4.4,-0.0006) (4.45,-0.00053) (4.5,-0.00046) (4.55,-0.00041) (4.6,-0.00036) (4.65,-0.00032) (4.7,-0.00028) (4.75,-0.00025) (4.8,-0.00022) (4.85,-0.00019) (4.9,-0.00017) (4.95,-0.00015) (5,-0.00013)};
+\addplot[color=ink3,line width=1.08pt] coordinates {(1.2,0.17903) (1.25,0.16089) (1.3,0.14442) (1.35,0.1295) (1.4,0.11599) (1.45,0.10379) (1.5,0.09278) (1.55,0.08287) (1.6,0.07395) (1.65,0.06593) (1.7,0.05874) (1.75,0.05229) (1.8,0.04651) (1.85,0.04134) (1.9,0.03672) (1.95,0.0326) (2,0.02891) (2.05,0.02563) (2.1,0.02271) (2.15,0.0201) (2.2,0.01779) (2.25,0.01573) (2.3,0.0139) (2.35,0.01228) (2.4,0.01084) (2.45,0.00956) (2.5,0.00844) (2.55,0.00744) (2.6,0.00655) (2.65,0.00577) (2.7,0.00508) (2.75,0.00447) (2.8,0.00393) (2.85,0.00345) (2.9,0.00303) (2.95,0.00266) (3,0.00234) (3.05,0.00205) (3.1,0.0018) (3.15,0.00158) (3.2,0.00138) (3.25,0.00121) (3.3,0.00106) (3.35,0.00093) (3.4,0.00081) (3.45,0.00071) (3.5,0.00062) (3.55,0.00054) (3.6,0.00048) (3.65,0.00042) (3.7,0.00036) (3.75,0.00032) (3.8,0.00028) (3.85,0.00024) (3.9,0.00021) (3.95,0.00018) (4,0.00016) (4.05,0.00014) (4.1,0.00012) (4.15,0.00011) (4.2,0.00009) (4.25,0.00008) (4.3,0.00007) (4.35,0.00006) (4.4,0.00005) (4.45,0.00005) (4.5,0.00004) (4.55,0.00003) (4.6,0.00003) (4.65,0.00003) (4.7,0.00002) (4.75,0.00002) (4.8,0.00002) (4.85,0.00001) (4.9,0.00001) (4.95,0.00001) (5,0.00001)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~ss$\sigma$\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~sp$\sigma$\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~pp$\sigma$\quad \textcolor{ink3}{\rule[0.5ex]{1.1em}{1.1pt}}~pp$\pi$}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[scale only axis,width=6.0cm,height=4.6cm,xmin=1.2,xmax=5,ymin=-30,ymax=20,xlabel={r (\AA{})},ylabel={V (eV)},tick label style={font=\footnotesize},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(1.2,-11.14) (1.25,-10.26188) (1.3,-9.42951) (1.35,-8.64389) (1.4,-7.90537) (1.45,-7.21378) (1.5,-6.56848) (1.55,-5.96844) (1.6,-5.4123) (1.65,-4.89844) (1.7,-4.42506) (1.75,-3.99018) (1.8,-3.59174) (1.85,-3.22762) (1.9,-2.89568) (1.95,-2.59377) (2,-2.31979) (2.05,-2.07169) (2.1,-1.84748) (2.15,-1.64525) (2.2,-1.4632) (2.25,-1.29961) (2.3,-1.15286) (2.35,-1.02143) (2.4,-0.90392) (2.45,-0.79901) (2.5,-0.7055) (2.55,-0.62226) (2.6,-0.54826) (2.65,-0.48258) (2.7,-0.42434) (2.75,-0.37278) (2.8,-0.32718) (2.85,-0.28689) (2.9,-0.25135) (2.95,-0.22002) (3,-0.19243) (3.05,-0.16817) (3.1,-0.14685) (3.15,-0.12813) (3.2,-0.11172) (3.25,-0.09733) (3.3,-0.08474) (3.35,-0.07373) (3.4,-0.0641) (3.45,-0.0557) (3.5,-0.04836) (3.55,-0.04196) (3.6,-0.03639) (3.65,-0.03154) (3.7,-0.02732) (3.75,-0.02365) (3.8,-0.02046) (3.85,-0.0177) (3.9,-0.01529) (3.95,-0.01321) (4,-0.01141) (4.05,-0.00984) (4.1,-0.00849) (4.15,-0.00732) (4.2,-0.00631) (4.25,-0.00543) (4.3,-0.00468) (4.35,-0.00402) (4.4,-0.00346) (4.45,-0.00298) (4.5,-0.00256) (4.55,-0.0022) (4.6,-0.00189) (4.65,-0.00162) (4.7,-0.00139) (4.75,-0.00119) (4.8,-0.00102) (4.85,-0.00088) (4.9,-0.00075) (4.95,-0.00064) (5,-0.00055)};
+\addplot[color=ink1,line width=1.08pt] coordinates {(1.2,12.50885) (1.25,11.79138) (1.3,11.07378) (1.35,10.36378) (1.4,9.66785) (1.45,8.99122) (1.5,8.33804) (1.55,7.71152) (1.6,7.11399) (1.65,6.54702) (1.7,6.01156) (1.75,5.50803) (1.8,5.03636) (1.85,4.59614) (1.9,4.18663) (1.95,3.80688) (2,3.45574) (2.05,3.13193) (2.1,2.83409) (2.15,2.56077) (2.2,2.31053) (2.25,2.08191) (2.3,1.87344) (2.35,1.68372) (2.4,1.51138) (2.45,1.35508) (2.5,1.21358) (2.55,1.08566) (2.6,0.97021) (2.65,0.86614) (2.7,0.77248) (2.75,0.68828) (2.8,0.6127) (2.85,0.54492) (2.9,0.48422) (2.95,0.42991) (3,0.38139) (3.05,0.33807) (3.1,0.29944) (3.15,0.26502) (3.2,0.23439) (3.25,0.20714) (3.3,0.18294) (3.35,0.16146) (3.4,0.1424) (3.45,0.12552) (3.5,0.11056) (3.55,0.09733) (3.6,0.08563) (3.65,0.07529) (3.7,0.06617) (3.75,0.05812) (3.8,0.05101) (3.85,0.04476) (3.9,0.03925) (3.95,0.0344) (4,0.03013) (4.05,0.02639) (4.1,0.02309) (4.15,0.0202) (4.2,0.01766) (4.25,0.01544) (4.3,0.01349) (4.35,0.01178) (4.4,0.01028) (4.45,0.00897) (4.5,0.00782) (4.55,0.00682) (4.6,0.00594) (4.65,0.00518) (4.7,0.00451) (4.75,0.00393) (4.8,0.00342) (4.85,0.00297) (4.9,0.00258) (4.95,0.00225) (5,0.00195)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(1.2,10.61249) (1.25,10.37763) (1.3,10.07306) (1.35,9.71445) (1.4,9.31539) (1.45,8.88755) (1.5,8.44088) (1.55,7.98377) (1.6,7.52321) (1.65,7.06499) (1.7,6.61381) (1.75,6.17343) (1.8,5.7468) (1.85,5.33617) (1.9,4.9432) (1.95,4.56902) (2,4.21436) (2.05,3.87956) (2.1,3.56471) (2.15,3.2696) (2.2,2.99388) (2.25,2.73702) (2.3,2.49835) (2.35,2.27717) (2.4,2.07265) (2.45,1.88397) (2.5,1.71025) (2.55,1.55063) (2.6,1.40423) (2.65,1.27018) (2.7,1.14766) (2.75,1.03585) (2.8,0.93396) (2.85,0.84126) (2.9,0.75702) (2.95,0.68058) (3,0.6113) (3.05,0.5486) (3.1,0.4919) (3.15,0.4407) (3.2,0.39451) (3.25,0.35289) (3.3,0.31541) (3.35,0.28171) (3.4,0.25143) (3.45,0.22425) (3.5,0.19986) (3.55,0.17801) (3.6,0.15845) (3.65,0.14095) (3.7,0.1253) (3.75,0.11133) (3.8,0.09885) (3.85,0.08772) (3.9,0.0778) (3.95,0.06897) (4,0.0611) (4.05,0.05411) (4.1,0.04789) (4.15,0.04236) (4.2,0.03746) (4.25,0.0331) (4.3,0.02924) (4.35,0.02582) (4.4,0.02278) (4.45,0.0201) (4.5,0.01772) (4.55,0.01562) (4.6,0.01376) (4.65,0.01212) (4.7,0.01067) (4.75,0.00939) (4.8,0.00826) (4.85,0.00726) (4.9,0.00638) (4.95,0.00561) (5,0.00493)};
+\addplot[color=ink3,line width=1.08pt] coordinates {(1.2,-6.85237) (1.25,-6.15821) (1.3,-5.52787) (1.35,-4.95656) (1.4,-4.43962) (1.45,-3.97262) (1.5,-3.55135) (1.55,-3.17186) (1.6,-2.83044) (1.65,-2.52365) (1.7,-2.24829) (1.75,-2.0014) (1.8,-1.78028) (1.85,-1.58244) (1.9,-1.40558) (1.95,-1.24763) (2,-1.10669) (2.05,-0.98103) (2.1,-0.86909) (2.15,-0.76945) (2.2,-0.68082) (2.25,-0.60205) (2.3,-0.53209) (2.35,-0.46999) (2.4,-0.41492) (2.45,-0.3661) (2.5,-0.32286) (2.55,-0.28458) (2.6,-0.25072) (2.65,-0.22078) (2.7,-0.19432) (2.75,-0.17095) (2.8,-0.15033) (2.85,-0.13213) (2.9,-0.11608) (2.95,-0.10194) (3,-0.08949) (3.05,-0.07852) (3.1,-0.06887) (3.15,-0.06039) (3.2,-0.05292) (3.25,-0.04637) (3.3,-0.0406) (3.35,-0.03555) (3.4,-0.03111) (3.45,-0.02721) (3.5,-0.0238) (3.55,-0.02081) (3.6,-0.01818) (3.65,-0.01589) (3.7,-0.01387) (3.75,-0.01211) (3.8,-0.01057) (3.85,-0.00922) (3.9,-0.00805) (3.95,-0.00702) (4,-0.00612) (4.05,-0.00533) (4.1,-0.00464) (4.15,-0.00405) (4.2,-0.00352) (4.25,-0.00307) (4.3,-0.00267) (4.35,-0.00232) (4.4,-0.00202) (4.45,-0.00176) (4.5,-0.00153) (4.55,-0.00133) (4.6,-0.00115) (4.65,-0.001) (4.7,-0.00087) (4.75,-0.00076) (4.8,-0.00066) (4.85,-0.00057) (4.9,-0.00049) (4.95,-0.00043) (5,-0.00037)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~ss$\sigma$\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~sp$\sigma$\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~pp$\sigma$\quad \textcolor{ink3}{\rule[0.5ex]{1.1em}{1.1pt}}~pp$\pi$}\end{minipage}
+\caption{Overlaps entre dos átomos de carbono. De la ecuación \eqref{eq:overlap}, con los orbitales de Kienle y colaboradores. Los hoppings que salen de ellos. De la ecuación \eqref{eq:helmholz}, con $K=2{,}8$.}
+\end{figure}
+
+\subsection{De otro programa}
+
+Los valores ya calculados entran de tres modos: líneas de texto con par, integral, distancia, hopping y overlap; archivos \texttt{.skf} de DFTB+~\cite{elstner1998}; y el hamiltoniano de funciones de Wannier~\cite{marzari1997}, de Wannier90~\cite{pizzi2020}, en que no hay integrales de dos centros, solo los elementos listos:
+
+\begin{equation}\label{eq:wannier}
+H_{mn}(\mathbf k) = \sum_{\mathbf R}\frac{e^{i\mathbf k\cdot\mathbf R}}{\omega_{\mathbf R}}\,\langle m\mathbf 0|\hat H|n\mathbf R\rangle
+\end{equation}
+
+Los tres caminos dan bandas $\pi$ del grafeno muy parecidas cerca del nivel de Fermi y distintas lejos de él:
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[scale only axis,width=12.5cm,height=6.2cm,xmin=0,xmax=4.02877,ymin=-10,ymax=16,xlabel={},ylabel={E (eV)},tick label style={font=\footnotesize},label style={font=\small},xtick={0,1.70276,2.55414,4.02877},xticklabels={$\Gamma$,K,M,$\Gamma$},xmajorgrids]
+\addplot[color=ink0,line width=1.08pt] coordinates {(0,-8.1) (0.03406,-8.09526) (0.06811,-8.08106) (0.10217,-8.05742) (0.13622,-8.02438) (0.17028,-7.982) (0.20433,-7.93035) (0.23839,-7.86953) (0.27244,-7.79963) (0.3065,-7.72079) (0.34055,-7.63315) (0.37461,-7.53684) (0.40866,-7.43206) (0.44272,-7.31897) (0.47677,-7.19777) (0.51083,-7.06869) (0.54488,-6.93194) (0.57894,-6.78777) (0.61299,-6.63643) (0.64705,-6.47818) (0.6811,-6.31331) (0.71516,-6.14209) (0.74921,-5.96484) (0.78327,-5.78185) (0.81732,-5.59346) (0.85138,-5.4) (0.88544,-5.2018) (0.91949,-4.99921) (0.95355,-4.79258) (0.9876,-4.58229) (1.02166,-4.36869) (1.05571,-4.15217) (1.08977,-3.93309) (1.12382,-3.71186) (1.15788,-3.48885) (1.19193,-3.26445) (1.22599,-3.03907) (1.26004,-2.81309) (1.2941,-2.58691) (1.32815,-2.36093) (1.36221,-2.13555) (1.39626,-1.91115) (1.43032,-1.68814) (1.46437,-1.46691) (1.49843,-1.24783) (1.53248,-1.03131) (1.56654,-0.81771) (1.60059,-0.60742) (1.63465,-0.40079) (1.66871,-0.1982) (1.70276,0) (1.73682,-0.19346) (1.77087,-0.38185) (1.80493,-0.56484) (1.83898,-0.74209) (1.87304,-0.91331) (1.90709,-1.07818) (1.94115,-1.23643) (1.9752,-1.38777) (2.00926,-1.53194) (2.04331,-1.66869) (2.07737,-1.79777) (2.11142,-1.91897) (2.14548,-2.03206) (2.17953,-2.13684) (2.21359,-2.23315) (2.24764,-2.32079) (2.2817,-2.39963) (2.31575,-2.46953) (2.34981,-2.53035) (2.38386,-2.582) (2.41792,-2.62438) (2.45197,-2.65742) (2.48603,-2.68106) (2.52009,-2.69526) (2.55414,-2.7) (2.58843,-2.71437) (2.62273,-2.75695) (2.65702,-2.82624) (2.69132,-2.91999) (2.72561,-3.03547) (2.7599,-3.16972) (2.7942,-3.3198) (2.82849,-3.4829) (2.86278,-3.6565) (2.89708,-3.83829) (2.93137,-4.02626) (2.96567,-4.21867) (2.99996,-4.41395) (3.03425,-4.61079) (3.06855,-4.80799) (3.10284,-5.00454) (3.13714,-5.1995) (3.17143,-5.39207) (3.20572,-5.58153) (3.24002,-5.76721) (3.27431,-5.94853) (3.3086,-6.12495) (3.3429,-6.29597) (3.37719,-6.46116) (3.41149,-6.62009) (3.44578,-6.77238) (3.48007,-6.9177) (3.51437,-7.05572) (3.54866,-7.18614) (3.58295,-7.30869) (3.61725,-7.42313) (3.65154,-7.52922) (3.68584,-7.62677) (3.72013,-7.71557) (3.75442,-7.79547) (3.78872,-7.86632) (3.82301,-7.92798) (3.8573,-7.98035) (3.8916,-8.02332) (3.92589,-8.05682) (3.96019,-8.0808) (3.99448,-8.0952) (4.02877,-8.1)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(0,8.1) (0.03406,8.09526) (0.06811,8.08106) (0.10217,8.05742) (0.13622,8.02438) (0.17028,7.982) (0.20433,7.93035) (0.23839,7.86953) (0.27244,7.79963) (0.3065,7.72079) (0.34055,7.63315) (0.37461,7.53684) (0.40866,7.43206) (0.44272,7.31897) (0.47677,7.19777) (0.51083,7.06869) (0.54488,6.93194) (0.57894,6.78777) (0.61299,6.63643) (0.64705,6.47818) (0.6811,6.31331) (0.71516,6.14209) (0.74921,5.96484) (0.78327,5.78185) (0.81732,5.59346) (0.85138,5.4) (0.88544,5.2018) (0.91949,4.99921) (0.95355,4.79258) (0.9876,4.58229) (1.02166,4.36869) (1.05571,4.15217) (1.08977,3.93309) (1.12382,3.71186) (1.15788,3.48885) (1.19193,3.26445) (1.22599,3.03907) (1.26004,2.81309) (1.2941,2.58691) (1.32815,2.36093) (1.36221,2.13555) (1.39626,1.91115) (1.43032,1.68814) (1.46437,1.46691) (1.49843,1.24783) (1.53248,1.03131) (1.56654,0.81771) (1.60059,0.60742) (1.63465,0.40079) (1.66871,0.1982) (1.70276,0) (1.73682,0.19346) (1.77087,0.38185) (1.80493,0.56484) (1.83898,0.74209) (1.87304,0.91331) (1.90709,1.07818) (1.94115,1.23643) (1.9752,1.38777) (2.00926,1.53194) (2.04331,1.66869) (2.07737,1.79777) (2.11142,1.91897) (2.14548,2.03206) (2.17953,2.13684) (2.21359,2.23315) (2.24764,2.32079) (2.2817,2.39963) (2.31575,2.46953) (2.34981,2.53035) (2.38386,2.582) (2.41792,2.62438) (2.45197,2.65742) (2.48603,2.68106) (2.52009,2.69526) (2.55414,2.7) (2.58843,2.71437) (2.62273,2.75695) (2.65702,2.82624) (2.69132,2.91999) (2.72561,3.03547) (2.7599,3.16972) (2.7942,3.3198) (2.82849,3.4829) (2.86278,3.6565) (2.89708,3.83829) (2.93137,4.02626) (2.96567,4.21867) (2.99996,4.41395) (3.03425,4.61079) (3.06855,4.80799) (3.10284,5.00454) (3.13714,5.1995) (3.17143,5.39207) (3.20572,5.58153) (3.24002,5.76721) (3.27431,5.94853) (3.3086,6.12495) (3.3429,6.29597) (3.37719,6.46116) (3.41149,6.62009) (3.44578,6.77238) (3.48007,6.9177) (3.51437,7.05572) (3.54866,7.18614) (3.58295,7.30869) (3.61725,7.42313) (3.65154,7.52922) (3.68584,7.62677) (3.72013,7.71557) (3.75442,7.79547) (3.78872,7.86632) (3.82301,7.92798) (3.8573,7.98035) (3.8916,8.02332) (3.92589,8.05682) (3.96019,8.0808) (3.99448,8.0952) (4.02877,8.1)};
+\addplot[color=ink1,line width=1.08pt] coordinates {(0,-7.22303) (0.03406,-7.21924) (0.06811,-7.20787) (0.10217,-7.18893) (0.13622,-7.16244) (0.17028,-7.12843) (0.20433,-7.08693) (0.23839,-7.03796) (0.27244,-6.98159) (0.3065,-6.91786) (0.34055,-6.84684) (0.37461,-6.76859) (0.40866,-6.6832) (0.44272,-6.59075) (0.47677,-6.49133) (0.51083,-6.38506) (0.54488,-6.27204) (0.57894,-6.15241) (0.61299,-6.0263) (0.64705,-5.89385) (0.6811,-5.75522) (0.71516,-5.61059) (0.74921,-5.46013) (0.78327,-5.30403) (0.81732,-5.1425) (0.85138,-4.97577) (0.88544,-4.80405) (0.91949,-4.62759) (0.95355,-4.44666) (0.9876,-4.26151) (1.02166,-4.07243) (1.05571,-3.87972) (1.08977,-3.68369) (1.12382,-3.48465) (1.15788,-3.28293) (1.19193,-3.0789) (1.22599,-2.87289) (1.26004,-2.66527) (1.2941,-2.45642) (1.32815,-2.24673) (1.36221,-2.03658) (1.39626,-1.82638) (1.43032,-1.61654) (1.46437,-1.40745) (1.49843,-1.19954) (1.53248,-0.99322) (1.56654,-0.7889) (1.60059,-0.58701) (1.63465,-0.38796) (1.66871,-0.19215) (1.70276,0) (1.73682,-0.18659) (1.77087,-0.36592) (1.80493,-0.53792) (1.83898,-0.70252) (1.87304,-0.85965) (1.90709,-1.00927) (1.94115,-1.15135) (1.9752,-1.28583) (2.00926,-1.41271) (2.04331,-1.53194) (2.07737,-1.64352) (2.11142,-1.74743) (2.14548,-1.84366) (2.17953,-1.9322) (2.21359,-2.01305) (2.24764,-2.0862) (2.2817,-2.15165) (2.31575,-2.20939) (2.34981,-2.25944) (2.38386,-2.30178) (2.41792,-2.33642) (2.45197,-2.36337) (2.48603,-2.38261) (2.52009,-2.39416) (2.55414,-2.39801) (2.58843,-2.41328) (2.62273,-2.45838) (2.65702,-2.53122) (2.69132,-2.62877) (2.72561,-2.74744) (2.7599,-2.88356) (2.7942,-3.03362) (2.82849,-3.19446) (2.86278,-3.36333) (2.89708,-3.53787) (2.93137,-3.7161) (2.96567,-3.89636) (2.99996,-4.07728) (3.03425,-4.25768) (3.06855,-4.43661) (3.10284,-4.61323) (3.13714,-4.78686) (3.17143,-4.95689) (3.20572,-5.12282) (3.24002,-5.28421) (3.27431,-5.44066) (3.3086,-5.59185) (3.3429,-5.73746) (3.37719,-5.87725) (3.41149,-6.01098) (3.44578,-6.13843) (3.48007,-6.25943) (3.51437,-6.3738) (3.54866,-6.4814) (3.58295,-6.5821) (3.61725,-6.67577) (3.65154,-6.7623) (3.68584,-6.84161) (3.72013,-6.91361) (3.75442,-6.97822) (3.78872,-7.03537) (3.82301,-7.08502) (3.8573,-7.12711) (3.8916,-7.16159) (3.92589,-7.18845) (3.96019,-7.20765) (3.99448,-7.21918) (4.02877,-7.22303)};
+\addplot[color=ink1,line width=1.08pt] coordinates {(0,10.90705) (0.03406,10.89821) (0.06811,10.87173) (0.10217,10.82773) (0.13622,10.7664) (0.17028,10.68801) (0.20433,10.59291) (0.23839,10.48151) (0.27244,10.35428) (0.3065,10.21176) (0.34055,10.05456) (0.37461,9.8833) (0.40866,9.69868) (0.44272,9.50143) (0.47677,9.29231) (0.51083,9.07211) (0.54488,8.84163) (0.57894,8.6017) (0.61299,8.35315) (0.64705,8.09681) (0.6811,7.83353) (0.71516,7.56414) (0.74921,7.28945) (0.78327,7.01026) (0.81732,6.72738) (0.85138,6.44156) (0.88544,6.15355) (0.91949,5.86406) (0.95355,5.57378) (0.9876,5.28339) (1.02166,4.99349) (1.05571,4.7047) (1.08977,4.41758) (1.12382,4.13266) (1.15788,3.85045) (1.19193,3.57141) (1.22599,3.29599) (1.26004,3.0246) (1.2941,2.75762) (1.32815,2.49539) (1.36221,2.23824) (1.39626,1.98647) (1.43032,1.74035) (1.46437,1.50012) (1.49843,1.26602) (1.53248,1.03824) (1.56654,0.81696) (1.60059,0.60237) (1.63465,0.39459) (1.66871,0.19376) (1.70276,0) (1.73682,0.1881) (1.77087,0.37175) (1.80493,0.55058) (1.83898,0.7242) (1.87304,0.89226) (1.90709,1.05441) (1.94115,1.21031) (1.9752,1.35964) (2.00926,1.50209) (2.04331,1.63737) (2.07737,1.76521) (2.11142,1.88536) (2.14548,1.99756) (2.17953,2.1016) (2.21359,2.19727) (2.24764,2.2844) (2.2817,2.3628) (2.31575,2.43233) (2.34981,2.49285) (2.38386,2.54426) (2.41792,2.58645) (2.45197,2.61935) (2.48603,2.64289) (2.52009,2.65703) (2.55414,2.66175) (2.58843,2.68107) (2.62273,2.7383) (2.65702,2.8313) (2.69132,2.95697) (2.72561,3.11164) (2.7599,3.2915) (2.7942,3.49289) (2.82849,3.71246) (2.86278,3.94722) (2.89708,4.19459) (2.93137,4.4523) (2.96567,4.71837) (2.99996,4.99109) (3.03425,5.2689) (3.06855,5.55043) (3.10284,5.8344) (3.13714,6.11964) (3.17143,6.40504) (3.20572,6.68955) (3.24002,6.97214) (3.27431,7.25182) (3.3086,7.52763) (3.3429,7.79862) (3.37719,8.06383) (3.41149,8.32235) (3.44578,8.57326) (3.48007,8.81565) (3.51437,9.04864) (3.54866,9.27136) (3.58295,9.48297) (3.61725,9.68263) (3.65154,9.86957) (3.68584,10.04302) (3.72013,10.20229) (3.75442,10.34669) (3.78872,10.47563) (3.82301,10.58855) (3.8573,10.68496) (3.8916,10.76443) (3.92589,10.82661) (3.96019,10.87123) (3.99448,10.89808) (4.02877,10.90705)};
+\addplot[color=ink2,line width=1.08pt,dashed] coordinates {(0,-12.08481) (0.03406,-12.07994) (0.06811,-12.06531) (0.10217,-12.04092) (0.13622,-12.00673) (0.17028,-11.96271) (0.20433,-11.90881) (0.23839,-11.84498) (0.27244,-11.77116) (0.3065,-11.68727) (0.34055,-11.59323) (0.37461,-11.48896) (0.40866,-11.37438) (0.44272,-11.24938) (0.47677,-11.11388) (0.51083,-10.96778) (0.54488,-10.81099) (0.57894,-10.64342) (0.61299,-10.46498) (0.64705,-10.27561) (0.6811,-10.07524) (0.71516,-9.86383) (0.74921,-9.64133) (0.78327,-9.40775) (0.81732,-9.1631) (0.85138,-8.90741) (0.88544,-8.64076) (0.91949,-8.36326) (0.95355,-8.07506) (0.9876,-7.77634) (1.02166,-7.46735) (1.05571,-7.14836) (1.08977,-6.81973) (1.12382,-6.48185) (1.15788,-6.13518) (1.19193,-5.78024) (1.22599,-5.41761) (1.26004,-5.04793) (1.2941,-4.67192) (1.32815,-4.29035) (1.36221,-3.90405) (1.39626,-3.51392) (1.43032,-3.12092) (1.46437,-2.72602) (1.49843,-2.33028) (1.53248,-1.93478) (1.56654,-1.54061) (1.60059,-1.14891) (1.63465,-0.76082) (1.66871,-0.37747) (1.70276,0) (1.73682,-0.36588) (1.77087,-0.71527) (1.80493,-1.04827) (1.83898,-1.36499) (1.87304,-1.66556) (1.90709,-1.95015) (1.94115,-2.21888) (1.9752,-2.47193) (2.00926,-2.70946) (2.04331,-2.93162) (2.07737,-3.13858) (2.11142,-3.33048) (2.14548,-3.5075) (2.17953,-3.66976) (2.21359,-3.81741) (2.24764,-3.95059) (2.2817,-4.06941) (2.31575,-4.17398) (2.34981,-4.2644) (2.38386,-4.34075) (2.41792,-4.40312) (2.45197,-4.45157) (2.48603,-4.48614) (2.52009,-4.50687) (2.55414,-4.51378) (2.58843,-4.54257) (2.62273,-4.62733) (2.65702,-4.76348) (2.69132,-4.94439) (2.72561,-5.16242) (2.7599,-5.40984) (2.7942,-5.67945) (2.82849,-5.96492) (2.86278,-6.26086) (2.89708,-6.5628) (2.93137,-6.86709) (2.96567,-7.17081) (2.99996,-7.4716) (3.03425,-7.76757) (3.06855,-8.05724) (3.10284,-8.33943) (3.13714,-8.61322) (3.17143,-8.8779) (3.20572,-9.13291) (3.24002,-9.37784) (3.27431,-9.61238) (3.3086,-9.83631) (3.3429,-10.04948) (3.37719,-10.25181) (3.41149,-10.44324) (3.44578,-10.62378) (3.48007,-10.79343) (3.51437,-10.95226) (3.54866,-11.10031) (3.58295,-11.23765) (3.61725,-11.36438) (3.65154,-11.48056) (3.68584,-11.58629) (3.72013,-11.68165) (3.75442,-11.76673) (3.78872,-11.8416) (3.82301,-11.90633) (3.8573,-11.96099) (3.8916,-12.00563) (3.92589,-12.0403) (3.96019,-12.06504) (3.99448,-12.07987) (4.02877,-12.08481)};
+\addplot[color=ink2,line width=1.08pt,dashed] coordinates {(0,24.82104) (0.03406,24.79879) (0.06811,24.73215) (0.10217,24.62147) (0.13622,24.46731) (0.17028,24.27045) (0.20433,24.03189) (0.23839,23.7528) (0.27244,23.43458) (0.3065,23.07878) (0.34055,22.6871) (0.37461,22.26139) (0.40866,21.80364) (0.44272,21.31592) (0.47677,20.80041) (0.51083,20.25934) (0.54488,19.695) (0.57894,19.10972) (0.61299,18.50582) (0.64705,17.88565) (0.6811,17.25151) (0.71516,16.60568) (0.74921,15.95039) (0.78327,15.28781) (0.81732,14.62003) (0.85138,13.94908) (0.88544,13.27688) (0.91949,12.60526) (0.95355,11.93595) (0.9876,11.27058) (1.02166,10.61067) (1.05571,9.95762) (1.08977,9.31273) (1.12382,8.6772) (1.15788,8.05211) (1.19193,7.43844) (1.22599,6.83706) (1.26004,6.24877) (1.2941,5.67425) (1.32815,5.1141) (1.36221,4.56883) (1.39626,4.0389) (1.43032,3.52466) (1.46437,3.02642) (1.49843,2.54441) (1.53248,2.07882) (1.56654,1.62976) (1.60059,1.19733) (1.63465,0.78157) (1.66871,0.38246) (1.70276,0) (1.73682,0.37049) (1.77087,0.7329) (1.80493,1.0862) (1.83898,1.42937) (1.87304,1.76148) (1.90709,2.08163) (1.94115,2.389) (1.9752,2.68284) (2.00926,2.96246) (2.04331,3.22726) (2.07737,3.47668) (2.11142,3.71028) (2.14548,3.92764) (2.17953,4.12843) (2.21359,4.31237) (2.24764,4.47924) (2.2817,4.62885) (2.31575,4.76108) (2.34981,4.87582) (2.38386,4.97299) (2.41792,5.05254) (2.45197,5.11444) (2.48603,5.15867) (2.52009,5.18521) (2.55414,5.19406) (2.58843,5.23763) (2.62273,5.36665) (2.65702,5.57636) (2.69132,5.85983) (2.72561,6.20899) (2.7599,6.61555) (2.7942,7.07166) (2.82849,7.57019) (2.86278,8.10482) (2.89708,8.67009) (2.93137,9.2612) (2.96567,9.87395) (2.99996,10.50461) (3.03425,11.14984) (3.06855,11.80655) (3.10284,12.47187) (3.13714,13.14308) (3.17143,13.81757) (3.20572,14.49281) (3.24002,15.16631) (3.27431,15.83561) (3.3086,16.49826) (3.3429,17.15182) (3.37719,17.79386) (3.41149,18.42195) (3.44578,19.03365) (3.48007,19.62656) (3.51437,20.19829) (3.54866,20.74645) (3.58295,21.26874) (3.61725,21.76288) (3.65154,22.22668) (3.68584,22.65803) (3.72013,23.05494) (3.75442,23.41553) (3.78872,23.73806) (3.82301,24.02094) (3.8573,24.26279) (3.8916,24.46237) (3.92589,24.61868) (3.96019,24.7309) (3.99448,24.79847) (4.02877,24.82104)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~un hopping de artículo\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~tres vecinos y overlap, ajustados a DFT\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~de los orbitales (- -)}
+\caption{Las bandas $\pi$ del grafeno en tres modelos. El cero es la energía donde las bandas se tocan, en K.}
+\end{figure}
+
+\begin{quote}\footnotesize \texttt{tb\_models}, \texttt{tb\_huckel}, \texttt{tb\_values}, \texttt{tb\_io}. \textbf{Modelo > Hoppings}: el interruptor \textbf{Calcular los hoppings a partir de los orbitales} y el botón \textbf{Pegar valores ya calculados}.\end{quote}
+
+\section{El entorno de cada átomo}
+
+Las integrales de dos centros olvidan a los otros átomos. Tres correcciones opcionales traen de vuelta parte de ellos. Un átomo cerca del enlace lo apantalla~\cite{tang1996}:
+
+\begin{equation}\label{eq:screening}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle t_{ij}\to t_{ij}\,(1-\mathcal S_{ij}), \qquad \mathcal S_{ij} = \tanh\!\left[\beta_1\sum_{l}\exp\!\left(-\beta_2\left(\frac{r_{il}+r_{jl}}{r_{ij}}\right)^{\beta_3}\right)\right]$}
+\end{equation}
+
+La energía on-site puede seguir el número de vecinos, lo que importa en bordes y defectos,
+
+\begin{equation}\label{eq:coordination}
+\varepsilon_{i\ell} = \varepsilon^0_\ell+\delta_\ell\,(Z_i-Z_0), \qquad Z_i = \sum_{j\ne i}F_c(r_{ij})
+\end{equation}
+
+o una densidad de vecinos, como en los modelos del NRL~\cite{mehl1996,bernstein2000}:
+
+\begin{equation}\label{eq:nrl}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \rho_i = \sum_{j\ne i}e^{-\lambda^2r_{ij}}F_c(r_{ij}), \qquad \varepsilon_{i\ell} = \alpha_\ell+\beta_\ell\,\rho_i^{2/3}+\gamma_\ell\,\rho_i^{4/3}+\chi_\ell\,\rho_i^{2}$}
+\end{equation}
+
+\begin{quote}\footnotesize \texttt{local\_density} y \texttt{screening}, en \texttt{tb\_hamiltonian}. \textbf{Modelo > Entorno local}.\end{quote}
+
+\section{Espín-órbita y campos externos}
+
+El acoplamiento espín-órbita duplica la base, con espín hacia arriba y hacia abajo, y actúa dentro de cada capa de cada átomo:
+
+\begin{equation}\label{eq:soc}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \hat H_{\mathrm{SO}} = \sum_{i\ell}\lambda_{i\ell}\,\hat{\mathbf L}\cdot\hat{\mathbf S} = \sum_{i\ell}\frac{\lambda_{i\ell}}{2}\begin{pmatrix}\hat L_z & \hat L_-\\ \hat L_+ & -\hat L_z\end{pmatrix}$}
+\end{equation}
+
+Un campo eléctrico cambia las energías on-site. Solo vale en direcciones en que el material termina, con $\mathbf r_0$ el centro de la estructura:
+
+\begin{equation}\label{eq:electric}
+\varepsilon_{i\alpha}\to\varepsilon_{i\alpha}+e\,\mathbf E\cdot(\mathbf r_i-\mathbf r_0)
+\end{equation}
+
+Un campo magnético entra como fase de los hoppings~\cite{peierls1933}. En hilos, cintas y tubos el potencial vector se elige para que no cambie a lo largo del eje $\hat{\mathbf u}$, así que la celda sigue siendo la misma para cualquier campo:
+
+\begin{equation}\label{eq:peierls}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle t_{ij}\to t_{ij}\,\exp\!\left(\frac{ie}{\hbar}\int_{\mathbf r_i}^{\mathbf r_j}\mathbf A\cdot d\mathbf l\right), \qquad \mathbf A = (\mathbf B\times\hat{\mathbf u}\cdot\mathbf r)\,\hat{\mathbf u}+\tfrac12\,\mathbf B_\parallel\times\mathbf r$}
+\end{equation}
+
+En una lámina que se repite en las dos direcciones eso no es posible, y el flujo en la celda tiene que ser un número entero de cuantos:
+
+\begin{equation}\label{eq:flux}
+B\,A_{\text{celda}} = p\,\frac he, \qquad p = \pm1,\pm2,\ldots
+\end{equation}
+
+El campo también actúa sobre el espín, si el término de Zeeman está activo:
+
+\begin{equation}\label{eq:zeeman}
+\hat H_Z = \mu_B\,\mathbf B\cdot\hat{\boldsymbol\sigma}
+\end{equation}
+
+Para nanotubos está además la teoría k$\cdot$p de Ajiki y Ando~\cite{ajiki1996}, que describe solo la vecindad del nivel de Fermi y sirve de segunda opinión. El segundo término es la curvatura de los conos del grafeno:
+
+\begin{equation}\label{eq:kp}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \gamma\left[(\hat k_x-i\hat k_y)+\frac{a}{4\sqrt3}\,e^{3i\eta}\,(\hat k_x+i\hat k_y)^2\right]F^B = E\,F^A, \qquad \gamma = \frac{\sqrt3}{2}\,a\gamma_0, \qquad \hat{\mathbf k} = -i\nabla+\frac e\hbar\mathbf A$}
+\end{equation}
+
+Tiene \href{https://iagolirapasssos.github.io/vello-tb/nanotubes/es/}{su propia página}, con todos los gráficos del artículo original rehechos.
+
+\begin{quote}\footnotesize \texttt{add\_soc}, \texttt{add\_electric} y \texttt{add\_magnetic}, en \texttt{tb\_hamiltonian}; \texttt{tb\_kp}. \textbf{Modelo > Física a incluir} y \textbf{Campos y carga}.\end{quote}
+
+\section{Llenar los niveles}
+
+Las sumas en la zona de Brillouin usan mallas regulares~\cite{monkhorst1976}, y el camino de las bandas sigue los puntos de alta simetría de cada red~\cite{setyawan2010}:
+
+\begin{equation}\label{eq:mesh}
+\mathbf k = \sum_{a}\frac{m_a+\sigma_a}{N_a}\,\mathbf b_a, \qquad m_a = 0,\ldots,N_a-1, \qquad \sum_{\mathbf k}w_{\mathbf k} = 1
+\end{equation}
+
+Los puntos $\mathbf k$ y $-\mathbf k$ tienen los mismos niveles cuando nada rompe la inversión temporal, y solo se calcula uno de ellos. El nivel de Fermi es el que da el número correcto de electrones, con $g_s$ igual a 2 sin espín y 1 con espín:
+
+\begin{equation}\label{eq:filling}
+N_e = g_s\sum_{n\mathbf k}w_{\mathbf k}\,f(E_{n\mathbf k}-E_F), \qquad f(x) = \frac{1}{e^{x/k_BT}+1}
+\end{equation}
+
+En metales, la ocupación de Methfessel y Paxton converge con menos puntos~\cite{methfessel1989}:
+
+\begin{equation}\label{eq:mp}
+f(x) = \tfrac12\operatorname{erfc}(t)+\sum_{q=1}^{M}A_q\,H_{2q-1}(t)\,e^{-t^2}, \qquad t = \frac xw, \qquad A_q = \frac{(-1)^q}{q!\,4^q\sqrt\pi}
+\end{equation}
+
+La cantidad que las fuerzas minimizan es la energía libre:
+
+\begin{equation}\label{eq:free}
+F = E-TS, \qquad TS = -k_BT\,g_s\sum_{n\mathbf k}w_{\mathbf k}\left[f\ln f+(1-f)\ln(1-f)\right]
+\end{equation}
+
+\begin{quote}\footnotesize \texttt{tb\_kspace}. \textbf{Estudio > Puntos k} y \textbf{Numérico}.\end{quote}
+
+\section{Cuando la carga y el espín responden}
+
+En un material con átomos distintos, la carga se mueve, y el potencial que crea cambia el hamiltoniano. Las cargas salen del análisis de Mulliken~\cite{mulliken1955}:
+
+\begin{equation}\label{eq:mulliken}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle q_i = g_s\sum_{n\mathbf k}w_{\mathbf k}f_{n\mathbf k}\sum_{\alpha\in i}\operatorname{Re}\!\left[c^{*}_{i\alpha}\,(S\mathbf c)_{i\alpha}\right]_{n\mathbf k}, \qquad \Delta q_i = q_i-q_i^0$}
+\end{equation}
+
+En el esquema SCC-DFTB~\cite{elstner1998} vuelven como un potencial en cada átomo:
+
+\begin{equation}\label{eq:scc}
+H_{i\alpha,j\beta} = H^0_{i\alpha,j\beta}+\tfrac12\,S_{i\alpha,j\beta}\,(U_i+U_j), \qquad U_i = \sum_k\gamma_{ik}\,\Delta q_k
+\end{equation}
+
+La función $\gamma$ es la energía de Coulomb entre dos nubes exponenciales de carga. Lejos es $e^2/r$, y en el mismo átomo es el parámetro de Hubbard $U^{\mathrm H}$:
+
+\begin{equation}\label{eq:gamma}
+\gamma_{ij} = \frac{e^2}{r}-s(r;\tau_i,\tau_j), \qquad \tau_i = \tfrac{16}{5}\,U^{\mathrm H}_i, \qquad \gamma_{ii} = U^{\mathrm H}_i
+\end{equation}
+
+con $s$ de corto alcance. La forma de Ohno es la alternativa~\cite{ohno1964}:
+
+\begin{equation}\label{eq:ohno}
+\gamma_{ij} = \frac{e^2}{\sqrt{r^2+\left[\tfrac{e^2}{2}\left(1/U^{\mathrm H}_i+1/U^{\mathrm H}_j\right)\right]^2}}
+\end{equation}
+
+En cristales la suma de $1/r$ no converge término a término, y el programa usa la de Ewald~\cite{ewald1921}:
+
+\begin{equation}\label{eq:ewald}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \sum_{\mathbf R}{}^{'}\frac{1}{|\mathbf r_{ij}+\mathbf R|} = \sum_{\mathbf R}{}^{'}\frac{\operatorname{erfc}(\kappa|\mathbf r_{ij}+\mathbf R|)}{|\mathbf r_{ij}+\mathbf R|}+\frac{4\pi}{\Omega}\sum_{\mathbf G\ne0}\frac{e^{-G^2/4\kappa^2}}{G^2}\cos(\mathbf G\cdot\mathbf r_{ij})-\frac{\pi}{\kappa^2\Omega}-\frac{2\kappa}{\sqrt\pi}\,\delta_{ij}$}
+\end{equation}
+
+El magnetismo entra con el término de Hubbard en campo medio~\cite{hubbard1963}, que explica, por ejemplo, los bordes magnéticos de cintas zigzag de grafeno~\cite{fujita1996}:
+
+\begin{equation}\label{eq:hubbard}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle V_{\alpha\uparrow} = U_\alpha\left(\langle n_{\alpha\downarrow}\rangle-\tfrac12n^0_\alpha\right), \qquad V_{\alpha\downarrow} = U_\alpha\left(\langle n_{\alpha\uparrow}\rangle-\tfrac12n^0_\alpha\right)$}
+\end{equation}
+
+con $n^0_\alpha$ la ocupación del átomo neutro. La energía electrónica descuenta lo que la suma de los niveles cuenta dos veces:
+
+\begin{equation}\label{eq:electronic}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle E_{\mathrm{el}} = g_s\sum_{n\mathbf k}w_{\mathbf k}f_{n\mathbf k}E_{n\mathbf k}-\tfrac12\sum_{ij}\gamma_{ij}\,\Delta q_i\,(q_j+q_j^0)-\sum_\alpha U_\alpha\langle n_{\alpha\uparrow}\rangle\langle n_{\alpha\downarrow}\rangle$}
+\end{equation}
+
+El ciclo se repite hasta que la carga que entra es la que sale. La mezcla de Broyden modificada usa los intentos anteriores para acertar el siguiente~\cite{johnson1988}:
+
+\begin{equation}\label{eq:broyden}
+\mathbf x_{m+1} = \mathbf x_m+\alpha\,\mathbf F_m-\sum_l\gamma_l\,\mathbf u_l, \qquad \mathbf F_m = \mathbf x^{\text{sale}}[\mathbf x_m]-\mathbf x_m
+\end{equation}
+
+en que los vectores $\mathbf u_l$ y los pesos $\gamma_l$ vienen de las últimas ocho iteraciones.
+
+\begin{quote}\footnotesize \texttt{tb\_scf}. \textbf{Modelo > Física a incluir}: SCC y Hubbard U.\end{quote}
+
+\section{Propiedades electrónicas, ópticas y topológicas}
+
+Densidades de estados, total y proyectada en cada orbital:
+
+\begin{equation}\label{eq:dos}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \rho(E) = g_s\sum_{n\mathbf k}w_{\mathbf k}\,\delta(E-E_{n\mathbf k}), \qquad \rho_\alpha(E) = g_s\sum_{n\mathbf k}w_{\mathbf k}\operatorname{Re}\!\left[c^{*}_{\alpha}(S\mathbf c)_\alpha\right]_{n\mathbf k}\delta(E-E_{n\mathbf k})$}
+\end{equation}
+
+Las masas efectivas y las velocidades son derivadas de las bandas, calculadas por diferencias finitas de cuarto orden:
+
+\begin{equation}\label{eq:mass}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \left(\frac{1}{m^*}\right)_{ab} = \frac{1}{\hbar^2}\,\frac{\partial^2E_{n\mathbf k}}{\partial k_a\,\partial k_b}, \qquad v_F = \frac1\hbar\left|\nabla_{\mathbf k}E_{n\mathbf k}\right|$}
+\end{equation}
+
+El orden de enlace de Mayer mide cuántos pares de electrones comparten dos átomos~\cite{mayer1983}, y la razón de participación dice en cuántos átomos se reparte un estado:
+
+\begin{equation}\label{eq:bondorder}
+B_{ij} = \sum_{\alpha\in i}\sum_{\beta\in j}(PS)_{\alpha\beta}\,(PS)_{\beta\alpha}, \qquad P_{\alpha\beta} = g_s\sum_nf_n\,c_{\alpha n}c^{*}_{\beta n}
+\end{equation}
+
+\begin{equation}\label{eq:ipr}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \mathrm{IPR} = \frac{\sum_ip_i^2}{\left(\sum_ip_i\right)^2}, \qquad p_i = \sum_{\alpha\in i}\operatorname{Re}\!\left[c^{*}_{\alpha}(S\mathbf c)_\alpha\right]$}
+\end{equation}
+
+La luz se trata en la aproximación de dipolo. El operador velocidad es la derivada de $H$, sin parámetros nuevos~\cite{pedersen2001}:
+
+\begin{equation}\label{eq:optics}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \sigma_a(\omega) = \frac{\pi e^2}{\hbar\,\Omega}\,g_s\sum_{\mathbf k}w_{\mathbf k}\sum_{cv}(f_v-f_c)\,\frac{|\langle c|\,\partial_{k_a}H-E_v\,\partial_{k_a}S\,|v\rangle|^2}{E_c-E_v}\,\delta(E_c-E_v-\hbar\omega)$}
+\end{equation}
+
+En una lámina, la conductividad en unidades de $e^2/4\hbar$ da la fracción de luz absorbida, con $\alpha_{\mathrm f}\simeq1/137$. El grafeno absorbe $\pi\alpha_{\mathrm f}\simeq2{,}3\%$~\cite{gusynin2006}. En un cristal, da la parte imaginaria de la función dieléctrica:
+
+\begin{equation}\label{eq:absorption}
+A(\omega) = \pi\alpha_{\mathrm f}\,\frac{\sigma(\omega)}{e^2/4\hbar}, \qquad \epsilon_2(\omega) = \frac{\sigma(\omega)}{\epsilon_0\,\omega}
+\end{equation}
+
+El número de Chern suma las fases alrededor de cada cuadrado de una malla en la zona~\cite{fukui2005}, y es entero incluso en mallas pequeñas. El modelo de Haldane sirve de prueba~\cite{haldane1988}:
+
+\begin{equation}\label{eq:chern}
+C = \frac{1}{2\pi}\sum_{\square}\arg\left(U_{12}\,U_{23}\,U_{34}\,U_{41}\right), \qquad U_{ab} = \det\langle u_m(\mathbf k_a)|u_n(\mathbf k_b)\rangle
+\end{equation}
+
+\begin{quote}\footnotesize \texttt{tb\_analysis}, \texttt{tb\_maps}. \textbf{Estudio > Electrones}.\end{quote}
+
+\section{Transporte}
+
+Un hilo con cualquier pieza en el medio conduce según Landauer~\cite{landauer1957}, con la transmisión escrita con funciones de Green~\cite{fisher1981}:
+
+\begin{equation}\label{eq:landauer}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle G = \frac{2e^2}{h}\,\mathcal T(E_F), \qquad \mathcal T(E) = \operatorname{Tr}\left[\Gamma_L\,G^r\,\Gamma_R\,G^a\right], \qquad G^r = \left[(E+i0^+)S-H-\Sigma_L-\Sigma_R\right]^{-1}$}
+\end{equation}
+
+Las autoenergías $\Sigma_L$ y $\Sigma_R$ son el efecto de los dos contactos sin fin, con $g$ la función de Green de la punta de cada uno y $V$ el acoplamiento:
+
+\begin{equation}\label{eq:selfenergy}
+\Sigma = V\,g\,V^\dagger, \qquad \Gamma = i\left(\Sigma-\Sigma^\dagger\right)
+\end{equation}
+
+La punta de un contacto sin fin se halla por decimación: cada vuelta duplica la longitud de la cadena, y pocas vueltas bastan~\cite{sancho1985}. Partiendo de $e_0=e^s_0=(E+i0^+)S_{00}-H_{00}$ y de los dos acoplamientos $\alpha_0$ y $\beta_0$,
+
+\begin{equation}\label{eq:decimation}
+\begin{aligned} \alpha_{n+1} &= \alpha_n g_n\alpha_n, \qquad \beta_{n+1} = \beta_n g_n\beta_n, \qquad g_n = e_n^{-1} \\ e_{n+1} &= e_n-\alpha_n g_n\beta_n-\beta_n g_n\alpha_n, \qquad e^{s}_{n+1} = e^{s}_n-\alpha_n g_n\beta_n \end{aligned}
+\end{equation}
+
+y al final $g=(e^s)^{-1}$. A una temperatura $T$, las integrales de la transmisión dan la conductancia, el termopoder y el calor que llevan los electrones:
+
+\begin{equation}\label{eq:thermo}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle L_n = \int(E-\mu)^n\left(-\frac{\partial f}{\partial E}\right)\mathcal T(E)\,dE, \qquad G = \frac{2e^2}{h}L_0, \qquad \mathcal S = -\frac{1}{eT}\frac{L_1}{L_0}, \qquad \kappa_e = \frac{2}{hT}\left(L_2-\frac{L_1^2}{L_0}\right)$}
+\end{equation}
+
+\begin{quote}\footnotesize \texttt{tb\_transport}. \textbf{Estudio > Conductancia}.\end{quote}
+
+\section{Energía, fuerzas y mecánica}
+
+Un modelo con energía total suma a los niveles ocupados una repulsión entre los átomos, por pares o como función de una suma~\cite{xu1992}:
+
+\begin{equation}\label{eq:total}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle E = E_{\mathrm{el}}+E_{\mathrm{rep}}, \qquad E_{\mathrm{rep}} = \tfrac12\sum_{i\ne j}\phi(r_{ij}) \quad\text{o}\quad E_{\mathrm{rep}} = \sum_i\mathcal F\Big(\sum_{j\ne i}\phi(r_{ij})\Big)$}
+\end{equation}
+
+Las fuerzas son la derivada exacta de esa energía. El término con $S$ aparece porque los orbitales se mueven con los átomos~\cite{feynman1939,pulay1969}:
+
+\begin{equation}\label{eq:forces}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \mathbf F_i = -g_s\sum_{n\mathbf k}w_{\mathbf k}f_{n\mathbf k}\,\mathbf c^\dagger_{n\mathbf k}\left(\frac{\partial H}{\partial\mathbf r_i}-E_{n\mathbf k}\frac{\partial S}{\partial\mathbf r_i}\right)\mathbf c_{n\mathbf k}-\frac{\partial E_{\mathrm{rep}}}{\partial\mathbf r_i}$}
+\end{equation}
+
+Con ellas, el programa relaja los átomos y la celda por el método FIRE~\cite{bitzek2006}, que es una dinámica con freno: la velocidad se pone en cero siempre que apunta contra la fuerza. La tensión y las constantes elásticas vienen de pequeñas deformaciones hacia los dos lados, con los átomos relajados en cada una:
+
+\begin{equation}\label{eq:stress}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \sigma_{ab} = \frac1\Omega\,\frac{\partial E}{\partial\varepsilon_{ab}}, \qquad C_{ij} = \frac{\sigma_i(+\varepsilon_j)-\sigma_i(-\varepsilon_j)}{2\varepsilon_j}$}
+\end{equation}
+
+Los módulos de un policristal son los promedios de Hill~\cite{hill1952} entre los límites de Voigt y Reuss, y una lámina tiene sus propias fórmulas:
+
+\begin{equation}\label{eq:hill}
+B = \tfrac12(B_V+B_R), \qquad G = \tfrac12(G_V+G_R), \qquad Y = \frac{9BG}{3B+G}, \qquad \nu = \frac{3B-2G}{2(3B+G)}
+\end{equation}
+
+\begin{equation}\label{eq:sheetmoduli}
+Y_x = \frac{C_{11}C_{22}-C_{12}^2}{C_{22}}, \qquad \nu_x = \frac{C_{12}}{C_{22}}
+\end{equation}
+
+La curva de energía por volumen se ajusta con la ecuación de Birch y Murnaghan de tercer orden~\cite{birch1947}:
+
+\begin{equation}\label{eq:birch}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle E(V) = E_0+\frac{9V_0B_0}{16}\left\{\left[\left(\tfrac{V_0}{V}\right)^{2/3}-1\right]^3B_0'+\left[\left(\tfrac{V_0}{V}\right)^{2/3}-1\right]^2\left[6-4\left(\tfrac{V_0}{V}\right)^{2/3}\right]\right\}$}
+\end{equation}
+
+Las vibraciones vienen de las fuerzas que aparecen en una supercelda cuando se desplaza un átomo en $h$~\cite{parlinski1997}:
+
+\begin{equation}\label{eq:phonons}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle D_{ia,jb}(\mathbf q) = \frac{1}{\sqrt{M_iM_j}}\sum_{\mathbf R}\Phi_{ia,jb}(\mathbf R)\,e^{i\mathbf q\cdot\mathbf R}, \qquad D\,\mathbf e = \omega^2\,\mathbf e, \qquad \Phi_{ia,jb} = -\frac{F_{jb}(+h_{ia})-F_{jb}(-h_{ia})}{2h}$}
+\end{equation}
+
+y de ellas salen la energía libre y el calor específico de la red:
+
+\begin{equation}\label{eq:thermal}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle F_{\mathrm{vib}} = \sum_{\nu\mathbf q}w_{\mathbf q}\left[\frac{\hbar\omega}{2}+k_BT\ln\!\left(1-e^{-\hbar\omega/k_BT}\right)\right], \qquad C_V = k_B\sum_{\nu\mathbf q}w_{\mathbf q}\,\frac{x^2e^{x}}{(e^{x}-1)^2}, \qquad x = \frac{\hbar\omega}{k_BT}$}
+\end{equation}
+
+\begin{quote}\footnotesize \texttt{tb\_mechanics}. \textbf{Estudio > Átomos y fuerzas}.\end{quote}
+
+\section{Sistemas muy grandes}
+
+Resolver la matriz cuesta el cubo del número de orbitales. Con miles de átomos, la densidad de estados se obtiene sin los niveles, con una expansión en polinomios de Chebyshev~\cite{weisse2006}. El hamiltoniano se reescala para caber entre $-1$ y $1$, y los momentos vienen de vectores aleatorios:
+
+\begin{equation}\label{eq:kpm}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \rho(E) \simeq \frac{1}{\pi a\sqrt{1-x^2}}\left[\mu_0g_0+2\sum_{n=1}^{M-1}\mu_ng_nT_n(x)\right], \qquad x = \frac{E-b}{a}, \qquad \mu_n = \frac1D\operatorname{Tr}T_n(\tilde H) \simeq \frac{1}{RD}\sum_{r=1}^{R}\langle r|T_n(\tilde H)|r\rangle$}
+\end{equation}
+
+El núcleo de Jackson $g_n$ quita las oscilaciones del corte de la serie. El precio es una anchura en energía que cae con el número de momentos:
+
+\begin{equation}\label{eq:jackson}
+g_n = \frac{(M-n+1)\cos\frac{\pi n}{M+1}+\sin\frac{\pi n}{M+1}\cot\frac{\pi}{M+1}}{M+1}, \qquad \delta E \simeq \frac{\pi a}{M}
+\end{equation}
+
+\begin{quote}\footnotesize \texttt{tb\_kpm}, \texttt{tb\_linalg}. El programa elige este camino solo en celdas grandes, y \textbf{Estudio > Numérico} cambia la elección.\end{quote}
+
+\section{Cómo se hacen las cuentas}
+
+\begin{itemize}
+\item Matrices densas: reducción de Householder a una matriz tridiagonal e iteraciones QL, en aritmética real cuando la matriz lo permite.
+\item Cada punto $\mathbf k$, deformación, desplazamiento o energía de transmisión es un trabajo aparte. Se reparten entre los núcleos de la computadora o entre las máquinas de un cluster, y el resultado es el mismo.
+\item Un cálculo con overlap cuya matriz $S$ no es positiva se rechaza con un aviso, en vez de devolver números sin sentido.
+\end{itemize}
+
+\section{Cuánto acierta}
+
+Todos los valores de esta tabla se rehacen en las pruebas del programa. La lista completa está en \href{https://github.com/iagolirapasssos/vello-tb/blob/main/docs/validation.md}{docs/validation.md}.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+Magnitud & VelloTB & Publicado & Fuente \\ \midrule
+Velocidad de Fermi del grafeno & 8,745 $\times$ 10\textsuperscript{5} m/s & 8,74 $\times$ 10\textsuperscript{5} m/s & ~\cite{castroneto2009} \\
+Gap del silicio, sp\textsuperscript{3}d\textsuperscript{5}s* & 1,131 eV & 1,13 eV & ~\cite{boykin2004} \\
+Parámetro de red del diamante & 3,554 \AA{} & 3,555 \AA{} & ~\cite{xu1992} \\
+Modo Raman del diamante & 36,7 THz & 37,8 THz & mismo trabajo \\
+Constantes elásticas del silicio, C\textsubscript{1}\textsubscript{1} / C\textsubscript{1}\textsubscript{2} / C\textsubscript{4}\textsubscript{4} & 179 / 70 / 95 GPa & 179 / 73 / 95 GPa & ~\cite{bernstein2000} \\
+Gap del tubo (10,0), de los orbitales & 0,911 eV & 0,91 eV & ~\cite{kienle2006} \\
+Gap de un tubo metálico a 10 T & 0,507 meV & 0,51 meV & ~\cite{ajiki1996} \\
+Número de Chern del modelo de Haldane & 1 y 0 & $\pm$1 y 0 & ~\cite{haldane1988} \\
+\bottomrule\end{tabularx}\end{center}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[scale only axis,width=12.5cm,height=6.2cm,xmin=5,xmax=21,ymin=0,ymax=1.6,xlabel={n},ylabel={Gap (eV)},tick label style={font=\footnotesize},label style={font=\small}]
+\addplot[only marks,mark=*,mark size=2pt,color=ink2] coordinates {(6,0.45373) (7,0.91586) (8,1.46403) (9,0.20385) (10,0.75365) (11,1.02722) (12,0.1151) (13,0.6236) (14,0.78753) (15,0.07379) (16,0.52807) (17,0.63728) (18,0.05129) (19,0.45667) (20,0.53464)};
+\addplot[only marks,mark=*,mark size=3.5pt,color=ink0] coordinates {(6,0.12004) (7,1.20523) (8,1.06303) (9,0.07431) (10,0.91089) (11,0.79668) (12,0.04548) (13,0.71575) (14,0.63664) (15,0.03012) (16,0.58605) (17,0.52978) (18,0.02128) (19,0.49508) (20,0.45344)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink1] coordinates {(6,0.12) (9,0.075) (10,0.91) (12,0.045) (13,0.71) (15,0.026) (16,0.59)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{$\bullet$}~de los orbitales (s y p)\quad \textcolor{ink2}{$\bullet$}~un orbital $\pi$\quad \textcolor{ink1}{$\bullet$}~Kienle et al.}
+\caption{Gap de nanotubos zigzag (n,0). Los puntos naranja son los valores publicados~\cite{kienle2006}. Un orbital por átomo falla en los gaps pequeños que la curvatura abre cuando $n$ es múltiplo de 3.}
+\end{figure}
+
+\section{Lo que el método no hace}
+
+\begin{itemize}
+\item Vale tanto como sus parámetros. Un conjunto ajustado a las bandas cerca del gap puede fallar lejos de él.
+\item Las integrales de dos centros dejan fuera los términos de tres centros, salvo por las correcciones de la sección 6.
+\item El Hückel extendido acierta formas y tendencias. Los gaps pueden errar por 1 eV o más, y no tiene una energía total confiable: aquí no calcula fuerzas.
+\item Las interacciones entre electrones entran solo en campo medio. Excitones, satélites y aislantes de Mott quedan fuera.
+\item La óptica no tiene efectos de campo local ni el término de Drude, y el transporte es coherente, sin fonones.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{bloch1929} F. Bloch. Über die Quantenmechanik der Elektronen in Kristallgittern. \emph{Z. Phys.} \textbf{52}, 555 (1929). \href{https://doi.org/10.1007/BF01339455}{doi:10.1007/BF01339455}
+\bibitem{slater1954} J. C. Slater \& G. F. Koster. Simplified LCAO Method for the Periodic Potential Problem. \emph{Phys. Rev.} \textbf{94}, 1498 (1954). \href{https://doi.org/10.1103/PhysRev.94.1498}{doi:10.1103/PhysRev.94.1498}
+\bibitem{goringe1997} C. M. Goringe, D. R. Bowler \& E. Hernández. Tight-binding modelling of materials. \emph{Rep. Prog. Phys.} \textbf{60}, 1447 (1997). \href{https://doi.org/10.1088/0034-4885/60/12/001}{doi:10.1088/0034-4885/60/12/001}
+\bibitem{papacon2003} D. A. Papaconstantopoulos \& M. J. Mehl. The Slater-Koster tight-binding method: a computationally efficient and accurate approach. \emph{J. Phys.: Condens. Matter} \textbf{15}, R413 (2003). \href{https://doi.org/10.1088/0953-8984/15/10/201}{doi:10.1088/0953-8984/15/10/201}
+\bibitem{saito1998} R. Saito, G. Dresselhaus \& M. S. Dresselhaus. Physical Properties of Carbon Nanotubes. Imperial College Press, London (1998).
+\bibitem{lopes2007} J. M. B. Lopes dos Santos, N. M. R. Peres \& A. H. Castro Neto. Graphene Bilayer with a Twist: Electronic Structure. \emph{Phys. Rev. Lett.} \textbf{99}, 256802 (2007). \href{https://doi.org/10.1103/PhysRevLett.99.256802}{doi:10.1103/PhysRevLett.99.256802}
+\bibitem{haddon1986} R. C. Haddon. Hybridization and the orientation and alignment of $\pi$-orbitals in nonplanar conjugated organic molecules: $\pi$-orbital axis vector analysis (POAV2). \emph{J. Am. Chem. Soc.} \textbf{108}, 2837 (1986). \href{https://doi.org/10.1021/ja00271a009}{doi:10.1021/ja00271a009}
+\bibitem{castroneto2009} A. H. Castro Neto, F. Guinea, N. M. R. Peres, K. S. Novoselov \& A. K. Geim. The electronic properties of graphene. \emph{Rev. Mod. Phys.} \textbf{81}, 109 (2009). \href{https://doi.org/10.1103/RevModPhys.81.109}{doi:10.1103/RevModPhys.81.109}
+\bibitem{ivanic1996} J. Ivanic \& K. Ruedenberg. Rotation Matrices for Real Spherical Harmonics. Direct Determination by Recursion. \emph{J. Phys. Chem.} \textbf{100}, 6342 (1996). \href{https://doi.org/10.1021/jp953350u}{doi:10.1021/jp953350u}
+\bibitem{harrison1999} W. A. Harrison. Elementary Electronic Structure. World Scientific, Singapore (1999).
+\bibitem{goodwin1989} L. Goodwin, A. J. Skinner \& D. G. Pettifor. Generating Transferable Tight-Binding Parameters: Application to Silicon. \emph{Europhys. Lett.} \textbf{9}, 701 (1989). \href{https://doi.org/10.1209/0295-5075/9/7/015}{doi:10.1209/0295-5075/9/7/015}
+\bibitem{mehl1996} M. J. Mehl \& D. A. Papaconstantopoulos. Applications of a tight-binding total-energy method for transition and noble metals. \emph{Phys. Rev. B} \textbf{54}, 4519 (1996). \href{https://doi.org/10.1103/PhysRevB.54.4519}{doi:10.1103/PhysRevB.54.4519}
+\bibitem{hoffmann1963} R. Hoffmann. An Extended Hückel Theory. I. Hydrocarbons. \emph{J. Chem. Phys.} \textbf{39}, 1397 (1963). \href{https://doi.org/10.1063/1.1734456}{doi:10.1063/1.1734456}
+\bibitem{mulliken1949} R. S. Mulliken, C. A. Rieke, D. Orloff \& H. Orloff. Formulas and Numerical Tables for Overlap Integrals. \emph{J. Chem. Phys.} \textbf{17}, 1248 (1949). \href{https://doi.org/10.1063/1.1747150}{doi:10.1063/1.1747150}
+\bibitem{wolfsberg1952} M. Wolfsberg \& L. Helmholz. The Spectra and Electronic Structure of the Tetrahedral Ions MnO\textsubscript{4}\textsuperscript{$-$}, CrO\textsubscript{4}\textsuperscript{2$-$}, and ClO\textsubscript{4}\textsuperscript{$-$}. \emph{J. Chem. Phys.} \textbf{20}, 837 (1952). \href{https://doi.org/10.1063/1.1700580}{doi:10.1063/1.1700580}
+\bibitem{ammeter1978} J. H. Ammeter, H.-B. Bürgi, J. C. Thibeault \& R. Hoffmann. Counterintuitive Orbital Mixing in Semiempirical and ab Initio Molecular Orbital Calculations. \emph{J. Am. Chem. Soc.} \textbf{100}, 3686 (1978). \href{https://doi.org/10.1021/ja00480a005}{doi:10.1021/ja00480a005}
+\bibitem{kienle2006} D. Kienle, J. I. Cerda \& A. W. Ghosh. Extended Hückel theory for band structure, chemistry, and transport. I. Carbon nanotubes. \emph{J. Appl. Phys.} \textbf{100}, 043714 (2006). \href{https://doi.org/10.1063/1.2259818}{doi:10.1063/1.2259818}
+\bibitem{elstner1998} M. Elstner, D. Porezag, G. Jungnickel, J. Elsner, M. Haugk, T. Frauenheim, S. Suhai \& G. Seifert. Self-consistent-charge density-functional tight-binding method for simulations of complex materials properties. \emph{Phys. Rev. B} \textbf{58}, 7260 (1998). \href{https://doi.org/10.1103/PhysRevB.58.7260}{doi:10.1103/PhysRevB.58.7260}
+\bibitem{marzari1997} N. Marzari \& D. Vanderbilt. Maximally localized generalized Wannier functions for composite energy bands. \emph{Phys. Rev. B} \textbf{56}, 12847 (1997). \href{https://doi.org/10.1103/PhysRevB.56.12847}{doi:10.1103/PhysRevB.56.12847}
+\bibitem{pizzi2020} G. Pizzi et al.. Wannier90 as a community code: new features and applications. \emph{J. Phys.: Condens. Matter} \textbf{32}, 165902 (2020). \href{https://doi.org/10.1088/1361-648X/ab51ff}{doi:10.1088/1361-648X/ab51ff}
+\bibitem{tang1996} M. S. Tang, C. Z. Wang, C. T. Chan \& K. M. Ho. Environment-dependent tight-binding potential model. \emph{Phys. Rev. B} \textbf{53}, 979 (1996). \href{https://doi.org/10.1103/PhysRevB.53.979}{doi:10.1103/PhysRevB.53.979}
+\bibitem{bernstein2000} N. Bernstein, M. J. Mehl, D. A. Papaconstantopoulos, N. I. Papanicolaou, M. Z. Bazant \& E. Kaxiras. Energetic, vibrational, and electronic properties of silicon using a nonorthogonal tight-binding model. \emph{Phys. Rev. B} \textbf{62}, 4477 (2000). \href{https://doi.org/10.1103/PhysRevB.62.4477}{doi:10.1103/PhysRevB.62.4477}
+\bibitem{peierls1933} R. Peierls. Zur Theorie des Diamagnetismus von Leitungselektronen. \emph{Z. Phys.} \textbf{80}, 763 (1933). \href{https://doi.org/10.1007/BF01342591}{doi:10.1007/BF01342591}
+\bibitem{ajiki1996} H. Ajiki \& T. Ando. Energy Bands of Carbon Nanotubes in Magnetic Fields. \emph{J. Phys. Soc. Jpn.} \textbf{65}, 505 (1996). \href{https://doi.org/10.1143/JPSJ.65.505}{doi:10.1143/JPSJ.65.505}
+\bibitem{monkhorst1976} H. J. Monkhorst \& J. D. Pack. Special points for Brillouin-zone integrations. \emph{Phys. Rev. B} \textbf{13}, 5188 (1976). \href{https://doi.org/10.1103/PhysRevB.13.5188}{doi:10.1103/PhysRevB.13.5188}
+\bibitem{setyawan2010} W. Setyawan \& S. Curtarolo. High-throughput electronic band structure calculations: Challenges and tools. \emph{Comput. Mater. Sci.} \textbf{49}, 299 (2010). \href{https://doi.org/10.1016/j.commatsci.2010.05.010}{doi:10.1016/j.commatsci.2010.05.010}
+\bibitem{methfessel1989} M. Methfessel \& A. T. Paxton. High-precision sampling for Brillouin-zone integration in metals. \emph{Phys. Rev. B} \textbf{40}, 3616 (1989). \href{https://doi.org/10.1103/PhysRevB.40.3616}{doi:10.1103/PhysRevB.40.3616}
+\bibitem{mulliken1955} R. S. Mulliken. Electronic Population Analysis on LCAO-MO Molecular Wave Functions. I. \emph{J. Chem. Phys.} \textbf{23}, 1833 (1955). \href{https://doi.org/10.1063/1.1740588}{doi:10.1063/1.1740588}
+\bibitem{ohno1964} K. Ohno. Some remarks on the Pariser-Parr-Pople method. \emph{Theor. Chim. Acta} \textbf{2}, 219 (1964). \href{https://doi.org/10.1007/BF00528281}{doi:10.1007/BF00528281}
+\bibitem{ewald1921} P. P. Ewald. Die Berechnung optischer und elektrostatischer Gitterpotentiale. \emph{Ann. Phys.} \textbf{369}, 253 (1921). \href{https://doi.org/10.1002/andp.19213690304}{doi:10.1002/andp.19213690304}
+\bibitem{hubbard1963} J. Hubbard. Electron correlations in narrow energy bands. \emph{Proc. R. Soc. Lond. A} \textbf{276}, 238 (1963). \href{https://doi.org/10.1098/rspa.1963.0204}{doi:10.1098/rspa.1963.0204}
+\bibitem{fujita1996} M. Fujita, K. Wakabayashi, K. Nakada \& K. Kusakabe. Peculiar Localized State at Zigzag Graphite Edge. \emph{J. Phys. Soc. Jpn.} \textbf{65}, 1920 (1996). \href{https://doi.org/10.1143/JPSJ.65.1920}{doi:10.1143/JPSJ.65.1920}
+\bibitem{johnson1988} D. D. Johnson. Modified Broyden's method for accelerating convergence in self-consistent calculations. \emph{Phys. Rev. B} \textbf{38}, 12807 (1988). \href{https://doi.org/10.1103/PhysRevB.38.12807}{doi:10.1103/PhysRevB.38.12807}
+\bibitem{mayer1983} I. Mayer. Charge, bond order and valence in the ab initio SCF theory. \emph{Chem. Phys. Lett.} \textbf{97}, 270 (1983). \href{https://doi.org/10.1016/0009-2614(83)80005-0}{doi:10.1016/0009-2614(83)80005-0}
+\bibitem{pedersen2001} T. G. Pedersen, K. Pedersen \& T. B. Kriestensen. Optical matrix elements in tight-binding calculations. \emph{Phys. Rev. B} \textbf{63}, 201101 (2001). \href{https://doi.org/10.1103/PhysRevB.63.201101}{doi:10.1103/PhysRevB.63.201101}
+\bibitem{gusynin2006} V. P. Gusynin, S. G. Sharapov \& J. P. Carbotte. Unusual Microwave Response of Dirac Quasiparticles in Graphene. \emph{Phys. Rev. Lett.} \textbf{96}, 256802 (2006). \href{https://doi.org/10.1103/PhysRevLett.96.256802}{doi:10.1103/PhysRevLett.96.256802}
+\bibitem{fukui2005} T. Fukui, Y. Hatsugai \& H. Suzuki. Chern Numbers in Discretized Brillouin Zone: Efficient Method of Computing (Spin) Hall Conductances. \emph{J. Phys. Soc. Jpn.} \textbf{74}, 1674 (2005). \href{https://doi.org/10.1143/JPSJ.74.1674}{doi:10.1143/JPSJ.74.1674}
+\bibitem{haldane1988} F. D. M. Haldane. Model for a Quantum Hall Effect without Landau Levels: Condensed-Matter Realization of the ``Parity Anomaly''. \emph{Phys. Rev. Lett.} \textbf{61}, 2015 (1988). \href{https://doi.org/10.1103/PhysRevLett.61.2015}{doi:10.1103/PhysRevLett.61.2015}
+\bibitem{landauer1957} R. Landauer. Spatial Variation of Currents and Fields Due to Localized Scatterers in Metallic Conduction. \emph{IBM J. Res. Dev.} \textbf{1}, 223 (1957). \href{https://doi.org/10.1147/rd.13.0223}{doi:10.1147/rd.13.0223}
+\bibitem{fisher1981} D. S. Fisher \& P. A. Lee. Relation between conductivity and transmission matrix. \emph{Phys. Rev. B} \textbf{23}, 6851 (1981). \href{https://doi.org/10.1103/PhysRevB.23.6851}{doi:10.1103/PhysRevB.23.6851}
+\bibitem{sancho1985} M. P. Lopez Sancho, J. M. Lopez Sancho \& J. Rubio. Highly convergent schemes for the calculation of bulk and surface Green functions. \emph{J. Phys. F} \textbf{15}, 851 (1985). \href{https://doi.org/10.1088/0305-4608/15/4/009}{doi:10.1088/0305-4608/15/4/009}
+\bibitem{xu1992} C. H. Xu, C. Z. Wang, C. T. Chan \& K. M. Ho. A transferable tight-binding potential for carbon. \emph{J. Phys.: Condens. Matter} \textbf{4}, 6047 (1992). \href{https://doi.org/10.1088/0953-8984/4/28/006}{doi:10.1088/0953-8984/4/28/006}
+\bibitem{feynman1939} R. P. Feynman. Forces in Molecules. \emph{Phys. Rev.} \textbf{56}, 340 (1939). \href{https://doi.org/10.1103/PhysRev.56.340}{doi:10.1103/PhysRev.56.340}
+\bibitem{pulay1969} P. Pulay. Ab initio calculation of force constants and equilibrium geometries in polyatomic molecules. \emph{Mol. Phys.} \textbf{17}, 197 (1969). \href{https://doi.org/10.1080/00268976900100941}{doi:10.1080/00268976900100941}
+\bibitem{bitzek2006} E. Bitzek, P. Koskinen, F. Gahler, M. Moseler \& P. Gumbsch. Structural Relaxation Made Simple. \emph{Phys. Rev. Lett.} \textbf{97}, 170201 (2006). \href{https://doi.org/10.1103/PhysRevLett.97.170201}{doi:10.1103/PhysRevLett.97.170201}
+\bibitem{hill1952} R. Hill. The Elastic Behaviour of a Crystalline Aggregate. \emph{Proc. Phys. Soc. A} \textbf{65}, 349 (1952). \href{https://doi.org/10.1088/0370-1298/65/5/307}{doi:10.1088/0370-1298/65/5/307}
+\bibitem{birch1947} F. Birch. Finite Elastic Strain of Cubic Crystals. \emph{Phys. Rev.} \textbf{71}, 809 (1947). \href{https://doi.org/10.1103/PhysRev.71.809}{doi:10.1103/PhysRev.71.809}
+\bibitem{parlinski1997} K. Parlinski, Z. Q. Li \& Y. Kawazoe. First-Principles Determination of the Soft Mode in Cubic ZrO2. \emph{Phys. Rev. Lett.} \textbf{78}, 4063 (1997). \href{https://doi.org/10.1103/PhysRevLett.78.4063}{doi:10.1103/PhysRevLett.78.4063}
+\bibitem{weisse2006} A. Weisse, G. Wellein, A. Alvermann \& H. Fehske. The kernel polynomial method. \emph{Rev. Mod. Phys.} \textbf{78}, 275 (2006). \href{https://doi.org/10.1103/RevModPhys.78.275}{doi:10.1103/RevModPhys.78.275}
+\bibitem{boykin2004} T. B. Boykin, G. Klimeck \& F. Oyafuso. Valence band effective-mass expressions in the sp3d5s* empirical tight-binding model applied to a Si and Ge parametrization. \emph{Phys. Rev. B} \textbf{69}, 115201 (2004). \href{https://doi.org/10.1103/PhysRevB.69.115201}{doi:10.1103/PhysRevB.69.115201}
+\end{thebibliography}
+\end{document}

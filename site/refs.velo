@@ -1,0 +1,28 @@
+# refs.velo - the works that the articles of the site cite, beside the ones that the library cites. A doi is written
+# only when it was found in a catalogue.
+use "../src/tb/tb_models" { REFS }
+
+let MORE = {
+  bloch1929: {authors: ["F. Bloch"], title: "Über die Quantenmechanik der Elektronen in Kristallgittern", journal: "Z. Phys.", volume: "52", pages: "555", year: 1929, doi: "10.1007/BF01339455"},
+  goringe1997: {authors: ["C. M. Goringe", "D. R. Bowler", "E. Hernández"], title: "Tight-binding modelling of materials", journal: "Rep. Prog. Phys.", volume: "60", pages: "1447", year: 1997, doi: "10.1088/0034-4885/60/12/001"},
+  papacon2003: {authors: ["D. A. Papaconstantopoulos", "M. J. Mehl"], title: "The Slater-Koster tight-binding method: a computationally efficient and accurate approach", journal: "J. Phys.: Condens. Matter", volume: "15", pages: "R413", year: 2003, doi: "10.1088/0953-8984/15/10/201"},
+  saito1998: {authors: ["R. Saito", "G. Dresselhaus", "M. S. Dresselhaus"], title: "Physical Properties of Carbon Nanotubes", publisher: "Imperial College Press, London", year: 1998},
+  lopes2007: {authors: ["J. M. B. Lopes dos Santos", "N. M. R. Peres", "A. H. Castro Neto"], title: "Graphene Bilayer with a Twist: Electronic Structure", journal: "Phys. Rev. Lett.", volume: "99", pages: "256802", year: 2007, doi: "10.1103/PhysRevLett.99.256802"},
+  haddon1986: {authors: ["R. C. Haddon"], title: "Hybridization and the orientation and alignment of π-orbitals in nonplanar conjugated organic molecules: π-orbital axis vector analysis (POAV2)", journal: "J. Am. Chem. Soc.", volume: "108", pages: "2837", year: 1986, doi: "10.1021/ja00271a009"},
+  ivanic1996: {authors: ["J. Ivanic", "K. Ruedenberg"], title: "Rotation Matrices for Real Spherical Harmonics. Direct Determination by Recursion", journal: "J. Phys. Chem.", volume: "100", pages: "6342", year: 1996, doi: "10.1021/jp953350u"},
+  wolfsberg1952: {authors: ["M. Wolfsberg", "L. Helmholz"], title: "The Spectra and Electronic Structure of the Tetrahedral Ions MnO₄⁻, CrO₄⁻⁻, and ClO₄⁻", journal: "J. Chem. Phys.", volume: "20", pages: "837", year: 1952, doi: "10.1063/1.1700580"},
+  ohno1964: {authors: ["K. Ohno"], title: "Some remarks on the Pariser-Parr-Pople method", journal: "Theor. Chim. Acta", volume: "2", pages: "219", year: 1964, doi: "10.1007/BF00528281"},
+  mayer1983: {authors: ["I. Mayer"], title: "Charge, bond order and valence in the ab initio SCF theory", journal: "Chem. Phys. Lett.", volume: "97", pages: "270", year: 1983, doi: "10.1016/0009-2614(83)80005-0"},
+  feynman1939: {authors: ["R. P. Feynman"], title: "Forces in Molecules", journal: "Phys. Rev.", volume: "56", pages: "340", year: 1939, doi: "10.1103/PhysRev.56.340"},
+  nguyen2020: {authors: ["T.-K.-Q. Nguyen", "T.-T. Vu", "V.-T. Tran"], title: "Tight-binding description for the electronic band structure of penta-graphene", journal: "Semicond. Sci. Technol.", volume: "35", pages: "095037", year: 2020, doi: "10.1088/1361-6641/ab98d9"},
+  zhang2015: {authors: ["S. Zhang", "J. Zhou", "Q. Wang", "X. Chen", "Y. Kawazoe", "P. Jena"], title: "Penta-graphene: A new carbon allotrope", journal: "Proc. Natl. Acad. Sci. U.S.A.", volume: "112", pages: "2372", year: 2015, doi: "10.1073/pnas.1416591112"},
+  stauber2016: {authors: ["T. Stauber", "J. I. Beltrán", "J. Schliemann"], title: "Tight-binding approach to penta-graphene", journal: "Sci. Rep.", volume: "6", pages: "22672", year: 2016, doi: "10.1038/srep22672", arxiv: "1509.08651"},
+  bravo2018: {authors: ["S. Bravo", "J. D. Correa", "L. Chico", "M. Pacheco"], title: "Tight-binding model for opto-electronic properties of penta-graphene nanostructures", journal: "Sci. Rep.", volume: "8", pages: "11070", year: 2018, doi: "10.1038/s41598-018-29288-8", arxiv: "1712.07544"},
+  einollahzadeh2016: {authors: ["H. Einollahzadeh", "R. S. Dariani", "S. M. Fazeli"], title: "Computing the band structure and energy gap of penta-graphene by using DFT and G₀W₀ approximations", journal: "Solid State Commun.", volume: "229", pages: "1", year: 2016, doi: "10.1016/j.ssc.2015.12.012", arxiv: "1509.04512"},
+  pulay1969: {authors: ["P. Pulay"], title: "Ab initio calculation of force constants and equilibrium geometries in polyatomic molecules", journal: "Mol. Phys.", volume: "17", pages: "197", year: 1969, doi: "10.1080/00268976900100941"}
+}
+pub fn work(key) {
+  let r = MORE[key] ?? REFS[key]
+  if r == nil { throw Error("no reference called {key}") }
+  return r
+}

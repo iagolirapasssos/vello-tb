@@ -271,7 +271,7 @@ pub fn bands_spec(R, o = {}) {
     lines.push({x: b.x, y: l.y, series: two ? (l.s == 0 ? 0 : 7) : fat ? nil : 0, wide: fat ? 0.7 : 1.5, dash: two and l.s == 1, name: two ? (l.s == 0 ? t("Spin up", "Spin para cima", "Espín arriba") : t("Spin down", "Spin para baixo", "Espín abajo")) : nil, label: t("Band {l.i + 1}", "Banda {l.i + 1}", "Banda {l.i + 1}"), parts: parts})
     if fat { for q, p in parts { let keep = []
       for i in 0..b.x.length { if (i + l.i) % skip == 0 { keep.push(i) } }
-      dots.push({x: keep.map(i => b.x[i]), y: keep.map(i => l.y[i]), r: keep.map(i => 3.4 * Math.sqrt(p.y[i])), series: q, name: b.groups[q], opacity: 0.55}) } }
+      dots.push({x: keep.map(i => b.x[i]), y: keep.map(i => l.y[i]), r: keep.map(i => 3.4 * Math.sqrt(Math.max(0, p.y[i]))), series: q, name: b.groups[q], opacity: 0.55}) } }
   }
   let two_ways = R.kp != nil and o.kp != false
   if two_ways {

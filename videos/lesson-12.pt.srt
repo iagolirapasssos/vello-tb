@@ -1,0 +1,163 @@
+1
+00:00:00,050 --> 00:00:03,386
+Todo modelo de tight binding precisa de hoppings.
+
+2
+00:00:03,386 --> 00:00:06,177
+E se ninguém publicou os do seu material?
+
+3
+00:00:06,177 --> 00:00:10,467
+O VelloTB pode calculá-los a partir dos orbitais de cada átomo.
+
+4
+00:00:10,517 --> 00:00:12,912
+Abra a aba Modelo e depois Hoppings.
+
+5
+00:00:12,912 --> 00:00:17,504
+A primeira chave se chama calcular os hoppings a partir dos orbitais.
+
+6
+00:00:17,504 --> 00:00:19,767
+Ela fica desligada até você pedir.
+
+7
+00:00:19,817 --> 00:00:21,241
+Aparece uma tabela.
+
+8
+00:00:21,241 --> 00:00:26,861
+Para cada distância do seu desenho ela mostra o hopping, H, e o overlap, S.
+
+9
+00:00:26,861 --> 00:00:31,133
+O overlap diz quanto dois orbitais ocupam o mesmo espaço.
+
+10
+00:00:31,183 --> 00:00:37,821
+O hopping é o overlap, vezes a energia média dos dois orbitais, vezes uma constante K.
+
+11
+00:00:37,821 --> 00:00:42,067
+Este é o método de Hückel estendido, de Roald Hoffmann.
+
+12
+00:00:42,117 --> 00:00:42,507
+Rode.
+
+13
+00:00:42,507 --> 00:00:48,049
+Agora as bandas acima e abaixo de zero não são um espelho uma da outra.
+
+14
+00:00:48,049 --> 00:00:49,767
+É o efeito do overlap.
+
+15
+00:00:49,817 --> 00:00:54,115
+A forma de cada orbital fica em Orbitais de cada elemento.
+
+16
+00:00:54,115 --> 00:00:57,228
+Aqui estão a energia, o número n e o zeta.
+
+17
+00:00:57,228 --> 00:01:01,600
+Um zeta menor faz um orbital mais largo e hoppings maiores.
+
+18
+00:01:01,650 --> 00:01:04,141
+Agora um material sem tabela pronta.
+
+19
+00:01:04,141 --> 00:01:08,708
+Pegue a mesma folha e troque um átomo sim, outro não, por silício.
+
+20
+00:01:08,708 --> 00:01:10,300
+É o carbeto de silício.
+
+21
+00:01:10,350 --> 00:01:13,047
+O modelo do grafeno não conhece silício.
+
+22
+00:01:13,047 --> 00:01:18,037
+Clique em Rodar, e uma janela diz por que não dá para rodar e o que fazer.
+
+23
+00:01:18,037 --> 00:01:20,667
+Escolha calcular a partir dos orbitais.
+
+24
+00:01:20,717 --> 00:01:25,874
+Ele roda, com orbitais s e p nos dois átomos, e encontra um gap.
+
+25
+00:01:25,874 --> 00:01:28,533
+Sem nenhum número digitado à mão.
+
+26
+00:01:28,583 --> 00:01:32,759
+Você já tem alguns valores? Há três jeitos de colocá-los.
+
+27
+00:01:32,759 --> 00:01:34,444
+Primeiro, um par à mão.
+
+28
+00:01:34,444 --> 00:01:39,133
+Clique em Adicionar par, e ele começa com os números calculados.
+
+29
+00:01:39,183 --> 00:01:43,200
+Mude o que você sabe, e os outros pares continuam calculados.
+
+30
+00:01:43,250 --> 00:01:48,096
+Segundo, uma tabela inteira. Clique em colar valores já calculados.
+
+31
+00:01:48,096 --> 00:01:49,470
+Um valor por linha:
+
+32
+00:01:49,470 --> 00:01:54,533
+o par, a integral, a distância, o hopping e, se você tiver, o overlap.
+
+33
+00:01:54,583 --> 00:01:59,820
+Uma linha com elemento, orbital e energia define a energia on-site.
+
+34
+00:01:59,820 --> 00:02:02,633
+Clique em usar estes valores e rode.
+
+35
+00:02:02,683 --> 00:02:05,928
+Terceiro, um arquivo de outro programa.
+
+36
+00:02:05,928 --> 00:02:13,667
+Modelos de arquivos abre o hamiltoniano do Wannier90 e os arquivos de Slater-Koster do DFTB+.
+
+37
+00:02:13,717 --> 00:02:14,557
+Um cuidado.
+
+38
+00:02:14,557 --> 00:02:23,269
+Hoppings vindos dos orbitais acertam as formas e as tendências, mas um gap pode errar por um elétron-volt ou mais.
+
+39
+00:02:23,269 --> 00:02:25,867
+Compare com DFT antes de publicar.
+
+40
+00:02:25,917 --> 00:02:30,393
+A teoria inteira, com todas as equações, está em um artigo no site.
+
+41
+00:02:30,393 --> 00:02:33,600
+Que material você testaria? Deixe um comentário.

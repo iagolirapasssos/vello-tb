@@ -72,4 +72,4 @@ await test.run("two copies of one job find each other, as srun starts them", asy
   test.equal(back.cores, 2)
 })
 fs.rmSync(room, {recursive: true})
-exit(0)
+exit(test.summary().failed > 0 ? 1 : 0)

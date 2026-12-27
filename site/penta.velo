@@ -1,0 +1,65 @@
+# penta.velo - the article that compares the published tight-binding models of penta-graphene with ours. The words
+# are in site/text/penta.*.md and the numbers in papers/data/penta.json (made by papers/penta.velo).
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+let D = JSON.parse(fs.read("papers/data/penta.json"))
+let CODE = {field: fs.read("papers/penta-field.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")}
+
+fn number(lang, v, d) = lang == "en" ? v.toFixed(d) : v.toFixed(d).replace(".", ",")
+fn numbers(lang) {
+  let n = (v, d) => number(lang, v, d)
+  let at = E => D.field.find(x => x.field == E).gap
+  return {gap: n(D.models.orbitals.gap, 2), top: n(D.on_outer.top * 100, 0), bottom: n(D.on_outer.bottom * 100, 0), near: n(D.range[0].gap, 2), plain: n(D.range[D.range.length - 1].plain, 2),
+    shift: n(D.onsite.find(x => x.shift == 1).gap - D.models.orbitals.gap, 2), f1: n(at(1), 2), f2: n(at(2), 2), peak: n(D.seebeck.penta.peak, 0), graphene: n(D.seebeck.graphene.peak, 0), ratio: n(D.seebeck.penta.peak / D.seebeck.graphene.peak, 0)}
+}
+pub fn penta_parts(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => number(lang, v, d)
+  let gap = "Gap (eV)"
+  let figures = name => {
+    if name == "structure" {
+      let draw = (axis, title, y, note) => ({title: title, note: note, keys: [[6, t("C1, four neighbours", "C1, quatro vizinhos", "C1, cuatro vecinos"), false, true], [0, t("C2, three neighbours", "C2, três vizinhos", "C2, tres vecinos"), false, true]], spec: {x: [-1, 11], y: y, xlabel: "x (Å)", ylabel: axis == 1 ? "y (Å)" : "z (Å)",
+        lines: D.bonds.map(b => ({x: b.map(i => D.atoms[i][0]), y: b.map(i => D.atoms[i][axis]), series: 6, wide: 1.6})), dots: [6, 0].map((series, kind) => { let mine = D.atoms.filter(a => a[3] == kind)
+          return {x: mine.map(a => a[0]), y: mine.map(a => a[axis]), series: series, r: 5} })}})
+      return [draw(1, t("Seen from above", "Vista de cima", "Vista desde arriba"), [0.5, 9.5], t("Nine cells.", "Nove células.", "Nueve celdas.")), draw(2, t("Seen from the side", "Vista de lado", "Vista de lado"), [-4.5, 4.5], t("The C2 atoms are 0.6 Å above and below the C1 atoms.", "Os átomos C2 ficam 0,6 Å acima e abaixo dos átomos C1.", "Los átomos C2 están 0,6 Å por encima y por debajo de los átomos C1."))] }
+    if name == "bands" { let lines = (m, series) => D.models[m].bands.map(y => ({x: D.path.x, y: y, series: series, wide: 1.8}))
+      let draw = (m, title) => ({title: title, note: t("Gap of {n(D.models[m].gap)} eV, direct at Γ. Zero is the middle of the gap.", "Gap de {n(D.models[m].gap)} eV, direto em Γ. O zero é o meio do gap.", "Gap de {n(D.models[m].gap)} eV, directo en Γ. El cero es el medio del gap."), spec: {x: [0, D.path.x[D.path.x.length - 1]], y: [-6, 6], xlabel: "", ylabel: "E (eV)", marks: D.path.marks, lines: lines(m, m == "orbitals" ? 0 : 1)}})
+      return [draw("orbitals", t("Orbitals fitted to graphene", "Orbitais ajustados ao grafeno", "Orbitales ajustados al grafeno")), draw("hoffmann", t("Hoffmann's general parameters", "Parâmetros gerais de Hoffmann", "Parámetros generales de Hoffmann"))] }
+    if name == "range" { let x = D.range.map(q => q.cutoff)
+      let line = (y, series) => ({x: x, y: y, series: series, wide: 1.8})
+      return [{title: t("Gap against the reach of the hoppings", "Gap pelo alcance dos hoppings", "Gap según el alcance de los hoppings"), keys: [[0, t("with overlap", "com overlap", "con overlap")], [1, "S = 1"]], note: t("Each point counts the neighbours up to that distance.", "Cada ponto conta os vizinhos até aquela distância.", "Cada punto cuenta los vecinos hasta esa distancia."), spec: {x: [1, 9.5], y: [0, 7], xlabel: t("Longest hopping (Å)", "Hopping mais longo (Å)", "Hopping más largo (Å)"), ylabel: gap, lines: [line(D.range.map(q => q.gap), 0), line(D.range.map(q => q.plain), 1)], dots: [{x: x, y: D.range.map(q => q.gap), series: 0, r: 4}, {x: x, y: D.range.map(q => q.plain), series: 1, r: 4}]}},
+        {title: t("Gap against the on-site energies of C1", "Gap pelas energias on-site de C1", "Gap según las energías on-site de C1"), note: t("Both orbitals of C1 are shifted together.", "Os dois orbitais de C1 são deslocados juntos.", "Los dos orbitales de C1 se desplazan juntos."), spec: {x: [-3.3, 3.3], y: [0, 7], xlabel: t("Shift of C1 (eV)", "Deslocamento de C1 (eV)", "Desplazamiento de C1 (eV)"), ylabel: gap, lines: [{x: D.onsite.map(q => q.shift), y: D.onsite.map(q => q.gap), series: 0, wide: 1.8}], dots: [{x: D.onsite.map(q => q.shift), y: D.onsite.map(q => q.gap), series: 0, r: 4}]}}] }
+    if name == "field" { let x = D.field.map(q => q.field)
+      let y = D.field.map(q => q.gap)
+      return [{title: t("Gap against a vertical field", "Gap por um campo vertical", "Gap según un campo vertical"), note: t("Calculated with the orbitals fitted to graphene.", "Calculado com os orbitais ajustados ao grafeno.", "Calculado con los orbitales ajustados al grafeno."), spec: {x: [0, 2.05], y: [0, 3], xlabel: t("Field (V/Å)", "Campo (V/Å)", "Campo (V/Å)"), ylabel: gap, lines: [{x: x, y: y, series: 0, wide: 2}], dots: [{x: x, y: y, series: 0, r: 4.5}]}}] }
+    if name == "seebeck" { let p = D.seebeck.penta
+      let g = D.seebeck.graphene
+      return [{title: t("Seebeck coefficient at 300 K, without scattering", "Coeficiente Seebeck a 300 K, sem espalhamento", "Coeficiente Seebeck a 300 K, sin dispersión"), note: t("$\\mu=0$ is the middle of the gap, or the point where the bands of graphene touch.", "$\\mu=0$ é o meio do gap, ou o ponto onde as bandas do grafeno se tocam.", "$\\mu=0$ es el medio del gap, o el punto donde las bandas del grafeno se tocan."), keys: [[0, t("penta-graphene", "penta-grafeno", "penta-grafeno")], [1, t("graphene", "grafeno", "grafeno")]], spec: {x: [-1.4, 1.4], y: [-5, 5], xlabel: "μ (eV)", ylabel: "S (mV/K)", lines: [{x: p.mu, y: p.S.map(v => v / 1000), series: 0, wide: 2}, {x: g.mu, y: g.S.map(v => v / 1000), series: 1, wide: 2}]}}] }
+    throw Error("no figure called {name}")
+  }
+  let tables = _ => [
+    [t("Calculation", "Cálculo", "Cálculo"), gap, t("Source", "Fonte", "Fuente")],
+    ["**" + t("VelloTB, orbitals fitted to graphene", "VelloTB, orbitais ajustados ao grafeno", "VelloTB, orbitales ajustados al grafeno") + "**", "**{n(D.models.orbitals.gap)}**", "[@kienle2006]"],
+    [t("VelloTB, Hoffmann's general parameters", "VelloTB, parâmetros gerais de Hoffmann", "VelloTB, parámetros generales de Hoffmann"), n(D.models.hoffmann.gap), "[@hoffmann1963]"],
+    [t("VelloTB, with the hoppings of the preprint of Bravo et al.", "VelloTB, com os hoppings do preprint de Bravo et al.", "VelloTB, con los hoppings del preprint de Bravo et al."), n(D.bravo), "[@bravo2018]"],
+    [t("One π orbital on each C2, $t=0.056\\,t_0$, with no shift", "Um orbital π em cada C2, $t=0\{,\}056\\,t_0$, sem deslocamento", "Un orbital π en cada C2, $t=0\{,\}056\\,t_0$, sin desplazamiento"), n(D.stauber), "[@stauber2016]"],
+    [t("DFT, common functionals", "DFT, funcionais comuns", "DFT, funcionales comunes"), "{n(2.21)}–{n(2.36)}", "[@einollahzadeh2016]"],
+    [t("DFT, HSE06 hybrid functional", "DFT, funcional híbrido HSE06", "DFT, funcional híbrido HSE06"), n(3.25), "[@zhang2015]"],
+    ["G₀W₀", "{n(4.1, 1)}–{n(4.3, 1)}", "[@einollahzadeh2016]"]
+  ]
+  return {figures: figures, tables: tables, code: CODE, code_title: "papers/penta-field.velo"}
+}
+fn penta_paper(lang) { set_lang(lang)
+  return load("penta", lang, numbers(lang)) }
+pub fn penta_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let words = lang == "en" ? "" : lang + "/"
+  let more = _ => "<div class=\"ready\"><a href=\"{up}#project=penta\">{t("Penta-graphene", "Penta-grafeno", "Penta-grafeno")}<small>{t("open in the IDE", "abrir na IDE", "abrir en la IDE")}</small></a></div>"
+  let parts = penta_parts(lang) + {more: more, downloads: "<p><a href=\"{up}penta/VelloTB-penta.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a> · <a href=\"{up}penta/VelloTB-penta.{lang}.tex\">LaTeX</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("Penta-graphene: the published tight-binding models beside ours", "Penta-grafeno: os modelos tight binding publicados ao lado do nosso", "Penta-grafeno: los modelos tight binding publicados al lado del nuestro"), about: t("Gap, neighbours, overlap, electric field and Seebeck coefficient of penta-graphene, with no parameter fitted to it.", "Gap, vizinhos, overlap, campo elétrico e coeficiente Seebeck do penta-grafeno, sem nenhum parâmetro ajustado a ele.", "Gap, vecinos, overlap, campo eléctrico y coeficiente Seebeck del penta-grafeno, sin ningún parámetro ajustado a él."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}theory/{words}\">{t("The method, equation by equation", "O método, equação por equação", "El método, ecuación por ecuación")}</a>", body: to_html(penta_paper(lang), parts)})
+}
+pub fn penta_latex(lang) = to_latex(penta_paper(lang), penta_parts(lang) + {downloads: ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")})

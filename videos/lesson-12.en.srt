@@ -1,0 +1,163 @@
+1
+00:00:00,050 --> 00:00:02,975
+Every tight binding model needs hoppings.
+
+2
+00:00:02,975 --> 00:00:06,400
+What if nobody published them for your material?
+
+3
+00:00:06,400 --> 00:00:10,467
+VelloTB can work them out from the orbitals of each atom.
+
+4
+00:00:10,517 --> 00:00:12,899
+Open the Model tab, then Hoppings.
+
+5
+00:00:12,899 --> 00:00:17,594
+The first switch is called work out the hoppings from the orbitals.
+
+6
+00:00:17,594 --> 00:00:19,767
+It is off until you ask for it.
+
+7
+00:00:19,817 --> 00:00:20,992
+A table appears.
+
+8
+00:00:20,992 --> 00:00:26,724
+For each distance in your drawing it shows the hopping, H, and the overlap, S.
+
+9
+00:00:26,724 --> 00:00:31,133
+The overlap says how much two orbitals share the same space.
+
+10
+00:00:31,183 --> 00:00:37,985
+The hopping is the overlap, times the mean energy of the two orbitals, times a constant K.
+
+11
+00:00:37,985 --> 00:00:42,067
+This is the extended Hückel method, by Roald Hoffmann.
+
+12
+00:00:42,117 --> 00:00:42,617
+Run it.
+
+13
+00:00:42,617 --> 00:00:47,336
+Now the bands above and below zero are not a mirror of each other.
+
+14
+00:00:47,336 --> 00:00:49,767
+That is the effect of the overlap.
+
+15
+00:00:49,817 --> 00:00:54,041
+The shape of each orbital is in Orbitals of each element.
+
+16
+00:00:54,041 --> 00:00:57,302
+Here are its energy, the number n, and zeta.
+
+17
+00:00:57,302 --> 00:01:01,600
+A smaller zeta makes a wider orbital, and larger hoppings.
+
+18
+00:01:01,650 --> 00:01:04,509
+Now a material that has no ready table.
+
+19
+00:01:04,509 --> 00:01:08,541
+Take the same sheet, and make every other atom silicon.
+
+20
+00:01:08,541 --> 00:01:10,300
+This is silicon carbide.
+
+21
+00:01:10,350 --> 00:01:13,397
+The model of graphene does not know silicon.
+
+22
+00:01:13,397 --> 00:01:18,105
+Press Run, and a window tells you why it cannot run, and what to do.
+
+23
+00:01:18,105 --> 00:01:20,667
+Choose work it out from the orbitals.
+
+24
+00:01:20,717 --> 00:01:25,650
+It runs, with s and p orbitals on both atoms, and it finds a gap.
+
+25
+00:01:25,650 --> 00:01:28,533
+Without a single number typed by hand.
+
+26
+00:01:28,583 --> 00:01:33,225
+Do you already have some values? There are three ways to add them.
+
+27
+00:01:33,225 --> 00:01:34,913
+First, one pair by hand.
+
+28
+00:01:34,913 --> 00:01:39,133
+Click Add a pair, and it starts from the calculated numbers.
+
+29
+00:01:39,183 --> 00:01:43,200
+Change what you know, and the other pairs stay calculated.
+
+30
+00:01:43,250 --> 00:01:47,473
+Second, a whole table. Click paste values already calculated.
+
+31
+00:01:47,473 --> 00:01:48,857
+One value to a line:
+
+32
+00:01:48,857 --> 00:01:54,533
+the pair, the integral, the distance, the hopping, and the overlap if you have it.
+
+33
+00:01:54,583 --> 00:02:00,180
+A line with an element, an orbital and an energy sets the on-site energy.
+
+34
+00:02:00,180 --> 00:02:02,633
+Press use these values, and run.
+
+35
+00:02:02,683 --> 00:02:05,640
+Third, a file from another program.
+
+36
+00:02:05,640 --> 00:02:13,667
+Models from files opens the Hamiltonian of Wannier90, and the Slater-Koster files of DFTB plus.
+
+37
+00:02:13,717 --> 00:02:14,808
+A word of care.
+
+38
+00:02:14,808 --> 00:02:23,248
+Hoppings from the orbitals get the shapes and the trends right, but a gap can be wrong by one electron volt or more.
+
+39
+00:02:23,248 --> 00:02:25,867
+Compare with DFT before you publish.
+
+40
+00:02:25,917 --> 00:02:30,540
+The whole theory, with every equation, is in an article on the site.
+
+41
+00:02:30,540 --> 00:02:33,600
+What material would you try? Leave a comment.

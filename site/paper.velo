@@ -1,0 +1,197 @@
+# paper.velo - an article written once and set twice: as a page and as LaTeX. The words are in site/text/NAME.LANG.md
+# and the equations in site/text/NAME.equations, so the three languages share them. In the words:
+#   [[eq:name]]    a numbered equation            (eq:name)   its number
+#   [@a,b]         citations, numbered in the order in which they appear
+#   [[fig:name]], [[table:name]], [[references]], [[downloads]]   parts made by the page
+use fs
+use "./page" { t3, esc }
+use "./text" { from_text, formula, inline, listing }
+use "./refs" { work }
+use "../src/ide/plots" { svg_of }
+
+pub let PAPER_STYLE = """<style>
+main.doc ul+p,main.doc ol+p\{margin-top:16px\}main.doc strong\{font-weight:600\}main.doc h3.part\{border:0;padding:0;font-size:18px;margin:32px 0 8px\}main.doc p+h3.part\{margin-top:32px\}
+.formula\{display:flex;align-items:center;gap:18px;padding:8px 0;margin:12px 0;scroll-margin-top:20px\}.formula>div\{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;padding:3px 0\}.formula .katex-display\{margin:0;text-align:left\}.formula .katex-display>.katex\{text-align:left\}.formula>a\{color:var(--soft);text-decoration:none;font-size:14.5px;font-variant-numeric:tabular-nums\}.katex\{font-size:1.06em\}
+main.doc p.where\{font-size:14px;color:var(--soft);border-left:2px solid var(--rule);padding:2px 0 2px 14px;margin:18px 0\}
+main.doc p code,main.doc li code\{font-size:.92em;background:var(--face);border:1px solid var(--rule);border-radius:4px;padding:0 4px\}main.doc ol\{padding-left:22px\}main.doc ol li+li\{margin-top:5px\}
+.refs\{font-size:14px;padding-left:30px\}.refs li\{overflow-wrap:anywhere\}.refs li::marker\{color:var(--soft);font-variant-numeric:tabular-nums\}
+.words th,.words td\{text-align:left!important;vertical-align:top\}.words td:first-child\{min-width:180px\}
+.keys i.line\{width:16px;height:0;border-radius:0;border-top:2px dashed;background:none;vertical-align:middle\}
+.ready\{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:22px 0\}.ready a\{display:block;border:1px solid var(--rule);border-radius:10px;padding:11px 14px;background:var(--face);text-decoration:none;font-size:14.5px\}.ready a:hover\{border-color:var(--accent)\}.ready small\{display:block;color:var(--soft);font-size:13px;margin-top:2px\}
+.listing\{margin:16px 0;border:1px solid var(--rule);border-radius:10px;background:var(--face);overflow:hidden\}main.doc .listing p\{max-width:none;font-size:13px;color:var(--soft);padding:9px 16px;border-bottom:1px solid var(--rule)\}
+.listing pre\{overflow:auto;margin:0;padding:14px 16px;font-size:13px;line-height:1.55;tab-size:2\}.listing code\{font-family:'IBM Plex Mono',ui-monospace,monospace\}.listing i\{font-style:normal\}.listing .c\{color:var(--soft)\}.listing .k\{color:var(--s7);font-weight:500\}.listing .s\{color:var(--s6)\}.listing .n\{color:var(--s1)\}
+</style>"""
+# the few words inside equations
+let WORDS = {
+  pt: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(camada \}"], ["\\text\{or\}", "\\text\{ou\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{célula\}\}"], ["\\text\{out\}", "\\text\{sai\}"]],
+  es: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(capa \}"], ["\\text\{or\}", "\\text\{o\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{celda\}\}"], ["\\text\{out\}", "\\text\{sale\}"]]
+}
+pub fn load(name, lang, numbers = {}) {
+  let eqs = {}
+  for part in fs.read("site/text/{name}.equations").split(RegExp("^\\[(?=[\\w-]+\\]$)", "m")).slice(1) { let at = part.indexOf("]")
+    var tex = part.slice(at + 1).trim().replace(RegExp("\\s*\\n\\s*", "g"), " ")
+    for w in WORDS[lang] ?? [] { tex = tex.replaceAll(w[0], w[1]) }
+    if lang != "en" { tex = tex.replace(RegExp("(\\d)\\.(\\d)", "g"), "$1\{,\}$2") }
+    eqs[part.slice(0, at)] = tex }
+  var text = fs.read("site/text/{name}.{lang}.md")
+  for k, v in numbers { text = text.replaceAll("\{\{" + k + "\}\}", v) }
+  let order = Array.from(text.matchAll(RegExp("^\\[\\[eq:([\\w-]+)\\]\\]$", "gm")), m => m[1])
+  for e in order { if eqs[e] == nil { throw Error("{name}: no equation called {e}") } }
+  for e in keys(eqs) { if not order.includes(e) { throw Error("{name}.{lang}: the equation {e} is not used") } }
+  if set(order).size != order.length { throw Error("{name}: an equation appears twice") }
+  let cited = []
+  for m in text.matchAll(RegExp("\\[@([\\w,]+)\\]", "g")) { for k in m[1].split(",") { if not cited.includes(k) { work(k)
+    cited.push(k) } } }
+  return {text: text, eqs: eqs, order: order, cited: cited, lang: lang}
+}
+# the number of a work; one that only a table or a caption cites joins the list when it is met
+fn number_of(p, k) { if not p.cited.includes(k) { work(k)
+    p.cited.push(k) }
+  return p.cited.indexOf(k) + 1 }
+fn with_numbers(text, p) = text.replace(RegExp("\\(eq:([\\w-]+)\\)", "g"), (_, e) => { let at = p.order.indexOf(e) + 1
+    if at == 0 { throw Error("no equation {e}") }
+    return "[({at})](#eq-{at})" }).replace(RegExp(" ?\\[@([\\w,]+)\\]", "g"), (_, list) => " \u0003" + list.split(",").map(k => "[{number_of(p, k)}](#ref-{number_of(p, k)})").join(", ") + "\u0004")
+fn listed(r) = r.authors.length < 3 ? r.authors.join(" & ") : r.authors.slice(0, -1).join(", ") + " & " + r.authors[r.authors.length - 1]
+fn html_ref(r) {
+  let where = r.journal != nil ? "<em>{esc(r.journal)}</em> <strong>{r.volume}</strong>, {r.pages} ({r.year})" : "{esc(r.publisher ?? "")} ({r.year})"
+  let link = r.doi != nil ? " <a href=\"https://doi.org/{r.doi}\">doi:{esc(r.doi)}</a>" : ""
+  return "{esc(listed(r))}. {esc(r.title)}. {where}.{link}" + (r.arxiv == nil ? "" : " <a href=\"https://arxiv.org/abs/{r.arxiv}\">arXiv:{r.arxiv}</a>")
+}
+let SCREEN_KEY = {line: "", dash: " class=\"line\""}
+# a figure: {title, note, spec: what svg_of draws, keys: [[series, words, dashed, dot]]}
+pub fn html_figure(f, w, h, p) {
+  let keys_ = (f.keys ?? []).map(k => "<span><i{k.at(2) == true ? " class=\"line\" style=\"border-color:var(--s{k[0] + 1})\"" : k.at(3) == true ? " style=\"background:var(--s{k[0] + 1});border-radius:50%\"" : " style=\"background:var(--s{k[0] + 1})\""}></i>{esc(k[1])}</span>").join("")
+  return "<figure><h3>{esc(f.title)}</h3>{keys_ == "" ? "" : "<div class=\"keys\">{keys_}</div>"}{svg_of({title: f.title, lines: [], dots: []} + f.spec, {w: f.w ?? w, h: f.h ?? h})}{f.note == nil ? "" : "<p>{inline(with_numbers(f.note, p))}</p>"}</figure>"
+}
+# parts: {figures: name => [figures], tables: name => rows, downloads: html, more: name => html}
+pub fn to_html(p, parts) {
+  let place = {}
+  for i, e in p.order { place[e] = i + 1 }
+  let words = with_numbers(p.text, p)
+  return PAPER_STYLE + "\n" + from_text(words, name => {
+    if name == "references" { let t = t3(p.lang)
+      return "<h2 id=\"references\">{t("References", "Referências", "Referencias")}</h2><ol class=\"refs\">{p.cited.map((k, i) => "<li id=\"ref-{i + 1}\">{html_ref(work(k))}</li>").join("")}</ol>" }
+    if name == "downloads" { return parts.downloads ?? "" }
+    let [kind, what] = name.split(":")
+    if kind == "eq" { return "<div class=\"formula\" id=\"eq-{place[what]}\"><div>{formula(p.eqs[what], true)}</div><a href=\"#eq-{place[what]}\">({place[what]})</a></div>" }
+    if kind == "fig" { let list = parts.figures(what)
+      return "<div class=\"figs{list.length == 1 ? " one" : ""}\">{list.map(f => html_figure(f, list.length == 1 ? 760 : 560, list.length == 1 ? 420 : 390, p)).join("")}</div>" }
+    if kind == "table" { let rows = parts.tables(what)
+      return "<div class=\"tab words\"><table><tr>{rows[0].map(c => "<th>{inline(with_numbers(c, p))}</th>").join("")}</tr>{rows.slice(1).map(r => "<tr>{r.map(c => "<td>{inline(with_numbers(c, p))}</td>").join("")}</tr>").join("")}</table></div>" }
+    if kind == "code" { return listing(parts.code[what], parts.code_title ?? "") }
+    return parts.more(name)
+  }).replaceAll("\u0003", "[").replaceAll("\u0004", "]")
+}
+
+# ---------- LaTeX ----------
+let INK = ["1B7F6E", "C4561D", "2F6FB3", "8A5BB5", "B8860B", "B03A5B", "4C4C4C"]
+let SIGNS = [["μ", "$\\mu$"], ["π", "$\\pi$"], ["σ", "$\\sigma$"], ["²", "\\textsuperscript\{2\}"], ["³", "\\textsuperscript\{3\}"], ["⁵", "\\textsuperscript\{5\}"], ["⁷", "\\textsuperscript\{7\}"], ["⁻⁻", "\\textsuperscript\{2$-$\}"], ["⁻", "\\textsuperscript\{$-$\}"], ["·", "$\\cdot$"], ["Å", "\\AA\{\}"], ["−", "$-$"], ["×", "$\\times$"], ["′", "$'$"], ["≈", "$\\approx$"], ["±", "$\\pm$"], ["Γ", "$\\Gamma$"], ["“", "``"], ["”", "''"], ["∝", "$\\propto$"], ["γ", "$\\gamma$"]] + Array.from("₀₁₂₃₄₅₆₇₈₉").map((x, i) => [x, "\\textsubscript\{{i}\}"])
+fn plain(s) { var x = str(s).replace(RegExp("\"([^\"]*)\"", "g"), "“$1”").replace(RegExp("[&%#_\{\}]", "g"), "\\$&").replaceAll("^", "\\^\{\}").replaceAll("~", "\\~\{\}")
+  for q in SIGNS { x = x.replaceAll(q[0], q[1]) }
+  return x }
+fn tex_inline(text, p, root) {
+  let kept = []
+  let keep = x => { kept.push(x)
+    return "\u0001{kept.length - 1}\u0002" }
+  var s = text.replace(RegExp("`([^`]+)`", "g"), (_, x) => keep("\\texttt\{{plain(x)}\}")).replace(RegExp("\\$([^$]+)\\$", "g"), (_, x) => keep("${x}$"))
+  s = s.replace(RegExp("\\(eq:([\\w-]+)\\)", "g"), (_, e) => keep("\\eqref\{eq:{e}\}")).replace(RegExp(" ?\\[@([\\w,]+)\\]", "g"), (_, k) => { for q in k.split(",") { number_of(p, q) }
+    return keep("~\\cite\{{k}\}") })
+  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{to.replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words)}\}"))
+  s = plain(s)
+  s = s.replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")
+  while s.includes("\u0001") { s = s.replace(RegExp("\u0001(\\d+)\u0002", "g"), (_, i) => kept[Number(i)]) }
+  return s
+}
+fn tex_ref(k) {
+  let r = work(k)
+  let where = r.journal != nil ? "\\emph\{{plain(r.journal)}\} \\textbf\{{r.volume}\}, {r.pages} ({r.year})" : "{plain(r.publisher ?? "")} ({r.year})"
+  return "\\bibitem\{{k}\} {plain(listed(r))}. {plain(r.title)}. {where}." + (r.doi == nil ? "" : " \\href\{https://doi.org/{r.doi.replaceAll("%", "\\%")}\}\{doi:{plain(r.doi)}\}")
+}
+# the same picture that the page shows, with pgfplots
+fn tex_figure(f, wide, p) {
+  let s = f.spec
+  let out = []
+  let n = v => Number(v.toFixed(5))
+  for l in s.lines ?? [] { let pts = l.x.map((x, i) => [x, l.y[i]]).filter(q => q[1] >= s.y[0] - (s.y[1] - s.y[0]) and q[1] <= s.y[1] + (s.y[1] - s.y[0]))
+    out.push("\\addplot[color=ink{l.series ?? 0},line width={(l.wide ?? 1.4) * 0.6}pt{l.dash == true ? ",dashed" : ""}] coordinates \{{pts.map(q => "({n(q[0])},{n(q[1])})").join(" ")}\};") }
+  for d in s.dots ?? [] { out.push("\\addplot[only marks,mark=*,mark size={(d.r ?? 3) * 0.5}pt,color=ink{d.series ?? 0}] coordinates \{{d.x.map((x, i) => "({n(x)},{n(d.y[i])})").join(" ")}\};") }
+  let marks = s.marks == nil ? "" : ",xtick=\{{s.marks.map(m => n(m.x)).join(",")}\},xticklabels=\{{s.marks.map(m => m.name == "G" ? "$\\Gamma$" : m.name).join(",")}\},xmajorgrids"
+  let keys_ = (f.keys ?? []).map(k => (k.at(3) == true ? "\\textcolor\{ink{k[0]}\}\{$\\bullet$\}" : "\\textcolor\{ink{k[0]}\}\{\\rule[0.5ex]\{1.1em\}\{1.1pt\}\}") + "~{plain(k[1])}" + (k.at(2) == true ? " (- -)" : "")).join("\\quad ")
+  return "\\begin\{tikzpicture\}\\begin\{axis\}[scale only axis,width={wide ? "12.5" : "6.0"}cm,height={wide ? "6.2" : "4.6"}cm,xmin={s.x[0]},xmax={s.x[1]},ymin={s.y[0]},ymax={s.y[1]},xlabel=\{{plain(s.xlabel ?? "")}\},ylabel=\{{plain(s.ylabel ?? "")}\},tick label style=\{font=\\footnotesize\},label style=\{font=\\small\}{marks}]\n{out.join("\n")}\n\\end\{axis\}\\end\{tikzpicture\}" + (keys_ == "" ? "" : "\n\n\{\\footnotesize {keys_}\}")
+}
+pub fn to_latex(p, parts, about) {
+  let t = t3(p.lang)
+  let lines = p.text.split("\n")
+  let body = []
+  var title = ""
+  var lead = ""
+  var i = 0
+  let take = test => { let list = []
+    while i < lines.length and test(lines[i]) { list.push(lines[i])
+      i += 1 }
+    return list }
+  let say = x => tex_inline(x, p, "")
+  while i < lines.length { let l = lines[i]
+    if l.trim() == "" { i += 1
+      continue }
+    let hole = l.match(RegExp("^\\[\\[([^\\]]+)\\]\\]$"))
+    if hole != nil { i += 1
+      let [kind, what] = hole[1].split(":")
+      if kind == "eq" { body.push("\\begin\{equation\}\\label\{eq:{what}\}\n{p.eqs[what].length > 150 and not p.eqs[what].includes("aligned") ? "\\resizebox\{\\ifdim\\width>0.93\\linewidth 0.93\\linewidth\\else\\width\\fi\}\{!\}\{$\\displaystyle {p.eqs[what]}$\}" : p.eqs[what]}\n\\end\{equation\}") }
+      else if kind == "fig" { let list = parts.figures(what)
+        body.push("\\begin\{figure\}[htbp]\\centering\n{list.map(f => list.length == 1 ? tex_figure(f, true, p) : "\\begin\{minipage\}[t]\{0.49\\textwidth\}\\centering {tex_figure(f, false, p)}\\end\{minipage\}").join("\\hfill\n")}\n\\caption\{{list.map(f => say(f.title) + "." + (f.note == nil ? "" : " " + say(f.note))).join(" ")}\}\n\\end\{figure\}") }
+      else if kind == "table" { let rows = parts.tables(what)
+        body.push("\\begin\{center\}\\small\\begin\{tabularx\}\{\\textwidth\}\{@\{\}X{"l".repeat(rows[0].length - 2)}p\{0.27\\textwidth\}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(1).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}") }
+      else if kind == "code" { body.push("\\begin\{footnotesize\}\\begin\{verbatim\}\n{parts.code[what].trimEnd().replaceAll("Å", "A").replaceAll("\t", "  ")}\n\\end\{verbatim\}\\end\{footnotesize\}") }
+      continue }
+    if l.startsWith("# ") { title = l.slice(2)
+      i += 1
+      continue }
+    if l.startsWith("## ") { body.push("\\section\{{say(l.slice(3).replace(RegExp("^\\d+\\. "), ""))}\}")
+      i += 1
+      continue }
+    if l.startsWith("### ") { body.push("\\subsection\{{say(l.slice(4).replace(RegExp("^\\d+\\.\\d+ "), ""))}\}")
+      i += 1
+      continue }
+    if l.startsWith("> ") { lead = say(take(x => x.startsWith("> ")).map(x => x.slice(2)).join(" "))
+      continue }
+    if l.startsWith("@@ ") { body.push("\\begin\{quote\}\\footnotesize {say(l.slice(3))}\\end\{quote\}")
+      i += 1
+      continue }
+    if l.startsWith("- ") { body.push("\\begin\{itemize\}\n{take(x => x.startsWith("- ")).map(x => "\\item " + say(x.slice(2))).join("\n")}\n\\end\{itemize\}")
+      continue }
+    let numbered = RegExp("^\\d+\\. ")
+    if numbered.test(l) { body.push("\\begin\{enumerate\}\n{take(x => numbered.test(x)).map(x => "\\item " + say(x.replace(numbered, ""))).join("\n")}\n\\end\{enumerate\}")
+      continue }
+    if l.startsWith("|") { let rows = take(x => x.startsWith("|")).map(x => x.split("|").slice(1, -1).map(c => c.trim()))
+      body.push("\\begin\{center\}\\small\\begin\{tabularx\}\{\\textwidth\}\{@\{\}{rows[0].map((_, q) => q == 0 ? "l" : "X").join("")}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(2).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}")
+      continue }
+    body.push(say(take(x => x.trim() != "" and not RegExp("^(#|- |> |@@ |\\||\\[\\[)").test(x)).join(" ")))
+  }
+  return """% Made by scripts/papers.velo from site/text. Change it there.
+\\documentclass[11pt,a4paper]\{article\}
+\\usepackage[T1]\{fontenc\}
+\\usepackage[utf8]\{inputenc\}
+\\usepackage[{t("english", "brazil", "spanish")}]\{babel\}
+\\usepackage\{amsmath,amssymb,mathptmx,microtype,graphicx,booktabs,tabularx,pgfplots\}
+\\usepackage[margin=2.4cm]\{geometry\}
+\\usepackage[colorlinks,linkcolor=ink0,citecolor=ink0,urlcolor=ink0]\{hyperref\}
+\\pgfplotsset\{compat=1.17\}
+{INK.map((c, k) => "\\definecolor\{ink{k}\}\{HTML\}\{{c}\}").join("\n")}
+\\setlength\{\\emergencystretch\}\{3em\}
+\\title\{{say(title)}\}
+\\author\{Francisco Iago Lira Passos\\\\\\small VelloTB · \\url\{https://iagolirapasssos.github.io/vello-tb/\}\}
+\\date\{{about.date}\}
+\\begin\{document\}
+\\maketitle
+\\begin\{abstract\}
+{lead}
+\\end\{abstract\}
+{body.join("\n\n")}
+
+\\begin\{thebibliography\}\{99\}
+{p.cited.map(tex_ref).join("\n")}
+\\end\{thebibliography\}
+\\end\{document\}
+""".replace("VelloTB · ", "VelloTB $\\cdot$ ")
+}

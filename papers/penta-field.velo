@@ -1,0 +1,10 @@
+use "../src/tb/tightbinding" as tb
+let penta = {kind: "crystal", prototype: "penta", a: 3.64, u: 0.1302, height: 0.6, elements: ["C"]}
+let sheet = tb.build(penta)
+for E in [0, 0.5, 1, 1.5, 2] {
+  let sys = tb.assemble(sheet, tb.model_of("carbon-huckel"), {}, {electric: [0, 0, E]})
+  let full = sys.electrons / 2
+  let ks = tb.path(sheet, "G-X-M-G", 30).k.map(k => tb.levels_at(sys, k, 0, false).e)
+  let gap = Math.min(...ks.map(e => e[full])) - Math.max(...ks.map(e => e[full - 1]))
+  print("{E} V/Å: {gap.toFixed(3)} eV")
+}
