@@ -1,0 +1,26 @@
+[secular]
+H(\mathbf k)\,\mathbf c = E\,S(\mathbf k)\,\mathbf c, \qquad H_{ij}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,t_{ij}(\mathbf R), \qquad S_{ij}(\mathbf k) = \sum_{\mathbf R}e^{i\mathbf k\cdot\mathbf R}\,s_{ij}(\mathbf R)
+
+[pairs]
+P_\gamma(r) = (e_\gamma + f_\gamma r)\,e^{-g_\gamma^2 r}\,F_c(r), \qquad F_c(r) = \frac{1}{1+e^{(r-r_c)/w}}
+
+[onsite]
+\varepsilon_{i\ell} = a_\ell + b_\ell\,\rho_i^{2/3} + c_\ell\,\rho_i^{4/3}, \qquad \rho_i = \sum_{j\ne i} e^{-\lambda^2 r_{ij}}\,F_c(r_{ij})
+
+[fit]
+\chi^2 = \sum_{n\mathbf k} w_{n\mathbf k}\left[E_{n\mathbf k} - E_F - \epsilon^{\text{DFT}}_{n\mathbf k}\right]^2 + \eta^2\sum_p \left(\frac{p-p_0}{\Delta_p}\right)^2
+
+[cohesive]
+E_{\text{coh}} = \frac{1}{N}\left(E_{\text{total}} - N\,E_{\text{atom}}\right), \qquad E_{\text{total}} = 2\sum_{n\mathbf k} w_{\mathbf k}\,f_{n\mathbf k}\,E_{n\mathbf k}
+
+[dos]
+D_g(E) = 2\sum_{n\mathbf k} w_{\mathbf k}\,\delta(E-E_{n\mathbf k})\sum_{\alpha\in g}\operatorname{Re}\left[c^*_{\alpha}(S\mathbf c)_{\alpha}\right]_{n\mathbf k}
+
+[mulliken]
+q_{\alpha} = 2\sum_{n\mathbf k} w_{\mathbf k}\,f_{n\mathbf k}\,\operatorname{Re}\left[c^*_{\alpha}(S\mathbf c)_{\alpha}\right]_{n\mathbf k}
+
+[stoner]
+H_I = -\frac{1}{2}\sum_{i\sigma}\sigma\,I\,m_i\,n_{i\sigma} + \frac{1}{4}\sum_i I\,m_i^2, \qquad \sigma=\pm1
+
+[emag]
+E_{\text{mag}} = E_{\text{with spin}} - E_{\text{without spin}}

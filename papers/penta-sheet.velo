@@ -1,0 +1,23 @@
+use "../src/tb/tightbinding" as tb
+
+let a = 3.64          # side of the square cell, in Å
+let u = 0.1302        # where the outer atoms sit, as a fraction of the cell
+let h = 0.6           # height of the outer atoms, in Å
+let cell = [[a, 0, 0], [0, a, 0], [0, 0, 25]]
+
+# two atoms with four neighbours, in the middle plane
+let inner = [[0, 0, 0], [a / 2, a / 2, 0]]
+# four atoms with three neighbours: a pair above and a pair below
+let above = [[u * a, (0.5 + u) * a, h], [-u * a, (0.5 - u) * a, h]]
+let below = [[(0.5 + u) * a, -u * a, -h], [(0.5 - u) * a, u * a, -h]]
+
+let atoms = [
+  ...inner.map(p => ({el: "C1", pos: p})),
+  ...above.map(p => ({el: "C2", pos: p})),
+  ...below.map(p => ({el: "C2", pos: p}))
+]
+let sheet = tb.build({
+  kind: "crystal", title: "penta-graphene",
+  cell: cell, pbc: [true, true, false], atoms: atoms
+})
+print(sheet.count(), "atoms in the cell")

@@ -4,6 +4,8 @@
 
 [[downloads]]
 
+**O original:** [T.-K.-Q. Nguyen, T.-T. Vu e V.-T. Tran, *Tight-binding description for the electronic band structure of penta-graphene*, Semicond. Sci. Technol. **35**, 095037 (2020)](https://doi.org/10.1088/1361-6641/ab98d9). O modelo ajustado e os resultados daquele artigo são dos autores, e a eles cabe o crédito. Esta página não é pesquisa nova. Ela existe só para mostrar a precisão da ferramenta, com cálculos, gráficos e código nossos.
+
 Do artigo de 2020 lemos só o resumo, porque o texto completo é pago. Por isso esta página não repete as tabelas dele nem compara curva com curva. Os números dos outros trabalhos vêm de textos abertos, e todos os que têm “VelloTB” ao lado foram calculados aqui.
 
 ## 1. O material
@@ -13,6 +15,10 @@ O penta-grafeno é uma folha de carbono feita só de pentágonos, proposta em 20
 [[fig:structure]]
 
 [[projects]]
+
+A estrutura inteira, átomo por átomo, em VelloScript. É a mesma folha que o botão acima abre:
+
+[[code:sheet]]
 
 ## 2. O que o trabalho de 2020 fez
 

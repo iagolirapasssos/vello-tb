@@ -1,0 +1,13 @@
+# goldene-spin.velo - the 5-Z ribbon with spin
+use "../src/tb/tightbinding" as tb
+use "./goldene-structures" { zigzag }
+
+let s = zigzag(5)
+let model = tb.model_of("goldene")
+let exchange = {on: true, kind: "stoner", u: 1.62, start: "ferro", tolerance: 1e-4}
+let terms = {hubbard: exchange}
+let how = {mesh: tb.mesh(s, [48, 1, 1]), smearing: {kind: "fermi", width: 0.01}}
+let plain = await tb.ground(tb.assemble(s, model), how + {terms: {}})
+let magnetic = await tb.ground(tb.assemble(s, model, terms), how + {terms: terms})
+print("moment of each atom (μB):", magnetic.moment.map(m => m.toFixed(2)).join(" "))
+print("E_mag = {((magnetic.energy.free - plain.energy.free) * 1000).toFixed(1)} meV")

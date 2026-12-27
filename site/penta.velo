@@ -6,7 +6,8 @@ use "./paper" { load, to_html, to_latex }
 use "../src/ide/ui" { set_lang }
 
 let D = JSON.parse(fs.read("papers/data/penta.json"))
-let CODE = {field: fs.read("papers/penta-field.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")}
+let code = name => fs.read("papers/{name}.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")
+let CODE = {field: code("penta-field"), sheet: code("penta-sheet")}
 
 fn number(lang, v, d) = lang == "en" ? v.toFixed(d) : v.toFixed(d).replace(".", ",")
 fn numbers(lang) {
@@ -50,7 +51,7 @@ pub fn penta_parts(lang) {
     [t("DFT, HSE06 hybrid functional", "DFT, funcional híbrido HSE06", "DFT, funcional híbrido HSE06"), n(3.25), "[@zhang2015]"],
     ["G₀W₀", "{n(4.1, 1)}–{n(4.3, 1)}", "[@einollahzadeh2016]"]
   ]
-  return {figures: figures, tables: tables, code: CODE, code_title: "papers/penta-field.velo"}
+  return {figures: figures, tables: tables, code: CODE, code_title: {field: "penta-field.velo", sheet: "penta-sheet.velo"}}
 }
 fn penta_paper(lang) { set_lang(lang)
   return load("penta", lang, numbers(lang)) }

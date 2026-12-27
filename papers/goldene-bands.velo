@@ -1,0 +1,13 @@
+# goldene-bands.velo - bands, gap and Fermi level of the sheet and of the ribbons
+use "../src/tb/tightbinding" as tb
+use "./goldene-structures" { goldene, armchair, zigzag }
+
+for s in [goldene(), armchair(8), zigzag(4)] {
+  let sys = tb.assemble(s, tb.model_of("goldene"))
+  let mesh = tb.mesh(s, s.pbc.map(p => p ? 48 : 1))
+  let smearing = {kind: "fermi", width: 0.01}
+  let g = await tb.ground(sys, {mesh: mesh, smearing: smearing, terms: {}})
+  let way = tb.path(s, s.dims() == 2 ? "G-M-K-G" : "G-X", 60)
+  let bands = way.k.map(k => tb.levels_at(sys, k, 0, false).e.map(e => e - g.mu))
+  print(s.title, "E_F", g.mu.toFixed(3), "gap", g.gap.value.toFixed(2), "bands", bands[0].length)
+}

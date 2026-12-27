@@ -274,7 +274,7 @@ await part("the video lessons, in the IDE and on their page", async fn() {
 })
 await part("the articles: equations, figures and references, on a phone too", async fn() {
   let g = await fresh({viewport: {width: 390, height: 800}})
-  for name, want in {theory: [66, 50], penta: [5, 7]} { await g.goto(URL_ + name + "/pt/")
+  for name, want in {theory: [66, 50], penta: [5, 7], goldene: [9, 4]} { await g.goto(URL_ + name + "/pt/")
     test.equal([await g.locator(".formula").count(), await g.locator(".refs li").count()], want)
     test.equal(await g.evaluate("document.documentElement.scrollWidth"), 390)
     test.equal(await g.evaluate("[...document.querySelectorAll('main a[href^=\"#\"]')].filter(a => document.getElementById(a.hash.slice(1)) == null).length"), 0)
@@ -406,6 +406,18 @@ await part("figures and animations: spin, a state, PNG with its size on paper, S
   test.equal([zip_.toString("latin1", 0, 2), zip_.toString("latin1", 30, 44)], ["PK", "frame-0001.png"])
   let words = await g.locator(".toast").allInnerTexts()
   test.ok(not words.some(x => x.includes("range") or x.includes("undefined")), words.join(" "))
+  await g.context().close()
+})
+await part("a magnetic ribbon of goldene: ready project with the exchange of d metals", async fn() {
+  let g = await fresh()
+  await g.goto(URL_ + "#project=goldene-spin")
+  await until(g, "document.querySelector('#status').innerText.includes('5 atoms')", 8000)
+  await tab(g, "model")
+  test.ok((await g.locator("#panel").innerText()).includes("How it acts"))
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 90000})
+  let words = (await g.locator("main").innerText()).replace(RegExp("\\s+", "g"), " ")
+  test.ok(words.includes("μB"), words.slice(0, 600))
   await g.context().close()
 })
 await part("a nanotube in a magnetic field: ready project, units, k.p theory and levels", async fn() {

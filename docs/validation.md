@@ -47,3 +47,17 @@ The last value does not agree. The straight line of the paper's own Fig. 10 give
 | VelloTB, Hoffmann's general parameters | 0.95 |
 | DFT, common functionals ([Einollahzadeh et al.](https://doi.org/10.1016/j.ssc.2015.12.012)) | 2.21 to 2.36 |
 | DFT, HSE06 ([Zhang et al.](https://doi.org/10.1073/pnas.1416591112)) | 3.25 |
+
+`papers/goldene.velo` repeats the DFT work of F. M. de Vasconcelos et al. on gold one atom thick ([arXiv:2610.30010](https://arxiv.org/abs/2610.30010)). The model `goldene` was fitted to the bands of the sheet and of four ribbons, read from the graphs of the paper; the other widths are predictions. [The page](https://iagolirapasssos.github.io/vello-tb/goldene/) has every figure.
+
+| Goldene | Paper (DFT) | VelloTB | In the fit |
+|---|---|---|---|
+| Bands of the sheet, mean distance (eV) | | 0.045 | yes |
+| Bands of 3-A, 6-A, 4-Z, 8-Z (eV) | | 0.069, 0.078, 0.064, 0.047 | yes |
+| Bands of 9-A, 12-A, 12-Z, 16-Z (eV) | | 0.050, 0.039, 0.055, 0.036 | no |
+| Gap of 4-Z (eV) | 0.77 | 0.61 | yes |
+| Energy of 12-A above the sheet (eV/atom), `gold-nrl` of 1996 | about 0.20 | 0.20 | no |
+| Energy of 20-Z above the sheet (eV/atom), `gold-nrl` of 1996 | about 0.80 | 0.23 | no |
+| Magnetic energy of 5-Z, 8-Z, 13-Z (meV) | -34.0, -5.5, -22.8 | -33.4, 2.2, -4.4 | 5-Z only |
+
+The energies of the even zigzag ribbons and the magnetism of 6-Z, 8-Z and 15-Z do not agree.

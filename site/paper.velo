@@ -13,6 +13,7 @@ pub let PAPER_STYLE = """<style>
 main.doc ul+p,main.doc ol+p\{margin-top:16px\}main.doc strong\{font-weight:600\}main.doc h3.part\{border:0;padding:0;font-size:18px;margin:32px 0 8px\}main.doc p+h3.part\{margin-top:32px\}
 .formula\{display:flex;align-items:center;gap:18px;padding:8px 0;margin:12px 0;scroll-margin-top:20px\}.formula>div\{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;padding:3px 0\}.formula .katex-display\{margin:0;text-align:left\}.formula .katex-display>.katex\{text-align:left\}.formula>a\{color:var(--soft);text-decoration:none;font-size:14.5px;font-variant-numeric:tabular-nums\}.katex\{font-size:1.06em\}
 main.doc p.where\{font-size:14px;color:var(--soft);border-left:2px solid var(--rule);padding:2px 0 2px 14px;margin:18px 0\}
+.figs.many\{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px\}.figs.many figure\{padding:10px 12px\}
 main.doc p code,main.doc li code\{font-size:.92em;background:var(--face);border:1px solid var(--rule);border-radius:4px;padding:0 4px\}main.doc ol\{padding-left:22px\}main.doc ol li+li\{margin-top:5px\}
 .refs\{font-size:14px;padding-left:30px\}.refs li\{overflow-wrap:anywhere\}.refs li::marker\{color:var(--soft);font-variant-numeric:tabular-nums\}
 .words th,.words td\{text-align:left!important;vertical-align:top\}.words td:first-child\{min-width:180px\}
@@ -23,8 +24,8 @@ main.doc p code,main.doc li code\{font-size:.92em;background:var(--face);border:
 </style>"""
 # the few words inside equations
 let WORDS = {
-  pt: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(camada \}"], ["\\text\{or\}", "\\text\{ou\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{célula\}\}"], ["\\text\{out\}", "\\text\{sai\}"]],
-  es: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(capa \}"], ["\\text\{or\}", "\\text\{o\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{celda\}\}"], ["\\text\{out\}", "\\text\{sale\}"]]
+  pt: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(camada \}"], ["\\text\{or\}", "\\text\{ou\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{célula\}\}"], ["\\text\{out\}", "\\text\{sai\}"], ["\\text\{with spin\}", "\\text\{com spin\}"], ["\\text\{without spin\}", "\\text\{sem spin\}"], ["\\text\{atom\}", "\\text\{átomo\}"]],
+  es: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(capa \}"], ["\\text\{or\}", "\\text\{o\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{celda\}\}"], ["\\text\{out\}", "\\text\{sale\}"], ["\\text\{with spin\}", "\\text\{con espín\}"], ["\\text\{without spin\}", "\\text\{sin espín\}"], ["\\text\{atom\}", "\\text\{átomo\}"]]
 }
 pub fn load(name, lang, numbers = {}) {
   let eqs = {}
@@ -75,17 +76,19 @@ pub fn to_html(p, parts) {
     let [kind, what] = name.split(":")
     if kind == "eq" { return "<div class=\"formula\" id=\"eq-{place[what]}\"><div>{formula(p.eqs[what], true)}</div><a href=\"#eq-{place[what]}\">({place[what]})</a></div>" }
     if kind == "fig" { let list = parts.figures(what)
-      return "<div class=\"figs{list.length == 1 ? " one" : ""}\">{list.map(f => html_figure(f, list.length == 1 ? 760 : 560, list.length == 1 ? 420 : 390, p)).join("")}</div>" }
+      # many small pictures of the same kind go side by side
+      let [kind_, w, h] = list.length == 1 ? [" one", 760, 420] : list.length > 6 ? [" many", 300, 270] : list.length == 3 ? [" three", 420, 360] : ["", 560, 390]
+      return "<div class=\"figs{kind_}\">{list.map(f => html_figure(f, w, h, p)).join("")}</div>" }
     if kind == "table" { let rows = parts.tables(what)
       return "<div class=\"tab words\"><table><tr>{rows[0].map(c => "<th>{inline(with_numbers(c, p))}</th>").join("")}</tr>{rows.slice(1).map(r => "<tr>{r.map(c => "<td>{inline(with_numbers(c, p))}</td>").join("")}</tr>").join("")}</table></div>" }
-    if kind == "code" { return listing(parts.code[what], parts.code_title ?? "") }
+    if kind == "code" { return listing(parts.code[what], (parts.code_title is str ? parts.code_title : (parts.code_title ?? {})[what]) ?? "") }
     return parts.more(name)
   }).replaceAll("\u0003", "[").replaceAll("\u0004", "]")
 }
 
 # ---------- LaTeX ----------
 let INK = ["1B7F6E", "C4561D", "2F6FB3", "8A5BB5", "B8860B", "B03A5B", "4C4C4C"]
-let SIGNS = [["μ", "$\\mu$"], ["π", "$\\pi$"], ["σ", "$\\sigma$"], ["²", "\\textsuperscript\{2\}"], ["³", "\\textsuperscript\{3\}"], ["⁵", "\\textsuperscript\{5\}"], ["⁷", "\\textsuperscript\{7\}"], ["⁻⁻", "\\textsuperscript\{2$-$\}"], ["⁻", "\\textsuperscript\{$-$\}"], ["·", "$\\cdot$"], ["Å", "\\AA\{\}"], ["−", "$-$"], ["×", "$\\times$"], ["′", "$'$"], ["≈", "$\\approx$"], ["±", "$\\pm$"], ["Γ", "$\\Gamma$"], ["“", "``"], ["”", "''"], ["∝", "$\\propto$"], ["γ", "$\\gamma$"]] + Array.from("₀₁₂₃₄₅₆₇₈₉").map((x, i) => [x, "\\textsubscript\{{i}\}"])
+let SIGNS = [["₋", "\\textsubscript\{$-$\}"], ["μ", "$\\mu$"], ["π", "$\\pi$"], ["σ", "$\\sigma$"], ["²", "\\textsuperscript\{2\}"], ["³", "\\textsuperscript\{3\}"], ["⁵", "\\textsuperscript\{5\}"], ["⁷", "\\textsuperscript\{7\}"], ["⁻⁻", "\\textsuperscript\{2$-$\}"], ["⁻", "\\textsuperscript\{$-$\}"], ["·", "$\\cdot$"], ["Å", "\\AA\{\}"], ["−", "$-$"], ["×", "$\\times$"], ["′", "$'$"], ["≈", "$\\approx$"], ["±", "$\\pm$"], ["Γ", "$\\Gamma$"], ["“", "``"], ["”", "''"], ["∝", "$\\propto$"], ["γ", "$\\gamma$"]] + Array.from("₀₁₂₃₄₅₆₇₈₉").map((x, i) => [x, "\\textsubscript\{{i}\}"])
 fn plain(s) { var x = str(s).replace(RegExp("\"([^\"]*)\"", "g"), "“$1”").replace(RegExp("[&%#_\{\}]", "g"), "\\$&").replaceAll("^", "\\^\{\}").replaceAll("~", "\\~\{\}")
   for q in SIGNS { x = x.replaceAll(q[0], q[1]) }
   return x }
@@ -96,7 +99,7 @@ fn tex_inline(text, p, root) {
   var s = text.replace(RegExp("`([^`]+)`", "g"), (_, x) => keep("\\texttt\{{plain(x)}\}")).replace(RegExp("\\$([^$]+)\\$", "g"), (_, x) => keep("${x}$"))
   s = s.replace(RegExp("\\(eq:([\\w-]+)\\)", "g"), (_, e) => keep("\\eqref\{eq:{e}\}")).replace(RegExp(" ?\\[@([\\w,]+)\\]", "g"), (_, k) => { for q in k.split(",") { number_of(p, q) }
     return keep("~\\cite\{{k}\}") })
-  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{to.replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words)}\}"))
+  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{to.replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words).replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")}\}"))
   s = plain(s)
   s = s.replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")
   while s.includes("\u0001") { s = s.replace(RegExp("\u0001(\\d+)\u0002", "g"), (_, i) => kept[Number(i)]) }
@@ -108,16 +111,22 @@ fn tex_ref(k) {
   return "\\bibitem\{{k}\} {plain(listed(r))}. {plain(r.title)}. {where}." + (r.doi == nil ? "" : " \\href\{https://doi.org/{r.doi.replaceAll("%", "\\%")}\}\{doi:{plain(r.doi)}\}")
 }
 # the same picture that the page shows, with pgfplots
-fn tex_figure(f, wide, p) {
+fn tex_figure(f, wide, p, small = 0) {
   let s = f.spec
   let out = []
-  let n = v => Number(v.toFixed(5))
+  let n = v => Number(v.toFixed(Math.abs(v) < 0.1 ? 5 : 3))
+  # lines of the same look are one plot with holes between them: LaTeX takes minutes for hundreds of plots
+  let plots = Map()
   for l in s.lines ?? [] { let pts = l.x.map((x, i) => [x, l.y[i]]).filter(q => q[1] >= s.y[0] - (s.y[1] - s.y[0]) and q[1] <= s.y[1] + (s.y[1] - s.y[0]))
-    out.push("\\addplot[color=ink{l.series ?? 0},line width={(l.wide ?? 1.4) * 0.6}pt{l.dash == true ? ",dashed" : ""}] coordinates \{{pts.map(q => "({n(q[0])},{n(q[1])})").join(" ")}\};") }
-  for d in s.dots ?? [] { out.push("\\addplot[only marks,mark=*,mark size={(d.r ?? 3) * 0.5}pt,color=ink{d.series ?? 0}] coordinates \{{d.x.map((x, i) => "({n(x)},{n(d.y[i])})").join(" ")}\};") }
+    let look = "color=ink{l.series ?? 0},line width={Number(((l.wide ?? 1.4) * 0.6).toFixed(2))}pt{l.dash == true ? ",dashed" : ""}"
+    if pts.length > 1 { plots.set(look, (plots.get(look) ?? []) + [pts.map(q => "({n(q[0])},{n(q[1])})").join(" ")]) } }
+  for q in Array.from(plots.entries()) { out.push("\\addplot[{q[0]}] coordinates \{{q[1].join(" (nan,nan) ")}\};") }
+  let dots = (s.dots ?? []).flatMap(d => d.r is list ? Array.from(set(d.r)).filter(r => r > 0).map(r => { let q = d.r.map((x, i) => [x, i]).filter(x => x[0] == r).map(x => x[1])
+    return {series: d.series, r: r, x: q.map(i => d.x[i]), y: q.map(i => d.y[i])} }) : [d])
+  for d in dots { out.push("\\addplot[only marks,mark=*,mark size={(d.r ?? 3) * 0.5}pt,color=ink{d.series ?? 0}] coordinates \{{d.x.map((x, i) => "({n(x)},{n(d.y[i])})").join(" ")}\};") }
   let marks = s.marks == nil ? "" : ",xtick=\{{s.marks.map(m => n(m.x)).join(",")}\},xticklabels=\{{s.marks.map(m => m.name == "G" ? "$\\Gamma$" : m.name).join(",")}\},xmajorgrids"
   let keys_ = (f.keys ?? []).map(k => (k.at(3) == true ? "\\textcolor\{ink{k[0]}\}\{$\\bullet$\}" : "\\textcolor\{ink{k[0]}\}\{\\rule[0.5ex]\{1.1em\}\{1.1pt\}\}") + "~{plain(k[1])}" + (k.at(2) == true ? " (- -)" : "")).join("\\quad ")
-  return "\\begin\{tikzpicture\}\\begin\{axis\}[scale only axis,width={wide ? "12.5" : "6.0"}cm,height={wide ? "6.2" : "4.6"}cm,xmin={s.x[0]},xmax={s.x[1]},ymin={s.y[0]},ymax={s.y[1]},xlabel=\{{plain(s.xlabel ?? "")}\},ylabel=\{{plain(s.ylabel ?? "")}\},tick label style=\{font=\\footnotesize\},label style=\{font=\\small\}{marks}]\n{out.join("\n")}\n\\end\{axis\}\\end\{tikzpicture\}" + (keys_ == "" ? "" : "\n\n\{\\footnotesize {keys_}\}")
+  return "\\begin\{tikzpicture\}\\begin\{axis\}[unbounded coords=jump,scale only axis,width={wide ? "12.5" : small > 0 ? "3.6" : "6.0"}cm,height={wide ? "6.2" : small > 0 ? small : "4.6"}cm,xmin={s.x[0]},xmax={s.x[1]},ymin={s.y[0]},ymax={s.y[1]},xlabel=\{{plain(s.xlabel ?? "")}\},ylabel=\{{plain(s.ylabel ?? "")}\},tick label style=\{font=\\footnotesize\},label style=\{font=\\small\}{marks}]\n{out.join("\n")}\n\\end\{axis\}\\end\{tikzpicture\}" + (keys_ == "" ? "" : "\n\n\{\\footnotesize {keys_}\}")
 }
 pub fn to_latex(p, parts, about) {
   let t = t3(p.lang)
@@ -139,10 +148,10 @@ pub fn to_latex(p, parts, about) {
       let [kind, what] = hole[1].split(":")
       if kind == "eq" { body.push("\\begin\{equation\}\\label\{eq:{what}\}\n{p.eqs[what].length > 150 and not p.eqs[what].includes("aligned") ? "\\resizebox\{\\ifdim\\width>0.93\\linewidth 0.93\\linewidth\\else\\width\\fi\}\{!\}\{$\\displaystyle {p.eqs[what]}$\}" : p.eqs[what]}\n\\end\{equation\}") }
       else if kind == "fig" { let list = parts.figures(what)
-        body.push("\\begin\{figure\}[htbp]\\centering\n{list.map(f => list.length == 1 ? tex_figure(f, true, p) : "\\begin\{minipage\}[t]\{0.49\\textwidth\}\\centering {tex_figure(f, false, p)}\\end\{minipage\}").join("\\hfill\n")}\n\\caption\{{list.map(f => say(f.title) + "." + (f.note == nil ? "" : " " + say(f.note))).join(" ")}\}\n\\end\{figure\}") }
+        body.push("\\begin\{figure\}[htbp]\\centering\n{list.map(f => list.length == 1 ? tex_figure(f, true, p) : list.length > 2 ? "\\begin\{minipage\}[t]\{{list.length == 4 ? "0.49" : "0.325"}\\textwidth\}\\centering\{\\footnotesize {say(f.title)}\}\\par {tex_figure(f, false, p, list.length == 4 ? 0 : list.length > 12 ? 2.75 : 3.3)}\\end\{minipage\}" : "\\begin\{minipage\}[t]\{0.49\\textwidth\}\\centering {tex_figure(f, false, p)}\\end\{minipage\}").join("\\hfill\n")}\n\\caption\{{list[0].about == nil ? "" : say(list[0].about) + " "}{list.map(f => say(f.title) + "." + (f.note == nil ? "" : " " + say(f.note))).join(" ")}\}\n\\end\{figure\}") }
       else if kind == "table" { let rows = parts.tables(what)
-        body.push("\\begin\{center\}\\small\\begin\{tabularx\}\{\\textwidth\}\{@\{\}X{"l".repeat(rows[0].length - 2)}p\{0.27\\textwidth\}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(1).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}") }
-      else if kind == "code" { body.push("\\begin\{footnotesize\}\\begin\{verbatim\}\n{parts.code[what].trimEnd().replaceAll("Å", "A").replaceAll("\t", "  ")}\n\\end\{verbatim\}\\end\{footnotesize\}") }
+        body.push("\\begin\{center\}\\small\\begin\{tabularx\}\{\\textwidth\}\{@\{\}X{rows[0].length > 4 ? "l".repeat(rows[0].length - 1) : "l".repeat(rows[0].length - 2) + "p\{0.27\\textwidth\}"}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(1).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}") }
+      else if kind == "code" { body.push("\\begin\{footnotesize\}\\begin\{verbatim\}\n{parts.code[what].trimEnd().replaceAll("Å", "A").replaceAll("A√3", "A sqrt(3)").replaceAll("μ", "u").replaceAll("\t", "  ")}\n\\end\{verbatim\}\\end\{footnotesize\}") }
       continue }
     if l.startsWith("# ") { title = l.slice(2)
       i += 1

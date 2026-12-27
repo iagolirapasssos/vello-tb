@@ -1,0 +1,35 @@
+# goldene-structures.velo - the sheet and the ribbons of goldene, atom by atom.
+# The names and the widths are those of F. M. de Vasconcelos et al.,
+# arXiv:2610.30010 (2026): Na and Nz count the lines of atoms across the ribbon.
+use "../src/tb/tightbinding" as tb
+
+pub let A = 2.59381            # distance between neighbours in the paper, in Å
+let H = A * Math.sqrt(3) / 2   # height of a triangle of atoms
+
+# the sheet: one gold atom in each cell, with six neighbours
+pub fn goldene() = tb.build({
+  kind: "crystal", title: "goldene", pbc: [true, true, false],
+  cell: [[A, 0, 0], [-A / 2, H, 0], [0, 0, 20]],
+  atoms: [["Au", 0, 0, 0]]
+})
+
+# armchair, Na lines: the edge is a straight row and the ribbon repeats every A
+pub fn armchair(n) {
+  let atoms = []
+  for i in 0..n { atoms.push(["Au", i % 2 == 0 ? 0.0 : 0.5, i * H, 0.0]) }
+  return ribbon("{n}-AGOLDNR", A, atoms.map(a => [a[0], a[1] * A, a[2], a[3]]))
+}
+
+# zigzag, Nz lines: the edge steps in and out and the ribbon repeats every A√3
+pub fn zigzag(n) {
+  let atoms = []
+  for i in 0..n { atoms.push(["Au", i % 2 == 0 ? 0.0 : H, i * A / 2, 0.0]) }
+  return ribbon("{n}-ZGOLDNR", 2 * H, atoms)
+}
+
+# a cell that repeats along x only; atoms are [element, x, y, z] in Å
+fn ribbon(name, length, atoms) = tb.build({
+  kind: "crystal", title: name, pbc: [true, false, false],
+  cell: [[length, 0, 0], [0, 60, 0], [0, 0, 20]],
+  atoms: atoms.map(a => ({el: a[0], pos: a.slice(1)}))
+})

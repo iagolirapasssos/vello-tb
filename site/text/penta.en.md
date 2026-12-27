@@ -4,6 +4,8 @@
 
 [[downloads]]
 
+**The original:** [T.-K.-Q. Nguyen, T.-T. Vu and V.-T. Tran, *Tight-binding description for the electronic band structure of penta-graphene*, Semicond. Sci. Technol. **35**, 095037 (2020)](https://doi.org/10.1088/1361-6641/ab98d9). The fitted model and the results of that paper belong to its authors, and the credit is theirs. This page is not new research. It is here only to show how accurate the tool is, with calculations, graphs and code of our own.
+
 We read only the abstract of the 2020 paper, because the full text is behind a paywall. So this page does not repeat its tables or compare curve with curve. The numbers of the other works come from open texts, and every number marked “VelloTB” was calculated here.
 
 ## 1. The material
@@ -13,6 +15,10 @@ Penta-graphene is a sheet of carbon made only of pentagons, proposed in 2015 [@z
 [[fig:structure]]
 
 [[projects]]
+
+The whole structure, atom by atom, in VelloScript. It is the same sheet that the button above opens:
+
+[[code:sheet]]
 
 ## 2. What the work of 2020 did
 

@@ -19,7 +19,7 @@ model:
 terms:
   scc: {on: true, mixing: broyden, alpha: 0.3, tolerance: 0.000001}
   soc: false
-  hubbard: {on: false, u: 2.7, start: antiferro}
+  hubbard: {on: false, u: 2.7, start: antiferro}       # kind: stoner for the exchange of d metals
 fields: {electric: [0, 0.05, 0], magnetic: 0, direction: z, doping: 0}
 ```
 
@@ -46,6 +46,8 @@ Which atoms: `atoms: [1, 5]` (numbers from 1), or `fraction`, or `count`, with `
 ## Model
 
 `species.X` has `basis` (s, pz, p, sp2, sp3, sp3s*, d5, sp3d5, sp3d5s*, sp3d5f7) or `orbitals`, a list of `{shell, l, m, e, e_up, e_down}`; `onsite` energies by shell or by orbital; `electrons`; `soc` (λ by shell); `hubbard` (U by shell); `gamma_u` (U for the charges).
+
+`terms.hubbard` has two kinds. `orbital`, the usual one, is `U n↑ n↓` inside each orbital, good for the π electrons of carbon. `stoner` lets the spins of all the orbitals of an atom see its whole moment, with levels shifted by `∓ I m / 2`, where `I` is written in `u`: it suits d metals and leaves the bands as they are when there is no moment.
 
 `pairs.A-B` has `values` for the two-center integrals (`ss_sigma`, `sp_sigma`, `pp_pi`, `dd_delta`, `s*p_sigma`...). A list gives one value for each shell of neighbours. `overlap` has the same names. `radial.type` says how they change with the distance:
 

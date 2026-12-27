@@ -1,0 +1,156 @@
+# goldene.velo - the figures and tables of "Electronic, structural and magnetic properties of goldene nanoribbons"
+# (F. M. de Vasconcelos and others, arXiv:2610.30010, a DFT work) computed again with tight binding:
+#   velo run --release papers/goldene.velo              every part (some minutes)
+#   velo run --release papers/goldene.velo sheet        one part
+#   velo run --release papers/goldene.velo spin 5 8     the ribbons of these widths with spin
+# Each part writes papers/data/goldene-NAME.json. papers/data/goldene-dft.json holds a few points read by us from the
+# curves of the paper, only to be compared with ours.
+use fs
+use "../src/tb/tightbinding" as tb
+use "./goldene-structures" { A, goldene, armchair, zigzag }
+
+let MODEL = tb.model_of("goldene")       # fitted to the bands of the sheet and of 3-A, 6-A, 4-Z and 8-Z
+let ENERGY = tb.model_of("gold-nrl")     # published in 1996 for bulk gold: total energies, nothing fitted here
+let STONER = 1.62                        # exchange inside each atom, in eV: gives the -34 meV of 5-Z, the only spin number used
+let D_SHELL = ["dxy", "dyz", "dz2", "dxz", "dx2-y2"]
+let SHOWN = {armchair: [3, 6, 9, 12], zigzag: [4, 8, 12, 16]}
+let SM = {kind: "fermi", width: 0.01}
+fn short(x, n = 3) = Number(x.toFixed(n))
+fn line(from: float, to: float, many: int) = Array.from({length: many}, (_, i) => from + (to - from) * i / (many - 1))
+# rows of levels, one for each k, turned into bands; only those that cross the window
+fn bands(rows, mu, window) = Array.from(rows[0], (_, b) => rows.map(r => short(r[b] - mu))).filter(l => Math.min(...l) < window[1] and Math.max(...l) > window[0])
+fn named(sys, atoms, names) { let out = []
+  for a, o in sys.orbs { if atoms.includes(sys.site[a]) and names.includes(o.name) { out.push(a) } }
+  return out }
+# a density of states for each `atoms` atoms, small enough to keep in a file
+fn density(sys, levels, E, mu, width, groups, atoms) { let d = tb.dos(sys, levels, E.map(e => e + mu), width, groups)
+  let out = {total: Array.from(d.total, x => short(x / atoms))}
+  for g, row in d.parts { out[g] = Array.from(row, x => short(x / atoms)) }
+  return out }
+# the atoms of the two edges and those in the middle of the ribbon
+fn regions(n) = {edge: [0, n - 1], center: n % 2 == 1 ? [(n - 1) / 2] : [n / 2 - 1, n / 2]}
+
+async fn sheet() {
+  let s = goldene()
+  let sys = tb.assemble(s, MODEL)
+  let g = await tb.ground(sys, {mesh: tb.mesh(s, [36, 36, 1]), smearing: SM, terms: {}, weights: true})
+  let way = tb.path(s, "G-M-K-G", 40)
+  let E = line(-5.5, 5.5, 221)
+  let fine = tb.mesh(s, [60, 60, 1])
+  let levels = fine.k.map((k, i) => tb.levels_at(sys, k, 0, true) + {weight: fine.w[i]})
+  let d = density(sys, levels, E, g.mu, 0.08, {d: named(sys, [0], D_SHELL), s: named(sys, [0], ["s"])}, 1)
+  # the two bands that cross the Fermi level, over a square of the reciprocal plane
+  let G = s.reciprocal()
+  let far = 1.62
+  let side = line(-far, far, 45)
+  let at = (x, y) => [(x * s.cell[0][0] + y * s.cell[0][1]) / (2 * Math.PI), (x * s.cell[1][0] + y * s.cell[1][1]) / (2 * Math.PI), 0]
+  let plane = side.map(y => side.map(x => Array.from(tb.levels_at(sys, at(x, y), 0, false).e.slice(4, 6), e => short(e - g.mu))))
+  return {mu: g.mu, x: way.x.map(x => short(x, 4)), marks: way.marks, bands: bands(way.k.map(k => tb.levels_at(sys, k, 0, false).e), g.mu, [-9, 7]), dos: d, energies: E.map(e => short(e)), side: side.map(x => short(x)), plane: plane,
+    d_electrons: short(named(sys, [0], D_SHELL).reduce((t, a) => t + g.up[a] + g.down[a], 0.0))}
+}
+# one ribbon without spin: bands, gap, and for the widths shown in the paper also densities of states and populations
+async fn ribbon(s, n, full) {
+  let sys = tb.assemble(s, MODEL)
+  let g = await tb.ground(sys, {mesh: tb.mesh(s, [48, 1, 1]), smearing: SM, terms: {}, weights: full})
+  let ks = line(0.0, 0.5, 41)
+  let rows = ks.map(k => tb.levels_at(sys, [k, 0, 0], 0, false).e)
+  let pairs = 11 * n / 2
+  let gap = n % 2 == 1 ? 0.0 : Math.max(0.0, Math.min(...rows.map(r => r[pairs])) - Math.max(...rows.map(r => r[pairs - 1])))
+  let mu = gap > 0.02 ? (Math.min(...rows.map(r => r[pairs])) + Math.max(...rows.map(r => r[pairs - 1]))) / 2 : g.mu
+  let out = {n: n, gap: short(gap), mu: short(mu, 4), bands: bands(rows, mu, [-2.05, 2.05])}
+  if not full { return out }
+  let zone = regions(n)
+  let all = Array.from({length: n}, (_, i) => i)
+  let groups = {d: named(sys, all, D_SHELL), s: named(sys, all, ["s"]), edge: named(sys, zone.edge, D_SHELL), center: named(sys, zone.center, D_SHELL)}
+  let E = line(-6.0, 2.5, 171)
+  let fine = tb.mesh(s, [120, 1, 1])
+  let levels = fine.k.map((k, i) => tb.levels_at(sys, k, 0, true) + {weight: fine.w[i]})
+  out.energies = E.map(e => short(e))
+  out.dos = density(sys, levels, E, mu, 0.06, groups, 1)
+  out.share = {edge: zone.edge.length, center: zone.center.length}
+  # electrons in each 5d orbital, at the edge and in the middle
+  out.shell = {}
+  for where, atoms in zone { out.shell[where] = D_SHELL.map(o => short(named(sys, atoms, [o]).reduce((t, a) => t + g.up[a] + g.down[a], 0.0) / atoms.length)) }
+  # where the states nearest to the Fermi level are: their weight on each atom, for one interval below and one above
+  let near = (from, to) => { let w = all.map(_ => 0.0)
+    for r in levels { for b, e in r.e { if e - mu >= from and e - mu <= to { for a in 0..sys.n { w[sys.site[a]] += r.w[b * sys.n + a] * r.weight } } } }
+    let top = Math.max(...w)
+    return top == 0 ? w : w.map(x => short(x / top)) }
+  if gap > 0.02 { let top = gap / 2
+    out.below = near(-top - 0.1, 0.0)
+    out.above = near(0.0, top + 0.1) }
+  else { out.at_fermi = near(-0.05, 0.05) }
+  return out
+}
+async fn widths(kind, build, from, to) { let list = []
+  for n in from..=to { list.push(await ribbon(build(n), n, SHOWN[kind].includes(n))) }
+  return list }
+# the energy that holds each structure together, for each atom
+async fn energy() {
+  let one = tb.build({kind: "crystal", cell: [[30, 0, 0], [0, 30, 0], [0, 0, 30]], pbc: [false, false, false], atoms: [["Au", 0, 0, 0]]})
+  let of = async (s, mesh) => { let g = await tb.ground(tb.assemble(s, ENERGY), {mesh: tb.mesh(s, mesh), smearing: SM, terms: {}, weights: false})
+    return g.energy.free / s.count() }
+  let atom = await of(one, [1, 1, 1])
+  let list = async (build, from, to) => { let out = []
+    for n in from..=to { out.push([n, short(await of(build(n), [36, 1, 1]) - atom, 4)]) }
+    return out }
+  return {atom: short(atom, 4), sheet: short(await of(goldene(), [30, 30, 1]) - atom, 4), armchair: await list(armchair, 2, 12), zigzag: await list(zigzag, 3, 20)}
+}
+# a zigzag ribbon with spin. The loop starts from parallel moments and may lose them
+async fn spin(n) {
+  let s = zigzag(n)
+  let mesh = tb.mesh(s, [n < 8 ? 48 : 32, 1, 1])
+  let plain = await tb.ground(tb.assemble(s, MODEL), {mesh: mesh, smearing: SM, terms: {}, weights: false})
+  let terms = {hubbard: {on: true, kind: "stoner", u: STONER, start: "ferro", moment: 0.3, tolerance: 1e-4, steps: 150, alpha: n == 3 or n == 13 ? 0.08 : 0.2}}
+  let sys = tb.assemble(s, MODEL, terms)
+  let g = await tb.ground(sys, {mesh: mesh, smearing: SM, terms: terms})
+  let ks = line(0.0, 0.5, 31)
+  let rows = [0, 1].map(c => ks.map(k => tb.levels_at(sys, [k, 0, 0], c, false).e))
+  let gap = c => { let up = Math.min(...rows[c].map(r => Math.min(...Array.from(r).filter(e => e > g.mu))))
+    let low = Math.max(...rows[c].map(r => Math.max(...Array.from(r).filter(e => e <= g.mu))))
+    return short(Math.max(0, up - low)) }
+  return {n: n, moment: short(g.moment.reduce((a, b) => a + b, 0.0)), energy: short((g.energy.free - plain.energy.free) * 1000, 3), atoms: g.moment.map(m => short(m)), gaps: [gap(0), gap(1)], converged: g.converged, up: bands(rows[0], g.mu, [-1.05, 1.05]), down: bands(rows[1], g.mu, [-1.05, 1.05])}
+}
+# how far our bands are from the points read from the paper: at each k both lists are matched in order of energy, so a
+# point cannot simply take the nearest line
+fn matched(e, d) {
+  let far = 1e9
+  var row = Array.from({length: e.length + 1}, () => [])
+  var cost = Array.from({length: e.length + 1}, () => 0.0)
+  for y in d { let next = [far]
+    let kept = [[]]
+    for j in 0..e.length { let take_ = cost[j] + Math.min(1.5, Math.abs(e[j] - y))
+      if take_ < next[j] { next.push(take_)
+        kept.push(row[j] + [e[j] - y]) } else { next.push(next[j])
+        kept.push(kept[j]) } }
+    cost = next
+    row = kept }
+  return row[e.length]
+}
+fn compare() {
+  let points = JSON.parse(fs.read("papers/data/goldene-dft.json"))
+  let read = name => JSON.parse(fs.read("papers/data/goldene-{name}.json"))
+  let out = {}
+  for name, list in points {
+    let build = name == "sheet" ? goldene() : name[0] == "a" ? armchair(int(name.slice(1))) : zigzag(int(name.slice(1)))
+    let sys = tb.assemble(build, MODEL)
+    let r = name == "sheet" ? read("sheet") : read(name[0] == "a" ? "armchair" : "zigzag").find(x => x.n == int(name.slice(1)))
+    let at = x => name != "sheet" ? [x, 0, 0] : x <= 1 ? [x / 2, 0, 0] : x <= 2 ? [0.5 - (x - 1) / 6, (x - 1) / 3, 0] : [(3 - x) / 3, (3 - x) / 3, 0]
+    let miss = []
+    for x in Array.from(set(list.map(q => q[0]))) { let e = Array.from(tb.levels_at(sys, at(x), 0, false).e, v => v - r.mu)
+      for m in matched(e, list.filter(q => q[0] == x).map(q => q[1])) { miss.push(Math.abs(m)) } }
+    out[name] = {mean: short(miss.reduce((a, b) => a + b, 0.0) / miss.length), points: miss.length}
+    print(name, out[name].mean, out[name].points)
+  }
+  return out
+}
+let PARTS = {sheet: sheet, armchair: () => widths("armchair", armchair, 2, 12), zigzag: () => widths("zigzag", zigzag, 3, 20), energy: energy, compare: compare}
+let save = (name, data) => fs.write("papers/data/goldene-{name}.json", JSON.stringify(data))
+for name in keys(PARTS) { if argv.length == 0 or argv.includes(name) { save(name, await PARTS[name]())
+  print(name, "done") } }
+if argv.length == 0 or argv[0] == "spin" { let list = argv.slice(1).map(x => int(x))
+  for n in (list.length > 0 ? list : Array.from({length: 18}, (_, i) => i + 3)) { let r = await spin(n)
+    # the file is read again just before writing, so two programs can share the widths
+    let old = fs.exists("papers/data/goldene-spin.json") ? JSON.parse(fs.read("papers/data/goldene-spin.json")) : []
+    save("spin", (old.filter(x => x.n != n) + [r]).sort((a, b) => a.n - b.n))
+    print(n, r.moment, r.energy, r.gaps.join(" "), r.converged) } }

@@ -1,0 +1,180 @@
+# goldene.velo - the article that repeats a DFT work on goldene and its ribbons with tight binding, to show how close
+# this program gets. The words are in site/text/goldene.*.md and the numbers in papers/data/goldene-*.json (made by
+# papers/goldene.velo). Every picture is ours; the points marked DFT were read by us from the curves of the paper.
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+fn data(name) = JSON.parse(fs.read("papers/data/goldene-{name}.json"))
+let D = {sheet: data("sheet"), armchair: data("armchair"), zigzag: data("zigzag"), energy: data("energy"), spin: data("spin"), dft: data("dft"), compare: data("compare")}
+let code = name => fs.read("papers/{name}.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")
+let CODE = {structures: code("goldene-structures"), bands: code("goldene-bands"), spin: code("goldene-spin")}
+let CODE_TITLE = {structures: "goldene-structures.velo", bands: "goldene-bands.velo", spin: "goldene-spin.velo"}
+
+# ---------- what the paper gives ----------
+# read by eye from its Fig. 2, in eV for each atom; the other numbers are printed in its text and tables
+let READ = {sheet: -4.656, armchair: [-3.47, -3.84, -4.06, -4.18, -4.26, -4.32, -4.36, -4.39, -4.42, -4.44, -4.46], zigzag: [-3.18, -3.57, -3.70, -3.38, -3.98, -3.55, -4.13, -3.66, -4.22, -3.73, -4.28, -3.78, -4.33, -3.81, -4.38, -3.83, -4.41, -3.86]}
+let GAPS = {4: 0.77, 8: 0.04}
+let EMAG = [0, 0, -33.969, 0.112, -0.002, -5.530, -0.001, -0.025, 0.004, -0.010, -22.832, -1.463, 0.002, 3.659, -0.017, 7.016, -0.002, -0.003]
+let MOMENT = {5: 1.0, 8: 0.59, 13: 0.82}
+# 5d electrons of the edge and of the middle: xy, yz, z2, xz, x2-y2
+let SHELL = {
+  armchair: {3: [[1.694, 1.972, 1.884, 1.945, 1.735], [1.775, 1.960, 1.858, 1.946, 1.636]], 6: [[1.764, 1.968, 1.881, 1.948, 1.696], [1.728, 1.954, 1.862, 1.949, 1.671]], 9: [[1.771, 1.969, 1.882, 1.949, 1.685], [1.734, 1.953, 1.862, 1.950, 1.665]], 12: [[1.767, 1.968, 1.881, 1.950, 1.692], [1.732, 1.953, 1.863, 1.950, 1.665]]},
+  zigzag: {4: [[1.715, 1.960, 1.877, 1.970, 1.836], [1.606, 1.944, 1.865, 1.966, 1.797]], 8: [[1.765, 1.963, 1.878, 1.966, 1.747], [1.656, 1.950, 1.863, 1.953, 1.729]], 12: [[1.823, 1.961, 1.869, 1.965, 1.712], [1.698, 1.955, 1.865, 1.951, 1.661]], 16: [[1.786, 1.961, 1.878, 1.965, 1.732], [1.677, 1.953, 1.866, 1.952, 1.682]]}
+}
+let A = 2.59381
+let H = A * Math.sqrt(3) / 2
+let SHOWN = {armchair: [3, 6, 9, 12], zigzag: [4, 8, 12, 16]}
+fn sum(list) = list.reduce((a, b) => a + b, 0.0)
+fn at(kind, n) = D[kind].find(r => r.n == n)
+fn spin_of(n) = D.spin.find(r => r.n == n)
+fn number(lang, v, d) { let x = v.toFixed(d).replace(RegExp("^-(0[.]?0*)$"), "$1").replace("-", "−")
+  return lang == "en" ? x : x.replace(".", ",") }
+fn numbers(lang) {
+  let n = (v, d) => number(lang, v, d)
+  let fitted = ["a3", "a6", "z4", "z8"].map(k => D.compare[k].mean)
+  let free = ["a9", "a12", "z12", "z16"].map(k => D.compare[k].mean)
+  let above = (kind, i) => D.energy[kind][i][1] - D.energy.sheet
+  return {sheet: n(D.compare.sheet.mean, 3), fitted: n(Math.max(...fitted), 2), free: n(Math.max(...free), 2), best: n(Math.min(...free), 2), gap4: n(at("zigzag", 4).gap, 2), gap8: n(at("zigzag", 8).gap, 2), cohesion: n(D.energy.sheet, 2),
+    a2: n(above("armchair", 0), 2), a12: n(above("armchair", 10), 2), z19: n(above("zigzag", 16), 2), z20: n(above("zigzag", 17), 2), e5: n(spin_of(5).energy, 1), e8: n(spin_of(8).energy, 1), e13: n(spin_of(13).energy, 1), e6: n(spin_of(6).energy, 1), e15: n(spin_of(15).energy, 1), m5: n(spin_of(5).moment, 2), m8: n(spin_of(8).moment, 2), m13: n(spin_of(13).moment, 2), up5: n(spin_of(5).gaps[0], 2), down5: n(spin_of(5).gaps[1], 2),
+    d_edge: n(sum(at("zigzag", 8).shell.edge), 2), d_center: n(sum(at("zigzag", 8).shell.center), 2)}
+}
+# the atoms of a ribbon, several cells long, and the lines between neighbours
+fn drawn(kind, n, cells) { let out = []
+  for c in 0..cells { for i in 0..n { out.push(kind == "zigzag" ? [2 * H * c + i % 2 * H, i * A / 2, i] : [A * c + i % 2 * A / 2, i * H, i]) } }
+  return out }
+fn bonds(atoms) { let out = []
+  for i in 0..atoms.length { for j in i + 1..atoms.length { if Math.hypot(atoms[i][0] - atoms[j][0], atoms[i][1] - atoms[j][1]) < A * 1.05 { out.push([atoms[i], atoms[j]]) } } }
+  return out }
+pub fn goldene_parts(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => number(lang, v, d)
+  let name = (kind, w) => "{w}-{kind == "zigzag" ? "Z" : "A"}"
+  let DFT = [1, t("DFT, read from the paper", "DFT, lido do artigo", "DFT, leído del artículo"), false, true]
+  let OURS = [0, "VelloTB"]
+  let zone = kind => [{x: 0, name: "G"}, {x: 0.5, name: kind == "zigzag" ? "Y" : "X"}]
+  let dots = (key, r = 2.6) => ({x: D.dft[key].map(p => p[0]), y: D.dft[key].map(p => p[1]), series: 1, r: r})
+  let lines = (list, xs, series, wide = 1.4) => list.map(y => ({x: xs, y: y, series: series, wide: wide}))
+  let ks = many => Array.from({length: many}, (_, i) => 0.5 * i / (many - 1))
+  let bands = (kind, w, points) => { let r = at(kind, w)
+    return {title: name(kind, w), keys: points ? [OURS, DFT] : nil, spec: {x: [0, 0.5], y: [-2, 2], xlabel: "", ylabel: "E (eV)", marks: zone(kind), lines: points ? lines(r.bands, ks(41), 0) : lines(r.bands.map(y => y.filter((_, i) => i % 2 == 0)), ks(21), 0, 1.0), dots: points ? [dots((kind == "zigzag" ? "z" : "a") + str(w))] : []}} }
+  # a ribbon with one number on each atom, drawn as the size of a circle
+  let ribbon = (kind, w, cells, title, note, layers) => { let atoms = drawn(kind, w, cells)
+    let wide = kind == "zigzag" ? (w - 1) * A / 2 : (w - 1) * H
+    let long = cells * (kind == "zigzag" ? 2 * H : A)
+    let room = Math.max(wide / 2 + 2, long * 0.33)
+    return {title: title, note: note, keys: layers.filter(l => l.words != nil).map(l => [l.series, l.words, false, true]), spec: {x: [-1.5, long + 0.5], y: [wide / 2 - room, wide / 2 + room], xlabel: "x (Å)", ylabel: "y (Å)", lines: bonds(atoms).map(b => ({x: b.map(p => p[0]), y: b.map(p => p[1]), series: 6, wide: 0.7})),
+      dots: layers.map(l => ({x: atoms.map(p => p[0]), y: atoms.map(p => p[1]), series: l.series, opacity: 0.9, r: atoms.map(p => l.size(l.values == nil ? 1.0 : l.values[p[2]]))}))}} }
+  let density = (r, curves, title) => ({title: title, keys: curves.map(c => [c[1], c[2]]), spec: {x: [-5, 2], y: [0, 1.08 * Math.max(...curves.map(c => Math.max(...c[0])))], xlabel: "E (eV)", ylabel: t("DOS (states/eV)", "DOS (estados/eV)", "DOS (estados/eV)"), lines: curves.map(c => ({x: r.energies, y: c[0], series: c[1], wide: 1.6}))}})
+  let whole = (kind, w) => { let r = at(kind, w)
+    return density(r, [[r.dos.total, 6, t("total", "total", "total")], [r.dos.d, 0, "5d"], [r.dos.s, 1, "6s"]], name(kind, w)) }
+  let places = (kind, w) => { let r = at(kind, w)
+    return density(r, [[r.dos.edge.map(v => v / r.share.edge), 0, t("edge atom", "átomo da borda", "átomo del borde")], [r.dos.center.map(v => v / r.share.center), 1, t("middle atom", "átomo do meio", "átomo del medio")]], name(kind, w)) }
+  let local = (kind, w) => { let r = at(kind, w)
+    let cells = kind == "zigzag" ? 5 : 8
+    let size = x => 1.0 + 6.0 * x
+    if r.at_fermi != nil { return [ribbon(kind, w, cells, name(kind, w) + ", " + t("at the Fermi level", "no nível de Fermi", "en el nivel de Fermi"), nil, [{series: 1, values: r.at_fermi, size: size}])] }
+    return [ribbon(kind, w, cells, name(kind, w) + ", " + t("top of the filled bands", "topo das bandas cheias", "tope de las bandas llenas"), nil, [{series: 0, values: r.below, size: size}]), ribbon(kind, w, cells, name(kind, w) + ", " + t("bottom of the empty bands", "fundo das bandas vazias", "fondo de las bandas vacías"), nil, [{series: 1, values: r.above, size: size}])] }
+  let spins = (w, plain) => { let r = spin_of(w)
+    return {title: name("zigzag", w), keys: plain ? nil : [[0, t("spin up", "spin para cima", "espín arriba")], [1, t("spin down", "spin para baixo", "espín abajo"), true]], note: plain ? "{n(r.moment)} μB" : t("Moment of {n(r.moment)} μB in each cell.", "Momento de {n(r.moment)} μB por célula.", "Momento de {n(r.moment)} μB por celda."), spec: {x: [0, 0.5], y: [-1, 1], xlabel: "", ylabel: "E (eV)", marks: zone("zigzag"), lines: lines(r.up, ks(31), 0, 1.6) + lines(r.down, ks(31), 1, 1.4).map(l => l + {dash: true})}} }
+  let pictures = what => {
+    if what == "structures" { let one = _ => 5.0
+      let net = []
+      for i in 0..6 { for j in 0..5 { net.push([A * i + j % 2 * A / 2, H * j, 0]) } }
+      return [{title: t("The sheet", "A folha", "La lámina"), note: t("One atom in each cell and six neighbours at {n(A)} Å.", "Um átomo por célula e seis vizinhos a {n(A)} Å.", "Un átomo por celda y seis vecinos a {n(A)} Å."), spec: {x: [-1.5, 15.5], y: [-1.6, 10.6], xlabel: "x (Å)", ylabel: "y (Å)", lines: bonds(net).map(b => ({x: b.map(p => p[0]), y: b.map(p => p[1]), series: 6, wide: 0.7})) + [{x: [2 * A, 3 * A, 2.5 * A, 1.5 * A, 2 * A], y: [0, 0, H, H, 0].map(v => v + 2 * H), series: 1, wide: 2}], dots: [{x: net.map(p => p[0]), y: net.map(p => p[1]), series: 4, r: 6}]}},
+        ribbon("armchair", 8, 9, t("8-A, armchair", "8-A, armchair", "8-A, armchair"), t("Straight edges. Each edge atom has four neighbours.", "Bordas retas. Cada átomo da borda tem quatro vizinhos.", "Bordes rectos. Cada átomo del borde tiene cuatro vecinos."), [{series: 4, size: one}]),
+        ribbon("zigzag", 12, 5, t("12-Z, zigzag", "12-Z, zigzag", "12-Z, zigzag"), t("The edge atoms have three and five neighbours in turn.", "Os átomos da borda têm três e cinco vizinhos, alternados.", "Los átomos del borde tienen tres y cinco vecinos, alternados."), [{series: 4, size: one}])] }
+    if what == "energy" { let draw = (kind, from, title) => ({title: title, keys: [OURS, DFT], spec: {x: [from - 1, READ[kind].length + from], y: [0, 1.8], xlabel: kind == "zigzag" ? "Nz" : "Na", ylabel: t("E − E of the sheet (eV/atom)", "E − E da folha (eV/átomo)", "E − E de la lámina (eV/átomo)"),
+        lines: [{x: D.energy[kind].map(e => e[0]), y: D.energy[kind].map(e => e[1] - D.energy.sheet), series: 0, wide: 1.8}], dots: [{x: D.energy[kind].map(e => e[0]), y: D.energy[kind].map(e => e[1] - D.energy.sheet), series: 0, r: 3}, {x: READ[kind].map((_, i) => i + from), y: READ[kind].map(e => e - READ.sheet), series: 1, r: 4}]}})
+      return [draw("armchair", 2, t("Armchair ribbons", "Fitas armchair", "Cintas armchair")), draw("zigzag", 3, t("Zigzag ribbons", "Fitas zigzag", "Cintas zigzag"))] }
+    if what == "sheet" { let s = D.sheet
+      # the points were read with 1 for each stretch of the path
+      let far = s.marks.map(m => m.x)
+      let place = x => { let i = Math.min(2, Math.floor(x))
+        return far[i] + (x - i) * (far[i + 1] - far[i]) }
+      return [{title: t("Bands of the sheet", "Bandas da folha", "Bandas de la lámina"), keys: [OURS, DFT], spec: {x: [0, far[3]], y: [-5, 5], xlabel: "", ylabel: "E (eV)", marks: s.marks, lines: lines(s.bands, s.x, 0, 1.8), dots: [{x: D.dft.sheet.map(p => place(p[0])), y: D.dft.sheet.map(p => p[1]), series: 1, r: 3}]}},
+        density({energies: s.energies, dos: s.dos}, [[s.dos.total, 6, t("total", "total", "total")], [s.dos.d, 0, "5d"], [s.dos.s, 1, "6s"]], t("Density of states of the sheet", "Densidade de estados da folha", "Densidad de estados de la lámina"))] }
+    if what == "surface" { let s = D.sheet
+      # the two bands that cross the Fermi level, seen from the side and a little from above
+      let turn = 0.5
+      let see = (i, j, e) => { let x = s.side[i]
+        let y = s.side[j]
+        return [x * Math.cos(turn) - y * Math.sin(turn), e + 0.42 * (x * Math.sin(turn) + y * Math.cos(turn))] }
+      let edge = 2 * Math.PI / (A * Math.sqrt(3)) + 1e-6
+      let inside = (x, y) => [30, 90, 150].every(d => Math.abs(x * Math.cos(d * Math.PI / 180) + y * Math.sin(d * Math.PI / 180)) <= edge)
+      let net = b => { let out = []
+        for i in 0..s.side.length { let one = s.side.map((_, j) => see(i, j, s.plane[j][i][b]))
+          let two = s.side.map((_, j) => see(j, i, s.plane[i][j][b]))
+          for pair in [[one, false], [two, true]] { let [l, turned] = pair
+            let kept = l.filter((_, j) => inside(s.side[turned ? j : i], s.side[turned ? i : j]))
+            if kept.length > 1 { out.push({x: kept.map(p => p[0]), y: kept.map(p => p[1]), series: b, wide: 0.8}) } } }
+        return out }
+      return [{title: t("The two bands that cross the Fermi level", "As duas bandas que cruzam o nível de Fermi", "Las dos bandas que cruzan el nivel de Fermi"), note: t("Energy over the first Brillouin zone, seen from the side and a little from above.", "Energia sobre a primeira zona de Brillouin, vista de lado e um pouco de cima.", "Energía sobre la primera zona de Brillouin, vista de lado y un poco desde arriba."), keys: [[0, t("fifth band", "quinta banda", "quinta banda")], [1, t("sixth band", "sexta banda", "sexta banda")]], spec: {x: [-1.8, 1.8], y: [-3, 5], xlabel: "k (Å⁻¹)", ylabel: "E (eV)", lines: net(0) + net(1)}}] }
+    for kind in ["armchair", "zigzag"] {
+      if what == kind + "-bands" { return SHOWN[kind].map(w => bands(kind, w, true)) }
+      if what == kind + "-dos" { return SHOWN[kind].map(w => whole(kind, w)) }
+      if what == kind + "-places" { return SHOWN[kind].map(w => places(kind, w)) }
+      if what == kind + "-local" { return SHOWN[kind].flatMap(w => local(kind, w)) }
+      if what == kind + "-all" { return D[kind].map(r => bands(kind, r.n, false)) }
+    }
+    if what == "gap" { let list = D.zigzag.filter(r => r.n <= 10)
+      let bars = (y, series, dash) => ({x: list.map(r => r.n), y: list.map(y), series: series, wide: 1.8, dash: dash})
+      return [{title: t("Gap of the zigzag ribbons", "Gap das fitas zigzag", "Gap de las cintas zigzag"), keys: [OURS, [1, t("DFT, from the paper", "DFT, do artigo", "DFT, del artículo"), false, true]], spec: {x: [2.5, 10.5], y: [-0.03, 0.9], xlabel: "Nz", ylabel: "Gap (eV)", lines: [bars(r => r.gap, 0, false)], dots: [{x: list.map(r => r.n), y: list.map(r => GAPS[r.n] ?? 0.0), series: 1, r: 5}, {x: list.map(r => r.n), y: list.map(r => r.gap), series: 0, r: 3.4}]}}] }
+    if what == "spin-bands" { return [5, 8, 13].map(w => spins(w, false)) }
+    if what == "spin-atoms" { return [5, 8, 13].map(w => { let r = spin_of(w)
+      let top = Math.max(...r.atoms.map(Math.abs))
+      return ribbon("zigzag", w, 5, name("zigzag", w), t("The largest circle is {n(top)} μB.", "O círculo maior é {n(top)} μB.", "El círculo mayor es {n(top)} μB."), [{series: 0, words: t("up", "para cima", "arriba"), values: r.atoms, size: x => x > 0 ? 1.0 + 7.0 * Math.sqrt(x / top) : 0.0}, {series: 1, words: t("down", "para baixo", "abajo"), values: r.atoms, size: x => x < 0 ? 1.0 + 7.0 * Math.sqrt(-x / top) : 0.0}]) }) }
+    if what == "spin-all" { return D.spin.map(r => spins(r.n, true)) }
+    throw Error("no figure called {what}")
+  }
+  # what the pictures of a group are, for the caption of the PDF
+  let about = {"armchair-bands": t("Bands of armchair ribbons and the points of the paper.", "Bandas de fitas armchair e os pontos do artigo.", "Bandas de cintas armchair y los puntos del artículo."), "zigzag-bands": t("Bands of zigzag ribbons and the points of the paper.", "Bandas de fitas zigzag e os pontos do artigo.", "Bandas de cintas zigzag y los puntos del artículo."),
+    "armchair-dos": t("Densities of states of armchair ribbons.", "Densidades de estados de fitas armchair.", "Densidades de estados de cintas armchair."), "zigzag-dos": t("Densities of states of zigzag ribbons.", "Densidades de estados de fitas zigzag.", "Densidades de estados de cintas zigzag."),
+    "armchair-local": t("Where the states are, armchair.", "Onde estão os estados, armchair.", "Dónde están los estados, armchair."), "zigzag-local": t("Where the states are, zigzag.", "Onde estão os estados, zigzag.", "Dónde están los estados, zigzag."),
+    "armchair-places": t("5d density at the edge and in the middle, armchair.", "Densidade 5d na borda e no meio, armchair.", "Densidad 5d en el borde y en el medio, armchair."), "zigzag-places": t("5d density at the edge and in the middle, zigzag.", "Densidade 5d na borda e no meio, zigzag.", "Densidad 5d en el borde y en el medio, zigzag."),
+    "armchair-all": t("Bands of every armchair ribbon.", "Bandas de todas as fitas armchair.", "Bandas de todas las cintas armchair."), "zigzag-all": t("Bands of every zigzag ribbon, without spin.", "Bandas de todas as fitas zigzag, sem spin.", "Bandas de todas las cintas zigzag, sin espín."),
+    "spin-bands": t("Bands with spin.", "Bandas com spin.", "Bandas con espín."), "spin-atoms": t("Moment of each atom.", "Momento de cada átomo.", "Momento de cada átomo."), "spin-all": t("Bands with spin (up in full lines, down in dashes) and the moment of each cell.", "Bandas com spin (para cima em linha cheia, para baixo tracejada) e o momento de cada célula.", "Bandas con espín (arriba en línea llena, abajo a trazos) y el momento de cada celda.")}
+  let figures = what => { let list = pictures(what)
+    return about[what] == nil ? list : [list[0] + {about: about[what]}, ...list.slice(1)] }
+  let shells = kind => [[t("Ribbon", "Fita", "Cinta"), "$d_\{xy\}$", "$d_\{yz\}$", "$d_\{z^2\}$", "$d_\{xz\}$", "$d_\{x^2-y^2\}$", t("5d total", "5d total", "5d total")]] + SHOWN[kind].flatMap(w => ["edge", "center"].map((where, i) => { let ours = at(kind, w).shell[where]
+    let theirs = SHELL[kind][w][i]
+    return ["{name(kind, w)}, {i == 0 ? t("edge", "borda", "borde") : t("middle", "meio", "medio")}"] + ours.map((x, q) => "{n(x)} ({n(theirs[q])})") + ["**{n(sum(ours))}** ({n(sum(theirs))})"] }))
+  let tables = what => {
+    if what == "armchair" or what == "zigzag" { return shells(what) }
+    if what == "spin" { return [["$N_z$", t("$E_\\text\{mag\}$, VelloTB (meV)", "$E_\\text\{mag\}$, VelloTB (meV)", "$E_\\text\{mag\}$, VelloTB (meV)"), t("$E_\\text\{mag\}$, DFT (meV)", "$E_\\text\{mag\}$, DFT (meV)", "$E_\\text\{mag\}$, DFT (meV)"), t("Moment, VelloTB (μB)", "Momento, VelloTB (μB)", "Momento, VelloTB (μB)"), t("Moment, DFT (μB)", "Momento, DFT (μB)", "Momento, DFT (μB)")]] + D.spin.map(r => [str(r.n) + (r.converged ? "" : " *"), n(r.energy, 1), n(EMAG[r.n - 3], 1), n(Math.abs(r.moment)), MOMENT[r.n] == nil ? "–" : n(MOMENT[r.n])]) }
+    # the summary
+    let c = k => n(D.compare[k].mean, 2)
+    let yes = t("yes", "sim", "sí")
+    let no = t("no", "não", "no")
+    let far = t("0 (reference)", "0 (referência)", "0 (referencia)")
+    return [[t("Quantity", "Grandeza", "Magnitud"), "VelloTB", t("Paper (DFT)", "Artigo (DFT)", "Artículo (DFT)"), t("Used in the fit?", "Usado no ajuste?", "¿Usado en el ajuste?")],
+      [t("Bands of the sheet, mean distance (eV)", "Bandas da folha, distância média (eV)", "Bandas de la lámina, distancia media (eV)"), c("sheet"), far, yes],
+      [t("Bands of 3-A, 6-A, 4-Z, 8-Z (eV)", "Bandas de 3-A, 6-A, 4-Z, 8-Z (eV)", "Bandas de 3-A, 6-A, 4-Z, 8-Z (eV)"), ["a3", "a6", "z4", "z8"].map(c).join("; "), far, yes],
+      ["**" + t("Bands of 9-A, 12-A, 12-Z, 16-Z (eV)", "Bandas de 9-A, 12-A, 12-Z, 16-Z (eV)", "Bandas de 9-A, 12-A, 12-Z, 16-Z (eV)") + "**", "**" + ["a9", "a12", "z12", "z16"].map(c).join("; ") + "**", far, no],
+      [t("Gap of 4-Z (eV)", "Gap de 4-Z (eV)", "Gap de 4-Z (eV)"), n(at("zigzag", 4).gap), n(0.77), yes],
+      [t("Gap of 8-Z (eV)", "Gap de 8-Z (eV)", "Gap de 8-Z (eV)"), n(at("zigzag", 8).gap), n(0.04), yes],
+      [t("Metals among the other ribbons", "Metais entre as outras fitas", "Metales entre las otras cintas"), t("all 27", "todas as 27", "las 27"), t("all", "todas", "todas"), no],
+      [t("12-A above the sheet (eV/atom)", "12-A acima da folha (eV/átomo)", "12-A sobre la lámina (eV/átomo)"), n(D.energy.armchair[10][1] - D.energy.sheet), "≈ " + n(READ.armchair[10] - READ.sheet), no],
+      [t("19-Z above the sheet (eV/atom)", "19-Z acima da folha (eV/átomo)", "19-Z sobre la lámina (eV/átomo)"), n(D.energy.zigzag[16][1] - D.energy.sheet), "≈ " + n(READ.zigzag[16] - READ.sheet), no],
+      [t("20-Z above the sheet (eV/atom)", "20-Z acima da folha (eV/átomo)", "20-Z sobre la lámina (eV/átomo)"), n(D.energy.zigzag[17][1] - D.energy.sheet), "≈ " + n(READ.zigzag[17] - READ.sheet), no],
+      [t("5d electrons of 8-Z, edge and middle", "Elétrons 5d de 8-Z, borda e meio", "Electrones 5d de 8-Z, borde y medio"), "{n(sum(at("zigzag", 8).shell.edge))}; {n(sum(at("zigzag", 8).shell.center))}", "{n(9.319)}; {n(9.151)}", no],
+      [t("Magnetic energy of 5-Z (meV)", "Energia magnética de 5-Z (meV)", "Energía magnética de 5-Z (meV)"), n(spin_of(5).energy, 1), n(-33.969, 1), t("yes, it fixes the exchange", "sim, fixa a troca", "sí, fija el canje")],
+      [t("Moment of 5-Z (μB)", "Momento de 5-Z (μB)", "Momento de 5-Z (μB)"), n(spin_of(5).moment), n(1.0), no],
+      [t("Moments of 8-Z and 13-Z (μB)", "Momentos de 8-Z e 13-Z (μB)", "Momentos de 8-Z y 13-Z (μB)"), "{n(spin_of(8).moment)}; {n(spin_of(13).moment)}", "{n(0.59)}; {n(0.82)}", no]]
+  }
+  return {figures: figures, tables: tables, code: CODE, code_title: CODE_TITLE}
+}
+fn goldene_paper(lang) { set_lang(lang)
+  return load("goldene", lang, numbers(lang)) }
+pub fn goldene_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let words = lang == "en" ? "" : lang + "/"
+  let open = t("open in the IDE", "abrir na IDE", "abrir en la IDE")
+  let card = (key, name) => "<a href=\"{up}#project={key}\">{name}<small>{open}</small></a>"
+  let more = _ => "<div class=\"ready\">{card("goldene", t("The sheet", "A folha", "La lámina"))}{card("goldene-armchair", t("8-A, armchair", "8-A, armchair", "8-A, armchair"))}{card("goldene-zigzag", t("4-Z, with a gap", "4-Z, com gap", "4-Z, con gap"))}{card("goldene-spin", t("5-Z, magnetic", "5-Z, magnética", "5-Z, magnética"))}</div>"
+  let parts = goldene_parts(lang) + {more: more, downloads: "<p><a href=\"{up}goldene/VelloTB-goldene.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a> · <a href=\"{up}goldene/VelloTB-goldene.{lang}.tex\">LaTeX</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("Goldene and its ribbons: a DFT paper repeated with tight binding", "Goldene e suas fitas: um artigo de DFT repetido com tight binding", "Goldene y sus cintas: un artículo de DFT repetido con tight binding"), about: t("The figures and tables of arXiv:2610.30010, on gold one atom thick, calculated again with VelloTB to show how precise it is.", "As figuras e tabelas de arXiv:2610.30010, sobre ouro com um átomo de espessura, calculadas de novo com o VelloTB para mostrar a precisão dele.", "Las figuras y tablas de arXiv:2610.30010, sobre oro de un átomo de espesor, calculadas de nuevo con VelloTB para mostrar su precisión."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}theory/{words}\">{t("The method, equation by equation", "O método, equação por equação", "El método, ecuación por ecuación")}</a>", body: to_html(goldene_paper(lang), parts)})
+}
+pub fn goldene_latex(lang) = to_latex(goldene_paper(lang), goldene_parts(lang) + {downloads: ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")})
