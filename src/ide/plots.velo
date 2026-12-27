@@ -309,11 +309,12 @@ pub fn scf_spec(R) {
 }
 pub fn dos_compare_spec(c) = {title: t("Densities of states: this model and DFT", "Densidades de estados: este modelo e DFT", "Densidades de estados: este modelo y DFT"), file: "dos-comparison", x: c.window, y: [0, Math.max(...c.ours, ...c.theirs) * 1.08], xlabel: "E (eV)", xshort: "E", ylabel: t("States / eV", "Estados / eV", "Estados / eV"), lines: [{x: c.e, y: c.ours, series: 0, name: t("This model", "Este modelo", "Este modelo")}, {x: c.e, y: c.theirs, series: 1, name: "DFT"}]}
 # ---------- a gap followed while one number changes ----------
+fn is_distance(what) = RegExp("^structure\\.steps\\.\\d+\\.to$").test(what)
 pub fn sweep_name(what) = match what {
   "structure.build.width" => t("Width", "Largura", "Ancho"), "structure.build.n" => "n", "structure.build.m" => "m", "structure.build.size" => t("Size (Å)", "Tamanho (Å)", "Tamaño (Å)"), "structure.build.layers" => t("Layers", "Camadas", "Capas"),
   "strain.x" => t("Strain along x (%)", "Deformação em x (%)", "Deformación en x (%)"), "strain.y" => t("Strain along y (%)", "Deformação em y (%)", "Deformación en y (%)"), "strain.xy" => t("Strain in the plane (%)", "Deformação no plano (%)", "Deformación en el plano (%)"),
   "fields.electric.0" => t("Field along x (V/Å)", "Campo em x (V/Å)", "Campo en x (V/Å)"), "fields.electric.1" => t("Field along y (V/Å)", "Campo em y (V/Å)", "Campo en y (V/Å)"), "fields.electric.2" => t("Field along z (V/Å)", "Campo em z (V/Å)", "Campo en z (V/Å)"),
-  "terms.hubbard.u" => "U (eV)", _ => what.split(".").slice(-1)[0]
+  "terms.hubbard.u" => "U (eV)", _ => is_distance(what) ? t("Distance between two atoms (Å)", "Distância entre dois átomos (Å)", "Distancia entre dos átomos (Å)") : what.split(".").slice(-1)[0]
 }
 fn low(x) = x.length > 1 and not x.startsWith("U ") ? x[0].toLowerCase() + x.slice(1) : x
 fn sweep_axis(p) { let pad = p.length > 1 ? (p[p.length - 1].v - p[0].v) * 0.04 : 0.5

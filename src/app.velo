@@ -6,6 +6,7 @@ use "./ide/ui" { t, get_lang, h, icon, button, tool, num, text, choice, check, s
 use "./ide/state" { S, on, tell, load_settings, set_setting, is_dark, set_project, change, add_step, undo, redo, can_undo, can_redo, copy_of, last_project, reopen, run_study, stop_run, stale, cores, keep }
 use "./ide/viewer" { viewer }
 use "./ide/scene" { make_scene, to_stl }
+use "./ide/ruler" { ruler, put_ruler, lay_ruler, clear_ruler, check_ruler, paint_ruler, ruler_card, on_handle, drag_to, let_go, see_ruler, distance_labels }
 use "./ide/catalog" { projects }
 use "./ide/panel_structure" as structure_panel
 use "./ide/panel_model" as model_panel
@@ -22,7 +23,7 @@ let REPO = "https://github.com/iagolirapasssos/vello-tb"
 fn tabs() = [["structure", t("Structure", "Estrutura", "Estructura"), "hub"], ["model", t("Model", "Modelo", "Modelo"), "tune"], ["study", t("Study", "Estudo", "Estudio"), "science"], ["results", t("Results", "Resultados", "Resultados"), "query_stats"], ["article", t("Article", "Artigo", "Artículo"), "article"], ["script", "VelloScript", "code"], ["cluster", "Cluster", "dns"]]
 let WIDE = ["results", "article", "script"]
 
-let box = {head: dom.get("#head"), rail: dom.get("#rail"), panel: dom.get("#panel"), page: dom.get("#page"), stage: dom.get("#stage"), tools: dom.get("#tools"), views: dom.get("#views"), status: dom.get("#status"), hint: dom.get("#hint"), run: dom.get("#run-strip")}
+let box = {head: dom.get("#head"), rail: dom.get("#rail"), panel: dom.get("#panel"), page: dom.get("#page"), stage: dom.get("#stage"), tools: dom.get("#tools"), views: dom.get("#views"), status: dom.get("#status"), hint: dom.get("#hint"), ruler: dom.get("#ruler"), run: dom.get("#run-strip")}
 let V = viewer(dom.get("#scene"), dom.get("#over"))
 var scene = nil
 var fit_next = true
@@ -103,13 +104,16 @@ fn draw_scene() {
   let o = S.open
   if o?.structure == nil { return nil }
   let v = S.view
+  let now = S.preview ?? o.structure
   let big = o.structure.atoms.length
   # copies on the screen only: fewer when the cell is already large
   let room = Math.max(1, Math.floor(60000 / Math.max(1, big)))
   let copies = shown_copies()
   while copies[0] * copies[1] * copies[2] > room { let k = copies.indexOf(Math.max(...copies))
     copies[k] -= 1 }
-  scene = make_scene(o.structure, o.bonds, {style: v.style, copies: copies, color: v.color, values: color_values(), selected: S.selected, box: v.box, labels: v.labels, elements: S.config.elements, dark: is_dark()})
+  scene = make_scene(now, o.bonds, {style: v.style, copies: copies, color: v.color, values: color_values(), selected: S.selected, box: v.box, labels: v.labels, elements: S.config.elements, dark: is_dark()})
+  let how = v.distances != "none" ? v.distances : v.angles ? "selected" : nil
+  if how != nil { for l in distance_labels(now, o.bonds, {how: how, selected: S.selected, angles: v.angles, digits: v.digits, cells: scene.cells}) { if v.distances != "none" or l.text.endsWith("°") { scene.labels.push(l) } } }
   scene.paint = paint
   V.scene(scene)
   if fit_next { fit_next = false
@@ -134,6 +138,7 @@ fn paint(c, project, s) {
     c.lineTo(o[0] + q[0] * long, o[1] - q[1] * long)
     c.stroke()
     if Math.hypot(q[0], q[1]) > 0.2 { c.fillText(name, o[0] + q[0] * long * 1.45, o[1] - q[1] * long * 1.45) } }
+  if ruler() != nil { paint_ruler(c, project, s, V, S.tool == "ruler" ? over_place : nil) }
   if rubber != nil {
     c.strokeStyle = window.getComputedStyle(document.documentElement).getPropertyValue("--mark").trim()
     c.lineWidth = 2 * s.d
@@ -154,15 +159,28 @@ fn paint(c, project, s) {
 }
 fn tool_list() = [["look", "orbit", t("Turn: drag. Shift + drag moves, the wheel zooms", "Girar: arraste. Shift + arrastar move, a roda aproxima", "Girar: arrastre. Shift + arrastrar mueve, la rueda acerca")], ["select", "select_all", t("Select: click or draw a box. Shift adds", "Selecionar: clique ou desenhe uma caixa. Shift soma", "Seleccionar: clic o dibuje una caja. Shift suma")],
   ["add", "add_circle", t("Draw atoms: click on empty space, or drag from an atom to bond a new one", "Desenhar átomos: clique no vazio, ou arraste de um átomo para ligar um novo", "Dibujar átomos: clic en el vacío, o arrastre desde un átomo para enlazar uno nuevo")], ["swap", "format_paint", t("Dope: click or drag over the atoms to replace", "Dopar: clique ou arraste sobre os átomos a trocar", "Dopar: clic o arrastre sobre los átomos a cambiar")],
-  ["erase", "ink_eraser", t("Erase: click an atom to remove it", "Apagar: clique em um átomo para removê-lo", "Borrar: clic en un átomo para quitarlo")], ["move", "open_with", t("Move: drag an atom, or the selected ones together", "Mover: arraste um átomo, ou os selecionados juntos", "Mover: arrastre un átomo, o los seleccionados juntos")]]
+  ["erase", "ink_eraser", t("Erase: click an atom to remove it", "Apagar: clique em um átomo para removê-lo", "Borrar: clic en un átomo para quitarlo")], ["move", "open_with", t("Move: drag an atom, or the selected ones together", "Mover: arraste um átomo, ou os selecionados juntos", "Mover: arrastre un átomo, o los seleccionados juntos")], ["ruler", "straighten", t("Ruler: click two atoms to measure; drag the end or type the exact distance", "Régua: clique em dois átomos para medir; arraste a ponta ou digite a distância exata", "Regla: haga clic en dos átomos para medir; arrastre el extremo o escriba la distancia exacta")]]
+fn take_tool(name) {
+  S.tool = name
+  # two chosen atoms are enough for the ruler
+  if name == "ruler" and S.selected.size == 2 and ruler() == nil { let q = Array.from(S.selected)
+    lay_ruler(q[0], q[1])
+    see_ruler(V) }
+  if name != "ruler" and name != "look" and ruler() != nil { clear_ruler() }
+  draw_tools()
+}
+fn draw_ruler() {
+  let kids = ruler_card()
+  box.ruler.hidden = kids == nil
+  if kids != nil { redraw(box.ruler, () => kids) } else { box.ruler.replaceChildren() }
+}
 fn draw_tools() { redraw(box.tools, () => {
   let e = h("button", {type: "button", class: "elem big", title: t("Element to draw and dope with", "Elemento para desenhar e dopar", "Elemento para dibujar y dopar"), "data-key": "element"}, h("i", {}), S.element)
   e.firstChild.style.background = element(S.element, S.config.elements).color ?? "#999"
   e.addEventListener("click", _ => structure_panel.pick_element(t("Element", "Elemento", "Elemento"), x => { S.element = x
     if not ["add", "swap"].includes(S.tool) { S.tool = "swap" }
     draw_tools() }))
-  return tool_list().map(x => tool(x[1], x[2], _ => { S.tool = x[0]
-    draw_tools() }, S.tool == x[0])) + [e]
+  return tool_list().map(x => tool(x[1], x[2], _ => take_tool(x[0]), S.tool == x[0])) + [e]
 })
   dom.get("#scene").dataset.tool = S.tool
   box.hint.textContent = tool_list().find(x => x[0] == S.tool)[2] }
@@ -177,6 +195,7 @@ fn draw_views() { redraw(box.views, () => {
     tool("view_in_ar", t("Point of view", "Ponto de vista", "Punto de vista"), e => menu(e.currentTarget, [["flip_to_front", t("From the top (z)", "De cima (z)", "Desde arriba (z)"), () => V.look("z")], ["flip_to_front", t("From the side (x)", "De lado (x)", "De lado (x)"), () => V.look("x")], ["flip_to_front", t("From the front (y)", "De frente (y)", "De frente (y)"), () => V.look("y")], ["orbit", t("Three quarters", "Em perspectiva livre", "Vista libre"), () => V.look("free")], nil, [V.is_perspective() ? "check" : "deployed_code", t("Perspective", "Perspectiva", "Perspectiva"), () => V.set_perspective(not V.is_perspective())]])),
     tool("grain", t("Look of the atoms", "Aparência dos átomos", "Aspecto de los átomos"), e => menu(e.currentTarget, STYLES.map(s => [v.style == s ? "check" : "circle", s == "ball" ? t("Balls and sticks", "Bolas e varetas", "Bolas y varillas") : s == "stick" ? t("Sticks", "Varetas", "Varillas") : s == "fill" ? t("Space filling", "Preenchimento de espaço", "Espacio lleno") : t("Lines", "Linhas", "Líneas"), () => set_("style", s)]) + [t("Labels", "Rótulos", "Etiquetas")] + [["none", t("None", "Nenhum", "Ninguna")], ["element", t("Elements", "Elementos", "Elementos")], ["number", t("Numbers", "Números", "Números")]].map(x => [v.labels == x[0] ? "check" : "label", x[1], () => set_("labels", x[0])]) + [t("Colors", "Cores", "Colores"), [v.color == "element" ? "check" : "palette", t("Elements", "Elementos", "Elementos"), () => set_("color", "element")]] + (has and S.results.charge != nil ? [[v.color == "charge" ? "check" : "palette", t("Charge", "Carga", "Carga"), () => set_("color", "charge")]] : []) + (has and S.results.moment != nil ? [[v.color == "moment" ? "check" : "palette", t("Magnetic moment", "Momento magnético", "Momento magnético"), () => set_("color", "moment")]] : []) + (has and S.results.states != nil ? S.results.states.map((x, i) => [v.color == "state-{i}" ? "check" : "palette", t("State {x.name}", "Estado {x.name}", "Estado {x.name}") + " ({show(x.e - S.results.fermi, 2)} eV)" , () => set_("color", "state-{i}")]) : []) + [nil, [v.box ? "check" : "crop_free", t("Frame of the cell", "Contorno da célula", "Marco de la celda"), () => set_("box", not v.box)]])),
     (S.open?.structure?.pbc ?? []).some(p => p) ? tool("view_module", t("Repeat on the screen", "Repetir na tela", "Repetir en pantalla"), _ => repeat_dialog(), v.copies != nil) : nil,
+    tool("straighten", t("Distances and angles", "Distâncias e ângulos", "Distancias y ángulos"), e => menu(e.currentTarget, [t("Distances on the bonds", "Distâncias nas ligações", "Distancias en los enlaces")] + [["none", t("Hidden", "Ocultas", "Ocultas")], ["selected", t("Of the selected atoms", "Dos átomos selecionados", "De los átomos seleccionados")], ["all", t("All of them", "Todas", "Todas")]].map(x => [v.distances == x[0] ? "check" : "circle", x[1], () => set_("distances", x[0])]) + [t("Decimal places", "Casas decimais", "Decimales")] + [2, 3, 4].map(n => [v.digits == n ? "check" : "circle", "{(1.42).toFixed(n)} Å", () => set_("digits", n)]) + [nil, [v.angles ? "check" : "circle", t("Angles between the bonds", "Ângulos entre as ligações", "Ángulos entre los enlaces"), () => set_("angles", not v.angles)], [S.tool == "ruler" ? "check" : "straighten", t("Measure and change with the ruler", "Medir e mudar com a régua", "Medir y cambiar con la regla"), () => take_tool("ruler")]]), v.distances != "none" or v.angles),
     tool("photo_camera", t("Render: picture or 3D print", "Renderizar: imagem ou impressão 3D", "Renderizar: imagen o impresión 3D"), _ => render_dialog())
   ]
 }) }
@@ -252,6 +271,9 @@ fn move_atoms(list, by) {
   let d = by.map(x => Number(x.toFixed(4)))
   if drawn_by_hand() { edit_atoms(a => { for i in list { for k in 0..3 { a[i][k + 1] += d[k] } } }) } else { add_step({op: "move", atoms: list.map(i => i + 1).sort((a, b) => a - b), by: d}) }
 }
+# the atom under the mouse, in whichever copy of the cell: [atom, cell]
+fn place(e) { let k = V.pick(e.clientX, e.clientY)
+  return k < 0 or scene == nil or k >= scene.place.length ? nil : scene.place[k] }
 fn hit(e) { let k = V.pick(e.clientX, e.clientY)
   return k < 0 or scene == nil or k >= scene.index.length ? -1 : scene.index[k] }
 let hands = Map()          # pointers on the drawing
@@ -267,7 +289,9 @@ fn down(e) {
     rubber = nil
     return nil }
   let i = hit(e)
-  let mode = e.button == 2 or e.button == 1 or (e.shiftKey and S.tool == "look") ? "pan" : S.tool == "look" or (i < 0 and S.tool == "move") or (i < 0 and ["swap", "erase"].includes(S.tool)) ? "turn" : S.tool
+  if e.button == 0 and on_handle(V, e.clientX, e.clientY) { drag = {mode: "ruler-end", x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, atom: -1, moved: false, painted: set([])}
+    return nil }
+  let mode = S.tool == "ruler" and e.button == 0 and not e.shiftKey ? "turn" : e.button == 2 or e.button == 1 or (e.shiftKey and S.tool == "look") ? "pan" : S.tool == "look" or (i < 0 and S.tool == "move") or (i < 0 and ["swap", "erase"].includes(S.tool)) ? "turn" : S.tool
   drag = {mode: mode, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, atom: i, moved: false, painted: set([])}
   if mode == "swap" and i >= 0 { drag.painted.add(i) }
 }
@@ -293,6 +317,7 @@ fn go_on(e) {
   match drag.mode {
     "turn" => { if drag.moved { V.rotate(dx * 0.008, dy * 0.008) } }
     "pan" => { V.move(dx, dy) }
+    "ruler-end" => { if S.busy != true { drag_to(V, e.clientX, e.clientY, e.shiftKey) } }
     "select" => { if drag.moved { rubber = {rect: [drag.x0 - r.left, drag.y0 - r.top, e.clientX - r.left, e.clientY - r.top]}
       V.ask() } }
     "swap" => { let i = hit(e)
@@ -325,6 +350,12 @@ fn up(e) {
   if d == nil { return nil }
   let i = d.atom
   rubber = nil
+  if d.mode == "ruler-end" { let_go()
+    return V.ask() }
+  if S.tool == "ruler" and d.mode == "turn" and not d.moved { let q = place(e)
+    if q != nil { put_ruler(q)
+      see_ruler(V) }
+    return V.ask() }
   if d.mode == "turn" and not d.moved { choose(i >= 0 ? [i] : [], e.shiftKey) }
   if d.mode == "pan" and not d.moved and e.button == 0 and i >= 0 { choose([i], true) }
   if d.mode == "select" { choose(d.moved ? V.inside(d.x0, d.y0, e.clientX, e.clientY).map(k => scene.index[k]).filter(k => k >= 0) : i >= 0 ? [i] : [], e.shiftKey) }
@@ -359,7 +390,17 @@ fn choose(list, more) {
   if S.tab == "structure" { draw_panel() }
 }
 var over_atom = -1
+var over_place = nil
 fn hover(e) { if e.pointerType == "touch" { return nil }
+  if S.tool == "ruler" and ruler() != nil and ruler().b == nil { let q = place(e)
+    if q != over_place { over_place = q
+      V.ask() } }
+  if S.tool == "ruler" and place(e) != nil { V.canvas.style.cursor = "pointer"
+    over_atom = -2
+    return nil }
+  if on_handle(V, e.clientX, e.clientY) { V.canvas.style.cursor = "ew-resize"
+    over_atom = -2
+    return nil }
   let i = hit(e)
   if i != over_atom { over_atom = i
     V.canvas.style.cursor = i >= 0 ? "pointer" : ""
@@ -436,7 +477,7 @@ fn about() {
     h("p", {}, t("The page, the library, the workers and the cluster program are written in VelloScript. Files and projects stay on your computer.", "A página, a biblioteca, os workers e o programa do cluster são escritos em VelloScript. Arquivos e projetos ficam no seu computador.", "La página, la biblioteca, los workers y el programa del clúster están escritos en VelloScript. Los archivos y proyectos quedan en su computadora.")),
     h("div", {class: "tiles two"}, link(t("VelloScript on GitHub", "VelloScript no GitHub", "VelloScript en GitHub"), script_page.GITHUB, "code"), link(t("VelloScript documentation", "Documentação da VelloScript", "Documentación de VelloScript"), script_page.DOCS, "menu_book"), link(t("A paper reproduced", "Um artigo reproduzido", "Un artículo reproducido"), "results/" + (get_lang() == "en" ? "" : get_lang() + "/"), "fact_check"), button(t("Video lessons", "Videoaulas", "Videoclases"), "smart_display", _ => { close()
       videos() }, {class: "tile"}), link(t("VelloTB on GitHub", "VelloTB no GitHub", "VelloTB en GitHub"), REPO, "code"), link(t("Tight-binding library", "Biblioteca de tight binding", "Biblioteca de tight binding"), script_page.GITHUB + "/tree/main/libs/tightbinding", "library_books")),
-    h("h3", {class: "sub"}, t("Keys", "Teclas", "Teclas")), h("dl", {class: "help"}, [["Ctrl + Enter", t("run the study", "rodar o estudo", "correr el estudio")], ["Ctrl + Z / Ctrl + Y", t("undo, redo", "desfazer, refazer", "deshacer, rehacer")], ["Ctrl + S", t("save the project", "salvar o projeto", "guardar el proyecto")], ["1 – 6", t("drawing tools", "ferramentas de desenho", "herramientas de dibujo")], ["Delete", t("remove the selected atoms", "remover os átomos selecionados", "quitar los átomos seleccionados")], ["F", t("see everything", "ver tudo", "ver todo")]].flatMap(x => [h("dt", {}, h("kbd", {}, x[0])), h("dd", {}, x[1])])),
+    h("h3", {class: "sub"}, t("Keys", "Teclas", "Teclas")), h("dl", {class: "help"}, [["Ctrl + Enter", t("run the study", "rodar o estudo", "correr el estudio")], ["Ctrl + Z / Ctrl + Y", t("undo, redo", "desfazer, refazer", "deshacer, rehacer")], ["Ctrl + S", t("save the project", "salvar o projeto", "guardar el proyecto")], ["1 – 7", t("drawing tools", "ferramentas de desenho", "herramientas de dibujo")], ["Delete", t("remove the selected atoms", "remover os átomos selecionados", "quitar los átomos seleccionados")], ["F", t("see everything", "ver tudo", "ver todo")]].flatMap(x => [h("dt", {}, h("kbd", {}, x[0])), h("dd", {}, x[1])])),
     h("p", {class: "note"}, "VelloTB VERSION · Apache-2.0 · Francisco Iago Lira Passos".replace("VERSION", document.documentElement.dataset.version ?? ""))
   ])
 }
@@ -459,11 +500,11 @@ fn keys_(e) {
   if c or e.altKey { return nil }
   if (e.key == "Delete" or e.key == "Backspace") and S.selected.size > 0 { e.preventDefault()
     return erase_atoms(Array.from(S.selected)) }
+  if e.key == "Escape" and ruler() != nil { return clear_ruler() }
   if e.key == "Escape" and S.selected.size > 0 { return choose([], false) }
   if e.key.toLowerCase() == "f" and scene != nil { return V.fit(scene.center, scene.radius) }
-  let k = ["1", "2", "3", "4", "5", "6"].indexOf(e.key)
-  if k >= 0 { S.tool = tool_list()[k][0]
-    draw_tools() }
+  let k = ["1", "2", "3", "4", "5", "6", "7"].indexOf(e.key)
+  if k >= 0 { take_tool(tool_list()[k][0]) }
 }
 
 # ---------- start ----------
@@ -474,6 +515,8 @@ on("project", o => { if o?.fit == true { fit_next = true
   draw_panel()
   reopen() })
 on("open", _ => { S.busy = false
+  check_ruler()
+  draw_ruler()
   draw_scene()
   draw_status()
   draw_head()
@@ -481,11 +524,18 @@ on("open", _ => { S.busy = false
   draw_views()
   if not ["script", "article"].includes(S.tab) { draw_panel() } })
 on("all", _ => { draw_head()
+  draw_ruler()
   draw_rail()
   draw_panel()
   draw_tools()
   draw_views()
   draw_status() })
+on("ruler", _ => { draw_scene()
+  draw_ruler()
+  draw_status() })
+on("ruler-moved", _ => { draw_scene()
+  draw_ruler() })
+on("go", name => go(name))
 on("theme", _ => { theme()
   draw_scene()
   if S.tab == "results" { draw_panel() } })

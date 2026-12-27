@@ -9,7 +9,8 @@ pub let S = {
   open: nil,               # the last answer about it: atoms, bonds, plan, mistakes
   results: nil, results_of: "", running: nil,
   selected: set([]), tool: "look", element: "C", tab: "structure",
-  view: {style: "ball", copies: nil, labels: "none", color: "element", box: true},
+  view: {style: "ball", copies: nil, labels: "none", color: "element", box: true, distances: "none", angles: false, digits: 3},
+  preview: nil,            # a structure shown while the ruler is dragged
   references: [], compare: {align: "valence", window: [-5.0, 5.0], shift: 0.0, fermi: nil}, comparison: nil, article: nil,
   hooks: "", script_log: [], cluster: nil,
   settings: {lang: "en", theme: "auto", cores: 0}

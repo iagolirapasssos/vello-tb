@@ -120,6 +120,7 @@ fn step_words(o) {
     "strain" => [t("Strain", "Deformação", "Deformación"), o.e.map(x => show(x * 100, 2)).join(" ") + " %", "open_in_full"], "rotate" => [t("Rotate", "Girar", "Girar"), "{o.angle}°", "rotate_right"],
     "shake" => [t("Shake atoms", "Agitar átomos", "Agitar átomos"), "± {o.by ?? 0.05} Å", "earthquake"], "move" => [t("Move atoms", "Mover átomos", "Mover átomos"), "{many}: {o.by.map(x => x.toFixed(2)).join(" ")} Å", "open_with"],
     "layers" => [t("Distance between layers", "Distância entre as camadas", "Distancia entre capas"), (o.gaps ?? [o.gap]).map(x => x == nil ? "-" : show(x, 4)).join(" · ") + " Å", "layers"],
+    "distance" => [t("Distance {o.atoms.join("–")}", "Distância {o.atoms.join("–")}", "Distancia {o.atoms.join("–")}"), show(o.to, 5) + " Å", "straighten"],
     "periodic" => [t("Repeats along", "Repete em", "Se repite en"), ["a", "b", "c"].filter((_, i) => o.pbc[i]).join(" ") + (o.pbc.some(p => p) ? "" : "-"), "repeat"], "box" => [t("New box", "Nova caixa", "Nueva caja"), "{o.pad ?? 10} Å", "crop"],
     _ => [o.op, "", "tune"]
   }
@@ -204,6 +205,7 @@ fn edit_step(first, done) {
         "shake" => [grid(num(t("Largest move", "Maior deslocamento", "Mayor desplazamiento"), o.by ?? 0.05, v => { o.by = v }, {unit: "Å", min: 0, step: 0.01}), num(t("Random seed", "Semente do sorteio", "Semilla del sorteo"), o.seed ?? 1, v => { o.seed = v }, {whole: true}))],
         "move" => [grid(...["x", "y", "z"].map((k, i) => num(k, o.by[i], v => { o.by[i] = v }, {unit: "Å"})))] + who_fields(o, redo),
         "periodic" => ["a", "b", "c"].map((k, i) => check(t("Repeats along {k}", "Repete em {k}", "Se repite en {k}"), o.pbc[i], v => { o.pbc[i] = v })),
+        "distance" => [grid(num(t("Distance", "Distância", "Distancia"), o.to, v => { o.to = v }, {unit: "Å", min: 0.2, max: 500, step: 0.001}), ...[0, 1].map(k => num(t("Atom", "Átomo", "Átomo") + " {k + 1}", o.atoms[k], v => { o.atoms[k] = v }, {whole: true, min: 1}))), choice(t("What moves", "O que se move", "Qué se mueve"), o.move ?? "side", [["side", t("the second atom and all that hangs on it", "o segundo átomo e tudo o que está preso nele", "el segundo átomo y todo lo que cuelga de él")], ["second", t("only the second atom", "só o segundo átomo", "solo el segundo átomo")], ["first", t("only the first atom", "só o primeiro átomo", "solo el primer átomo")], ["both", t("the two, half each", "os dois, metade cada", "los dos, mitad cada uno")], ["scale", t("the whole material, in proportion", "o material inteiro, em proporção", "todo el material, en proporción")]], v => { o.move = v }, {wide: true})],
         "layers" => [grid(...(o.gaps ?? [o.gap]).map((x, i) => num(gap_name(i, (o.gaps ?? [1]).length), x, v => { if o.gaps != nil { o.gaps[i] = v } else { o.gap = v } }, {unit: "Å", min: 0.5, max: 50, step: 0.01})))],
         "box" => [grid(num(t("Empty space around", "Espaço vazio em volta", "Espacio vacío alrededor"), o.pad ?? 10, v => { o.pad = v }, {unit: "Å", min: 1}))],
         _ => []

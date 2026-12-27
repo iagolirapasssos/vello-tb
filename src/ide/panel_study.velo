@@ -87,6 +87,7 @@ fn sweep_things() {
   let out = []
   let b = S.config.structure?.build ?? {}
   for k in ["width", "n", "m", "size", "layers", "gap", "bond", "buckling", "a"] { if b[k] is num or (k == "width" and ["ribbon", "unfolded", "scroll", "mobius"].includes(b.kind)) { out.push(["structure.build." + k, sweep_name("structure.build." + k)]) } }
+  for i, o in (S.config.structure?.steps ?? []) { if o.op == "distance" and o.off != true { out.push(["structure.steps.{i}.to", t("Distance {o.atoms.join("–")} (Å)", "Distância {o.atoms.join("–")} (Å)", "Distancia {o.atoms.join("–")} (Å)")]) } }
   let d = S.open?.dims ?? 2
   if d > 0 { out.push(["strain.x", sweep_name("strain.x")]) }
   if d == 2 { out.push(["strain.y", sweep_name("strain.y")], ["strain.xy", sweep_name("strain.xy")]) }

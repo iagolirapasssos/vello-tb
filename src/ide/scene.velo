@@ -31,10 +31,13 @@ pub fn make_scene(s, bonds, o) {
   let start = copies.map(c => -Math.floor((c - 1) / 2))
   let has = (a, b, c) => a >= start[0] and a < start[0] + copies[0] and b >= start[1] and b < start[1] + copies[1] and c >= start[2] and c < start[2] + copies[2]
   let move = (a, b, c) => [0, 1, 2].map(k => a * s.cell[0][k] + b * s.cell[1][k] + c * s.cell[2][k])
-  let index = []        # the atom of each ball
+  let index = []        # the atom of each ball, or -1 for a copy
+  let cells = []
+  let place = []        # its atom and its cell, copies included
   let home = (a, b, c) => a == 0 and b == 0 and c == 0
   for a in start[0]..start[0] + copies[0] { for b in start[1]..start[1] + copies[1] { for c in start[2]..start[2] + copies[2] {
     let v = move(a, b, c)
+    cells.push([a, b, c])
     let real = home(a, b, c)
     for i in 0..n {
       let p = s.atoms[i]
@@ -44,6 +47,7 @@ pub fn make_scene(s, bonds, o) {
       let k = color(i)
       balls.push(q[0], q[1], q[2], size(p[0]), k[0], k[1], k[2], real ? (o.selected != nil and o.selected.has(i) ? 2.0 : 1.0) : 0.5)
       index.push(real ? i : -1)
+      place.push([i, [a, b, c]])
     }
     if bonds != nil and o.style != "fill" { var q = 0
       while q < bonds.length {
@@ -101,7 +105,7 @@ pub fn make_scene(s, bonds, o) {
     hi[k] = 5.0 } }
   let center = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2)
   let radius = Math.max(2.5, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 1)
-  return {balls: Float32Array.from(balls), sticks: Float32Array.from(sticks), labels: labels, index: index, center: center, radius: radius, top: top}
+  return {balls: Float32Array.from(balls), sticks: Float32Array.from(sticks), labels: labels, index: index, place: place, cells: cells, center: center, radius: radius, top: top}
 }
 fn css(c) = "rgb({Math.round(c[0] * 200)},{Math.round(c[1] * 200)},{Math.round(c[2] * 200)})"
 

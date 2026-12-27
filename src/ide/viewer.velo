@@ -225,6 +225,10 @@ pub fn viewer(canvas, over) {
       top.textAlign = "center"
       top.textBaseline = "middle"
       for l in labels { let p = project(l.at, s)
+        # a label on a bond needs a bond that is long enough on the screen
+        if l.span != nil { let a = project(l.span[0], s)
+          let b = project(l.span[1], s)
+          if Math.hypot(a[0] - b[0], a[1] - b[1]) < 34 * s.d { continue } }
         top.lineWidth = 3 * s.d
         top.strokeStyle = css(back)
         top.strokeText(l.text, p[0], p[1])
@@ -321,6 +325,11 @@ pub fn viewer(canvas, over) {
       let v = [((x - r.left - r.width / 2) * k - pan[0]) * w, (-(y - r.top - r.height / 2) * k - pan[1]) * w, z]
       return [0, 1, 2].map(a => target[a] + rot[0][a] * v[0] + rot[1][a] * v[1] + rot[2][a] * v[2])
     },
+    # where a point of the world is, in pixels of the window
+    spot: p => { let r = canvas.getBoundingClientRect()
+      let s = size()
+      let q = project(p, s)
+      return [r.left + q[0] / s.d, r.top + q[1] / s.d] },
     axes: () => rot.map(r => r.slice()),
     # a picture of any size
     picture: (w: int, h: int, color, done) => {

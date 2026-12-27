@@ -1,0 +1,385 @@
+# ruler.velo - the ruler of the drawing: distances written on the bonds, and one distance measured, dragged or typed.
+#
+# Two clicks lay the ruler between two atoms, copies of the cell included. Its free end can be dragged, and the exact
+# value typed with ten decimal places; what comes along with the second atom is for the person to choose.
+use "./ui" { t, h, icon, button, tool, num, choice, note, toast }
+use "./state" { S, change, set_project, copy_of, tell }
+use "../tb/tb_elements" { element }
+use "../tb/tb_lattice" { from_json }
+use "../tb/tb_defects" { apply }
+use "../tb/tb_ruler" { side_of }
+use "../tb/tb_config" { model_of }
+
+# now: {a: [atom, R], b: [atom, R] or nil, move, want: the value while the end is dragged}
+let now = {on: nil}
+let sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]]
+let along = (p, u, x) => [p[0] + u[0] * x, p[1] + u[1] * x, p[2] + u[2] * x]
+let long = v => Math.hypot(v[0], v[1], v[2])
+let cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+let css = name => window.getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
+pub fn atom_at(s, q) {
+  let a = s.atoms[q[0]]
+  let R = q[1]
+  return [0, 1, 2].map(k => a[k + 1] + R[0] * s.cell[0][k] + R[1] * s.cell[1][k] + R[2] * s.cell[2][k])
+}
+pub fn ruler() = now.on
+fn shape() = S.preview ?? S.open?.structure
+fn valid(q, s) = q != nil and q[0] < s.atoms.length and q[1].every((x, k) => x == 0 or s.pbc[k])
+fn hop() = sub_R(now.on.b[1], now.on.a[1])
+fn sub_R(p, q) = [p[0] - q[0], p[1] - q[1], p[2] - q[2]]
+pub fn ruler_length() -> float {
+  let s = shape()
+  return s == nil or now.on?.b == nil ? 0.0 : long(sub(atom_at(s, now.on.b), atom_at(s, now.on.a)))
+}
+pub fn clear_ruler() { now.on = nil
+  S.preview = nil
+  tell("ruler") }
+# after the structure changed: the ruler stays when its atoms are still there
+pub fn check_ruler() {
+  S.preview = nil
+  let s = S.open?.structure
+  if now.on == nil or s == nil { return nil }
+  if s.atoms.length != now.on.count or not valid(now.on.a, s) or (now.on.b != nil and not valid(now.on.b, s)) { now.on = nil }
+}
+pub fn put_ruler(q) {
+  let s = S.open?.structure
+  if s == nil { return nil }
+  let r = now.on
+  if r == nil or r.b != nil { now.on = {a: q, b: nil, count: s.atoms.length} }
+  else if r.a[0] == q[0] and r.a[1].join() == q[1].join() { return nil }
+  else { r.b = q
+    r.move = usual_move() }
+  tell("ruler")
+}
+pub fn lay_ruler(i, j) { now.on = nil
+  put_ruler([i, [0, 0, 0]])
+  put_ruler([j, [0, 0, 0]]) }
+fn same_atom() = now.on.a[0] == now.on.b[0]
+fn free_side() = try_(() => side_of(from_json(S.open.structure), now.on.a[0], now.on.b[0], hop())) != nil
+fn try_(f) { try { return f() } catch e { return nil } }
+fn usual_move() {
+  if same_atom() { return "scale" }
+  if S.open.structure.atoms.length > 6000 { return "second" }
+  return free_side() ? "side" : S.open.structure.pbc.some(p => p) ? "scale" : "both"
+}
+fn step_for(to) {
+  let r = now.on
+  let R = hop()
+  let o = {op: "distance", atoms: [r.a[0] + 1, r.b[0] + 1], to: Number(to.toFixed(10)), move: r.move}
+  if R.some(x => x != 0) { o.cell = R }
+  return o
+}
+# the drawing while the end is dragged; nothing is saved yet
+fn preview(to) {
+  let s = from_json(S.open.structure)
+  let q = apply(s, step_for(to)).to_json()
+  # a structure keeps more than atoms, and the drawing wants the same fields
+  S.preview = S.open.structure + {atoms: q.atoms, cell: q.cell}
+  tell("ruler-moved")
+}
+pub fn set_length(to) {
+  if now.on?.b == nil { return nil }
+  let d = Math.max(0.2, to)
+  let o = step_for(d)
+  S.preview = nil
+  try {
+    let next = copy_of(S.config)
+    if next.structure?.atoms != nil and (next.structure.steps ?? []).length == 0 {
+      # drawn by hand: the atoms themselves change
+      let q = apply(from_json(next.structure), o).to_json()
+      next.structure.atoms = q.atoms
+      next.structure.cell = q.cell
+    } else {
+      if next.structure == nil { next.structure = {build: {kind: "crystal", prototype: "honeycomb", a: 2.46, elements: ["C"]}, steps: []} }
+      let steps = next.structure.steps ?? []
+      let last = steps.length == 0 ? nil : steps[steps.length - 1]
+      if last != nil and last.off != true and last.op == "distance" and last.atoms.join() == o.atoms.join() and (last.cell ?? []).join() == (o.cell ?? []).join() and last.move == o.move { steps[steps.length - 1] = o } else { steps.push(o) }
+      next.structure.steps = steps
+    }
+    set_project(next)
+  } catch e { toast(e.message, "bad")
+    tell("ruler-moved") }
+}
+
+# ---------- the drawing of the ruler ----------
+# the direction across the ruler, in the plane of the screen
+fn across(V, u) {
+  let A = V.axes()
+  let w = cross(A[2], u)
+  let n = long(w)
+  if n < 1e-3 { return A[1] }
+  let q = w.map(x => x / n)
+  # above the bond, or to its right when it stands up
+  let up = q[0] * A[1][0] + q[1] * A[1][1] + q[2] * A[1][2]
+  let side = q[0] * A[0][0] + q[1] * A[0][1] + q[2] * A[0][2]
+  return up < -0.02 or (Math.abs(up) <= 0.02 and side < 0) ? q.map(x => -x) : q
+}
+fn parts(V) {
+  let s = shape()
+  let a = atom_at(s, now.on.a)
+  let b = atom_at(s, now.on.b)
+  let d = long(sub(b, a))
+  let u = sub(b, a).map(x => x / Math.max(1e-9, d))
+  return {a: a, b: b, d: d, u: u, w: across(V, u)}
+}
+let AWAY = 0.62
+let TALL = 0.5
+pub fn paint_ruler(c, project, s, V, over) {
+  let r = now.on
+  let S_ = shape()
+  if r == nil or S_ == nil or not valid(r.a, S_) { return nil }
+  let mark = css("--mark")
+  let ring = p => { let q = project(p)
+    c.beginPath()
+    c.arc(q[0], q[1], Math.max(7 * s.d, 0.42 * q[3]), 0, 2 * Math.PI)
+    c.strokeStyle = mark
+    c.lineWidth = 2.5 * s.d
+    c.stroke() }
+  let a = atom_at(S_, r.a)
+  ring(a)
+  if r.b == nil {
+    # the way to the atom under the mouse
+    if over != nil and valid(over, S_) { let b = atom_at(S_, over)
+      let d = long(sub(b, a))
+      if d > 1e-6 { let p = project(a)
+        let q = project(b)
+        c.setLineDash([5 * s.d, 4 * s.d])
+        c.beginPath()
+        c.moveTo(p[0], p[1])
+        c.lineTo(q[0], q[1])
+        c.stroke()
+        c.setLineDash([])
+        pill(c, s, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, "{d.toFixed(3)} Å", mark) } }
+    return nil }
+  if not valid(r.b, S_) { return nil }
+  let q = parts(V)
+  ring(q.b)
+  let at = (x, y) => project(along(along(q.a, q.u, x), q.w, y))
+  let path = list => { c.beginPath()
+    for i, p in list { if i == 0 { c.moveTo(p[0], p[1]) } else { c.lineTo(p[0], p[1]) } } }
+  let ink = css("--ink")
+  # from the atoms to the ruler
+  c.lineWidth = 1.2 * s.d
+  c.strokeStyle = mark
+  for x in [0.0, q.d] { path([at(x, 0.0), at(x, AWAY + TALL)])
+    c.stroke() }
+  # its body, a little longer than the distance
+  let tail = 0.35
+  let end = q.d + tail
+  path([at(-tail, AWAY), at(end, AWAY), at(end, AWAY + TALL), at(-tail, AWAY + TALL)])
+  c.closePath()
+  c.fillStyle = css("--face")
+  c.globalAlpha = 0.92
+  c.fill()
+  c.globalAlpha = 1
+  c.lineWidth = 1 * s.d
+  c.strokeStyle = ink
+  c.stroke()
+  # as many marks as the zoom has room for
+  let pixel = Math.hypot(at(q.d, 0.0)[0] - at(0.0, 0.0)[0], at(q.d, 0.0)[1] - at(0.0, 0.0)[1]) / Math.max(q.d, 1e-6) / s.d
+  let small = pixel * 0.01 > 4 ? 0.01 : pixel * 0.05 > 4 ? 0.05 : pixel * 0.1 > 4 ? 0.1 : pixel * 0.5 > 4 ? 0.5 : 1.0
+  let named = small == 0.01 ? 0.1 : small == 0.05 ? 0.5 : small == 0.1 ? (pixel * 0.5 > 30 ? 0.5 : 1.0) : small == 0.5 ? (pixel > 24 ? 1.0 : 5.0) : 5.0
+  let many = Math.min(4000, Math.floor(end / small + 1e-6))
+  c.fillStyle = ink
+  c.textAlign = "center"
+  c.textBaseline = "middle"
+  let near = at(q.d / 2, AWAY)
+  let letters = Math.max(9, Math.min(15, near[3] * 0.17 / s.d))
+  c.font = "500 {(letters * s.d).toFixed(1)}px 'IBM Plex Sans', sans-serif"
+  for k in 0..=many {
+    let x = k * small
+    let whole = Math.abs(x / named - Math.round(x / named)) < 1e-6
+    let half = Math.abs(x / named * 2 - Math.round(x / named * 2)) < 1e-6
+    path([at(x, AWAY), at(x, AWAY + TALL * (whole ? 0.42 : half ? 0.3 : 0.18))])
+    c.lineWidth = (whole ? 1.3 : 0.8) * s.d
+    c.stroke()
+    if whole { let p = at(x, AWAY + TALL * 0.7)
+      c.fillText(named < 1 ? x.toFixed(1) : str(Math.round(x)), p[0], p[1]) }
+  }
+  # the end to drag
+  let g = at(q.d, AWAY + TALL)
+  let far = at(q.d + 0.1, AWAY + TALL)
+  let turn = Math.atan2(far[1] - g[1], far[0] - g[0])
+  c.beginPath()
+  c.arc(g[0], g[1], 9 * s.d, 0, 2 * Math.PI)
+  c.fillStyle = mark
+  c.fill()
+  c.strokeStyle = css("--face")
+  c.lineWidth = 1.8 * s.d
+  c.stroke()
+  for side in [1, -1] { let p = (x, y) => [g[0] + (x * Math.cos(turn) - y * Math.sin(turn)) * s.d, g[1] + (x * Math.sin(turn) + y * Math.cos(turn)) * s.d]
+    path([p(side * 2.6, -3.2), p(side * 5.6, 0.0), p(side * 2.6, 3.2)])
+    c.stroke() }
+  let m = at(q.d / 2, AWAY + TALL)
+  let n = at(q.d / 2, AWAY + TALL + 0.2)
+  let k = 24 * s.d / Math.max(1e-6, Math.hypot(n[0] - m[0], n[1] - m[1]))
+  pill(c, s, m[0] + (n[0] - m[0]) * k, m[1] + (n[1] - m[1]) * k, "{q.d.toFixed(4)} Å", mark)
+}
+fn pill(c, s, x, y, words, color) {
+  c.font = "600 {Math.round(13 * s.d)}px 'IBM Plex Sans', sans-serif"
+  c.textAlign = "center"
+  c.textBaseline = "middle"
+  let w = c.measureText(words).width / 2 + 9 * s.d
+  let t_ = 11.5 * s.d
+  c.beginPath()
+  c.roundRect(x - w, y - t_, 2 * w, 2 * t_, t_)
+  c.fillStyle = color
+  c.fill()
+  c.fillStyle = "#fff"
+  c.fillText(words, x, y + 0.5 * s.d)
+}
+# comes closer when the ruler is too small to read and to drag
+pub fn see_ruler(V) {
+  if now.on?.b == nil { return nil }
+  let q = parts(V)
+  let [p, o] = [V.spot(q.a), V.spot(q.b)]
+  let size = Math.hypot(p[0] - o[0], p[1] - o[1])
+  if size > 170 { return nil }
+  V.fit(along(along(q.a, q.u, q.d / 2), q.w, 0.4), Math.max(2.2, q.d * 1.5))
+  # above the card
+  V.move(0, -90)
+}
+# is the mouse on the end of the ruler?
+pub fn on_handle(V, x, y) -> bool {
+  if now.on?.b == nil or shape() == nil { return false }
+  let q = parts(V)
+  let p = V.spot(along(along(q.a, q.u, q.d), q.w, AWAY + TALL))
+  return Math.hypot(p[0] - x, p[1] - y) < 16
+}
+# the length that puts the end under the mouse
+pub fn drag_to(V, x, y, fine) {
+  let q = now.on.held ?? parts(V)
+  now.on.held = q
+  var d = ruler_length()
+  let at = r => V.spot(along(along(q.a, q.u, r), q.w, AWAY + TALL))
+  for _ in 0..6 {
+    let p = at(d)
+    let n = at(d + 0.01)
+    let g = [(n[0] - p[0]) / 0.01, (n[1] - p[1]) / 0.01]
+    let k = g[0] * g[0] + g[1] * g[1]
+    if k < 1 { return nil }
+    d += ((x - p[0]) * g[0] + (y - p[1]) * g[1]) / k
+  }
+  let step = fine ? 0.001 : 0.01
+  preview(Math.max(0.2, Math.min(200, Math.round(d / step) * step)))
+}
+pub fn let_go() {
+  if now.on == nil or now.on.held == nil { return nil }
+  let d = ruler_length()
+  now.on.held = nil
+  let still = long(sub(atom_at(S.open.structure, now.on.b), atom_at(S.open.structure, now.on.a)))
+  if Math.abs(d - still) < 1e-9 { S.preview = nil
+    return tell("ruler-moved") }
+  set_length(d)
+}
+
+# ---------- distances written on the bonds ----------
+# how: "all", or "selected": the bonds of the selected atoms
+pub fn distance_labels(s, bonds, o) {
+  let out = []
+  let n = s.atoms.length
+  let digits = o.digits ?? 3
+  let chosen = o.selected ?? set([])
+  let ends = Array.from({length: o.angles ? n : 0}, _ => [])
+  var q = 0
+  # small cells show their copies too
+  let cells = o.cells == nil or bonds == nil or bonds.length / 5 * o.cells.length > 240 ? [[0, 0, 0]] : o.cells
+  let far = cells.map(R => sub(atom_at(s, [0, R]), atom_at(s, [0, [0, 0, 0]])))
+  while bonds != nil and q < bonds.length and out.length < 4000 {
+    let [i, j] = [bonds[q], bonds[q + 1]]
+    let R = [bonds[q + 2], bonds[q + 3], bonds[q + 4]]
+    let a = atom_at(s, [i, [0, 0, 0]])
+    let b = atom_at(s, [j, R])
+    if o.how == "all" or chosen.has(i) or chosen.has(j) { for v in far { out.push({at: [0, 1, 2].map(k => (a[k] + b[k]) / 2 + v[k]), text: long(sub(b, a)).toFixed(digits), span: [a, b]}) } }
+    if o.angles { ends[i].push(sub(b, a))
+      ends[j].push(sub(a, b)) }
+    q += 5
+  }
+  if o.angles { for i in 0..n { if (o.how == "all" and n <= 200) or chosen.has(i) { for x in 0..ends[i].length { for y in x + 1..ends[i].length {
+    let [u, v] = [ends[i][x], ends[i][y]]
+    let [lu, lv] = [long(u), long(v)]
+    let f = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / lu / lv)))
+    let m = [0, 1, 2].map(k => u[k] / lu + v[k] / lv)
+    let p = atom_at(s, [i, [0, 0, 0]])
+    if long(m) > 0.05 { let r = 0.42 * Math.min(lu, lv) / long(m)
+      out.push({at: along(p, m, r), text: "{(f * 180 / Math.PI).toFixed(1)}°", span: [p, along(p, u, 1.0)], color: css("--act")}) }
+  } } } } }
+  return out
+}
+
+# ---------- hoppings that ignore distances ----------
+fn law_of(p) = p?.radial?.type ?? p?.type ?? "constant"
+pub fn rigid_model() -> bool {
+  let m = try_(() => model_of(S.config.model))
+  return m != nil and m.wannier != true and values(m.pairs ?? {}).length > 0 and values(m.pairs).every(p => law_of(p) == "constant" and not values(p.values ?? {}).some(v => v is map))
+}
+# Pereira's law for graphene; Harrison's (r0/r)^2 for the others, from the shortest bond of now
+pub fn follow_distance() {
+  let m = S.config.model
+  let name = m == nil ? "graphene-pz" : m is str ? m : m.use
+  if name == "graphene-pz" and (m == nil or m is str or m.pairs == nil) {
+    return change("model", m is map ? m + {use: "graphene-pz-strain"} : "graphene-pz-strain") }
+  let full = model_of(m)
+  let s = from_json(S.open.structure)
+  let r0 = Number((shortest(S.open.structure, S.open.bonds) ?? 1.42).toFixed(4))
+  let pairs = {}
+  for k, p in full.pairs { let v = {}
+    for x, y in (p.values ?? {}) { v[x] = y is list ? (y.find(z => z != 0) ?? 0) : y }
+    pairs[k] = {radial: {type: "harrison", r0: r0, n: 2.0}, values: v, replace: true} }
+  change("model", (m is str ? {use: m} : m) + {pairs: pairs})
+}
+fn shortest(s, bonds) {
+  var best = nil
+  var q = 0
+  while bonds != nil and q < bonds.length { let d = long(sub(atom_at(s, [bonds[q + 1], [bonds[q + 2], bonds[q + 3], bonds[q + 4]]]), atom_at(s, [bonds[q], [0, 0, 0]])))
+    best = best == nil ? d : Math.min(best, d)
+    q += 5 }
+  return best
+}
+
+# ---------- the card beside the drawing ----------
+fn name_of(q) { let s = S.open.structure
+  return "{s.atoms[q[0]][0]}{q[0] + 1}{q[1].some(x => x != 0) ? "′" : ""}" }
+fn usual() { let s = S.open.structure
+  let e = q => element(s.atoms[q[0]][0], S.config.elements).radius ?? 0.76
+  return e(now.on.a) + e(now.on.b) }
+pub fn ruler_card() {
+  let r = now.on
+  if r == nil or S.open?.structure == nil { return nil }
+  let shut = button("", "close", _ => clear_ruler(), {class: "tool", title: t("Take the ruler away", "Tirar a régua", "Quitar la regla")})
+  if r.b == nil { return [h("header", {}, icon("straighten"), h("b", {}, name_of(r.a)), h("span", {class: "grow"}, t("Click the second atom", "Clique no segundo átomo", "Haga clic en el segundo átomo")), shut)] }
+  let d = ruler_length()
+  let bump = x => button("{x > 0 ? "+" : "−"}{Math.abs(x)}", nil, _ => set_length(ruler_length() + x), {class: "tiny", title: "{x > 0 ? "+" : "−"}{Math.abs(x)} Å"})
+  let ways = [["side", t("{name_of(r.b)} and all that hangs on it", "{name_of(r.b)} e tudo o que está preso nele", "{name_of(r.b)} y todo lo que cuelga de él")], ["second", t("only {name_of(r.b)}", "só {name_of(r.b)}", "solo {name_of(r.b)}")], ["first", t("only {name_of(r.a)}", "só {name_of(r.a)}", "solo {name_of(r.a)}")], ["both", t("the two, half each", "os dois, metade cada", "los dos, mitad cada uno")], ["scale", t("the whole material, in proportion", "o material inteiro, em proporção", "todo el material, en proporción")]]
+  let open_ = same_atom() ? ways.filter(w => w[0] == "scale") : S.open.structure.atoms.length <= 6000 and not free_side() ? ways.slice(1) : ways
+  let small = d < 5
+  return [
+    h("header", {}, icon("straighten"), h("b", {}, "{name_of(r.a)} – {name_of(r.b)}"), h("span", {class: "grow"}, small ? t("usual bond {usual().toFixed(2)} Å", "ligação comum {usual().toFixed(2)} Å", "enlace habitual {usual().toFixed(2)} Å") : ""),
+      button("", "show_chart", _ => sweep_it(), {class: "tool", title: t("Study the gap against this distance", "Estudar o gap em função desta distância", "Estudiar el gap según esta distancia")}),
+      button("", "swap_horiz", _ => { let x = r.a
+        r.a = r.b
+        r.b = x
+        r.move = usual_move()
+        tell("ruler") }, {class: "tool", title: t("Drag the other end", "Arrastar a outra ponta", "Arrastrar el otro extremo")}), shut),
+    h("div", {class: "ruler-line"}, bump(-0.1), bump(-0.01), bump(-0.001), num(t("Distance", "Distância", "Distancia"), Number(d.toFixed(6)), v => set_length(v), {unit: "Å", min: 0.2, max: 500, step: 0.001, key: "ruler-length"}), bump(0.001), bump(0.01), bump(0.1)),
+    choice(t("What moves", "O que se move", "Qué se mueve"), r.move, open_, v => { r.move = v }, {key: "ruler-move", wide: true}),
+    rigid_model() ? h("div", {class: "ruler-note"}, note(t("The hoppings of this model do not change with distance, so neither would the bands.", "Os hoppings deste modelo não mudam com a distância, então as bandas também não mudariam.", "Los hoppings de este modelo no cambian con la distancia, así que las bandas tampoco."), "warn"), button(t("Let them follow the distance", "Fazer seguirem a distância", "Hacer que sigan la distancia"), "tune", _ => { follow_distance()
+      toast(t("Now each hopping follows the length of its bond. The law is in Model, Hoppings.", "Agora cada hopping segue o comprimento da ligação. A lei está em Modelo, Hoppings.", "Ahora cada hopping sigue la longitud de su enlace. La ley está en Modelo, Hoppings."), "good") }, {class: "quiet"})) : nil
+  ]
+}
+# a study that repeats itself for lengths around the present one
+fn sweep_it() {
+  let d = ruler_length()
+  let next = copy_of(S.config)
+  if next.structure?.atoms != nil and (next.structure.steps ?? []).length == 0 { next.structure.steps = [step_for(d)] }
+  var at = (next.structure.steps ?? []).length - 1
+  let mine = step_for(d)
+  let last = at >= 0 ? next.structure.steps[at] : nil
+  if last == nil or last.op != "distance" or last.atoms.join() != mine.atoms.join() or last.off == true { next.structure.steps = (next.structure.steps ?? []) + [mine]
+    at += 1 }
+  next.study = (next.study ?? {}) + {sweep: {on: true, what: "structure.steps.{at}.to", from: Number((d - 0.1).toFixed(3)), to: Number((d + 0.1).toFixed(3)), step: 0.02}}
+  set_project(next)
+  tell("go", "study")
+  toast(t("The study now repeats the gap for eleven distances. Press Run.", "O estudo agora repete o gap para onze distâncias. Clique em Rodar.", "El estudio ahora repite el gap para once distancias. Pulse Correr."), "good")
+}
