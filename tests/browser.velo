@@ -180,6 +180,10 @@ await part("the video lessons, in the IDE and on their page", async fn() {
   test.equal(await g.evaluate("fetch('videos/lesson-2.mp4').then(r => r.status)"), 200)
   await g.goto(URL_ + "videos/pt/")
   test.equal(await g.locator("video").count(), 4)
+  # the text over the video, both in the same column
+  let head = await g.locator("main h2").first().boundingBox()
+  let film = await g.locator("video").first().boundingBox()
+  test.ok(Math.abs(head.x - film.x) < 2 and film.y > head.y + head.height)
   test.ok((await g.locator("h1").innerText()).includes("Videoaulas"))
   await g.context().close()
 })

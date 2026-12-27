@@ -5,13 +5,13 @@ use "../src/ide/lessons" { lessons }
 pub fn videos_page(lang, up, others, dark) {
   let t = t3(lang)
   let at = up + "videos/"
-  let one = (x, i) => """<section class="lesson" id="{x.file}">
+  let one = (x, i) => """<section class="film" id="{x.file}">
 <h2>{i + 1}. {esc(x.title)}</h2>
 <p>{esc(x.about)}</p>
 <video controls preload="none" playsinline poster="{at}{x.file}.jpg"><source src="{at}{x.file}.mp4" type="video/mp4"><track kind="captions" src="{at}{x.file}.en.vtt" srclang="en" label="English"></video>
 <p class="files">{x.time} · <a href="{at}{x.file}.mp4" download>{t("Download the video", "Baixar o vídeo", "Descargar el video")}</a> · <a href="{at}{x.file}.pt.srt" download>{t("Subtitles in Portuguese", "Legenda em português", "Subtítulos en portugués")}</a> · <a href="{at}{x.file}.en.srt" download>{t("Subtitles in English", "Legenda em inglês", "Subtítulos en inglés")}</a></p>
 </section>"""
-  let body = """<style>.lesson\{margin-top:44px;max-width:900px\}main.doc .lesson h2\{margin:0 0 6px\}.lesson video\{margin:14px 0 8px;aspect-ratio:16/9\}.files\{font-size:14px;color:var(--soft)\}</style>
+  let body = """<style>.film\{margin-top:44px;max-width:900px\}main.doc .film h2\{margin:0 0 6px\}.film video\{margin:14px 0 8px;aspect-ratio:16/9\}.files\{font-size:14px;color:var(--soft)\}</style>
 <h1>{t("Video lessons", "Videoaulas", "Videoclases")}</h1>
 <p class="lead">{t("Four short lessons recorded in the IDE itself, from the first ribbon to a study on a cluster. Spoken in English, with Portuguese subtitles in the picture.", "Quatro aulas curtas gravadas na própria IDE, da primeira fita a um estudo em um cluster. Faladas em inglês, com legenda em português na imagem.", "Cuatro clases cortas grabadas en la propia IDE, desde la primera cinta hasta un estudio en un clúster. Habladas en inglés, con subtítulos en portugués en la imagen.")}</p>
 {lessons(t).map(one).join("\n")}
