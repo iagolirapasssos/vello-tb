@@ -30,6 +30,7 @@ pub fn frame(o) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="{o.up}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{o.up}style.css">
+{o.head ?? ""}
 <style>{CSS.replace("DARK", () => o.dark)}</style>
 {alternates}
 </head>

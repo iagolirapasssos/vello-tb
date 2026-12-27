@@ -1,0 +1,83 @@
+# text.velo - a page written as plain text: headings, lists, tables, **bold**, *slanted*, `code`, [links](address),
+# formulas between $ signs, and blocks of code with their colors. Formulas become HTML here, so the page needs no script.
+use "./page" { esc }
+use js "katex" as katex_module
+
+let katex = katex_module["default"] ?? katex_module
+pub fn formula(tex, big = false) = katex.renderToString(tex, {displayMode: big, throwOnError: true, strict: false})
+
+let WORDS = "use|pub|fn|let|var|if|else|for|while|loop|in|return|and|or|not|true|false|nil|async|await|break|continue|class|match|try|catch|throw|is|extern"
+let PIECES = RegExp("(#[^\\n]*)|(\"(?:[^\"\\\\\\n]|\\\\.)*\")|\\b({WORDS})\\b|\\b(\\d[\\d_]*\\.?\\d*(?:e[-+]?\\d+)?)\\b", "g")
+# VelloScript in colors: comments, texts, words of the language and numbers
+pub fn colored(code) {
+  var at = 0
+  let out = []
+  for m in code.matchAll(PIECES) {
+    out.push(esc(code.slice(at, m.index)))
+    let kind = m[1] != nil ? "c" : m[2] != nil ? "s" : m[3] != nil ? "k" : "n"
+    out.push("<i class=\"{kind}\">{esc(m[0])}</i>")
+    at = m.index + m[0].length
+  }
+  out.push(esc(code.slice(at)))
+  return out.join("")
+}
+pub fn listing(code, title = "") = "<div class=\"listing\">{title == "" ? "" : "<p>{title}</p>"}<pre><code>{colored(code.trimEnd())}</code></pre></div>"
+
+pub fn inline(text) {
+  # formulas and code first: nothing inside them is markup
+  let kept = []
+  let keep = html => { kept.push(html)
+    return "\u0001{kept.length - 1}\u0002" }
+  var s = text.replace(RegExp("`([^`]+)`", "g"), (_, x) => keep("<code>{esc(x)}</code>")).replace(RegExp("\\$([^$]+)\\$", "g"), (_, x) => keep(formula(x)))
+  s = esc(s)
+  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => "<a href=\"{to}\">{words}</a>")
+  s = s.replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "<strong>$1</strong>").replace(RegExp("\\*([^*]+)\\*", "g"), "<em>$1</em>")
+  return s.replace(RegExp("\u0001(\\d+)\u0002", "g"), (_, i) => kept[Number(i)])
+}
+# parts: what to put in the place of [[name]], a map or a function
+pub fn from_text(text, parts) {
+  let out = []
+  let lines = text.replaceAll("\r", "").split("\n")
+  var i = 0
+  let take = test => { let list = []
+    while i < lines.length and test(lines[i]) { list.push(lines[i])
+      i += 1 }
+    return list }
+  while i < lines.length {
+    let l = lines[i]
+    if l.trim() == "" { i += 1
+      continue }
+    if l.startsWith("```") { let lang = l.slice(3).trim()
+      i += 1
+      let code = take(x => not x.startsWith("```")).join("\n")
+      i += 1
+      out.push(lang == "yaml" ? "<div class=\"listing\"><pre><code>{esc(code)}</code></pre></div>" : listing(code))
+      continue }
+    if l.startsWith("$$") and l.endsWith("$$") { out.push("<div class=\"formula\">{formula(l.slice(2, -2), true)}</div>")
+      i += 1
+      continue }
+    let hole = l.match(RegExp("^\\[\\[([^\\]]+)\\]\\]$"))
+    if hole != nil { out.push(parts(hole[1]))
+      i += 1
+      continue }
+    if l.startsWith("# ") { out.push("<h1>{inline(l.slice(2))}</h1>")
+      i += 1
+      continue }
+    if l.startsWith("## ") { let id = l.slice(3).toLowerCase().normalize("NFD").replace(RegExp("[^a-z0-9]+", "g"), "-").replace(RegExp("^-|-$", "g"), "")
+      out.push("<h2 id=\"{id}\">{inline(l.slice(3))}</h2>")
+      i += 1
+      continue }
+    if l.startsWith("> ") { out.push("<p class=\"lead\">{inline(take(x => x.startsWith("> ")).map(x => x.slice(2)).join(" "))}</p>")
+      continue }
+    if l.startsWith("- ") { out.push("<ul>{take(x => x.startsWith("- ")).map(x => "<li>{inline(x.slice(2))}</li>").join("")}</ul>")
+      continue }
+    let numbered = RegExp("^\\d+\\. ")
+    if numbered.test(l) { out.push("<ol>{take(x => numbered.test(x)).map(x => "<li>{inline(x.replace(numbered, ""))}</li>").join("")}</ol>")
+      continue }
+    if l.startsWith("|") { let rows = take(x => x.startsWith("|")).map(x => x.split("|").slice(1, -1).map(c => c.trim()))
+      out.push("<div class=\"tab words\"><table><tr>{rows[0].map(c => "<th>{inline(c)}</th>").join("")}</tr>{rows.slice(2).map(r => "<tr>{r.map(c => "<td>{inline(c)}</td>").join("")}</tr>").join("")}</table></div>")
+      continue }
+    out.push("<p>{inline(take(x => x.trim() != "" and not RegExp("^(#|- |> |\\||\\[\\[|\\$\\$|```)").test(x)).join(" "))}</p>")
+  }
+  return out.join("\n")
+}

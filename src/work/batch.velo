@@ -56,6 +56,8 @@ pub fn summary(R, took) {
   if R.gap != nil { line("gap", R.gap.metal ? "none (metal)" : "{Number(R.gap.value).toFixed(4)} eV, {R.gap.direct ? "direct" : "indirect"}") }
   if R.energy?.total != nil { line("total energy", "{Number(R.energy.total).toFixed(6)} eV") }
   if R.moment != nil { line("largest moment", "{Math.max(...Array.from(R.moment).map(m => Math.abs(m))).toFixed(4)} µB") }
+  if R.kp != nil { line("gap, k.p theory", "{R.kp.gap.toFixed(6)} eV") }
+  if R.fan != nil { line("levels against the field", "{R.fan.fields.length} fields up to {R.fan.fields[R.fan.fields.length - 1]} T") }
   for t in (R.sweep?.points ?? []).slice(0, 60) { line("{R.sweep.what} = {t.v}", "gap {t.gap.toFixed(4)} eV") }
   line("time", "{took.toFixed(1)} s on {R.cores} cores")
   return "\n" + out.join("\n") + "\n"

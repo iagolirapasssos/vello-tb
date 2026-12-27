@@ -221,6 +221,21 @@ await part("VelloScript runs in the page: a program, a mistake, a change to the 
   test.ok((await g.locator("#head").count()) == 1)
   await g.context().close()
 })
+await part("the two programs about nanotubes in a field, from the examples", async fn() {
+  let g = await fresh()
+  await tab(g, "script")
+  for name in ["matrix by hand", "Gap of zigzag tubes"] {
+    await g.locator("#page button", {hasText: "Examples"}).click()
+    await g.locator(".menu button", {hasText: name}).click()
+    await g.evaluate("document.querySelector('#script-out').replaceChildren()")
+    await g.click("#page .btn.main")
+    await g.waitForSelector("#script-out .line.good, #script-out .line.bad", {timeout: 60000})
+    test.equal(await g.locator("#script-out .line.bad").count(), 0)
+    test.equal(await g.locator("#script-out figure.chart").count(), 1)
+    if name == "matrix by hand" { test.ok((await g.locator("#script-out").innerText()).includes("43.")) }
+  }
+  await g.context().close()
+})
 await part("the ruler: a distance on the drawing, typed to four decimals", async fn() {
   let g = await fresh()
   await set_(g, "mult-a", "4")
@@ -302,6 +317,28 @@ await part("figures and animations: spin, a state, PNG with its size on paper, S
   test.equal([zip_.toString("latin1", 0, 2), zip_.toString("latin1", 30, 44)], ["PK", "frame-0001.png"])
   let words = await g.locator(".toast").allInnerTexts()
   test.ok(not words.some(x => x.includes("range") or x.includes("undefined")), words.join(" "))
+  await g.context().close()
+})
+await part("a nanotube in a magnetic field: ready project, units, k.p theory and levels", async fn() {
+  let g = await fresh()
+  await g.goto(URL_ + "#project=tube-zigzag")
+  await until(g, "document.querySelector('#status').innerText.includes('96 atoms')", 8000)
+  await tab(g, "model")
+  await g.click("summary:has-text('Fields and charge')")
+  test.equal(await g.inputValue("[data-key=field-across]"), "1.2")
+  await set_(g, "field-hexagon", "0.02")
+  test.ok(Math.abs(Number(await g.inputValue("[data-key=field-B]")) - 1578.2) < 1)
+  await set_(g, "field-across", "1.15")
+  test.ok(Math.abs(Number(await g.inputValue("[data-key=field-B]")) - 985.8) < 1)
+  await g.click("#head .run")
+  await g.waitForSelector(".results-head", {timeout: 60000})
+  let words = (await g.locator(".facts-grid").first().innerText()).replace(RegExp("\\s+", "g"), " ")
+  test.ok(words.includes("L / 2πl") and words.toLowerCase().includes("k·p theory"), words)
+  test.ok((await g.locator("figure.chart h3").allInnerTexts()).includes("Levels against the magnetic field"))
+  await g.selectOption("[data-key=view-unit]", {index: 1})
+  await g.waitForTimeout(200)
+  test.ok((await g.locator("figure.chart svg").first().innerHTML()).includes("γ₀"))
+  if env.has("SHOTS") { await g.screenshot({path: env.get("SHOTS") + "/tube.png", fullPage: true}) }
   await g.context().close()
 })
 await part("the three languages and a phone", async fn() {

@@ -20,7 +20,7 @@ terms:
   scc: {on: true, mixing: broyden, alpha: 0.3, tolerance: 0.000001}
   soc: false
   hubbard: {on: false, u: 2.7, start: antiferro}
-fields: {electric: [0, 0.05, 0], magnetic: 0, doping: 0}
+fields: {electric: [0, 0.05, 0], magnetic: 0, direction: z, doping: 0}
 ```
 
 ## Structure
@@ -70,6 +70,17 @@ Which atoms: `atoms: [1, 5]` (numbers from 1), or `fraction`, or `count`, with `
 - `study.states`: `{on: "auto", at: "edges", count: 2}`. The share of each atom in the `count` states on each side of the gap, at the edges of the bands, at `"gamma"` or at a point `[k1, k2, k3]`.
 - `study.map`: `{on: "auto", mesh: "auto", bands: 1}`. For sheets: `bands` bands on each side of the gap over the whole Brillouin zone.
 - `study.sweep`: `{on: false, what: "structure.build.width", from: 1, to: 6, step: 1}`. Repeats the gap for each value. `what` is a number of the structure, the model, the terms or the fields written as a path, or `strain.x`, `strain.y`, `strain.xy` in per cent. `values: [1, 2, 5]` gives a list instead of a range. Each value is one job, so a cluster does them side by side.
+
+- `study.fan`: `{on: false, at: gamma, from: 0, to: auto, points: 61}`. The levels at one point of the zone (`gamma`, `valley` for a carbon nanotube, or `[k1, k2, k3]`) while the magnetic field goes from `from` to `to`, in tesla.
+- `study.kp`: `{on: false, order: 2, waves: auto}`. For one carbon nanotube, one cell long: the bands of the k·p theory of [Ajiki and Ando (1996)](https://doi.org/10.1143/JPSJ.65.505), to first or second order, over the tight-binding ones.
+
+## Fields
+
+- `electric`: V/Å along x, y and z, only where the material ends.
+- `magnetic`: tesla. `direction` is `z` (the default), `x`, `y`, a vector, or `across`: at right angles to a tube, wire or ribbon, turned by `turn` degrees around it. In a sheet it is always `z`, and the field is rounded to whole flux quanta in the cell. `zeeman: false` leaves the spin out.
+- `doping`: electrons added to the cell.
+
+Hoppings between pz orbitals fall on curved surfaces, because the orbitals lean. `model: {use: graphene-pz, frames: scalar}` leaves that out.
 
 ## Opened fullerenes
 

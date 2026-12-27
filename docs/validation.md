@@ -21,6 +21,17 @@
 
 Not checked against outside data yet: `.skf` files from real DFTB+ sets, `vasprun.xml` and `DOSCAR` from real runs (the readers were tested with small files written for the tests), and thermopower.
 
-## A published paper, calculated again
+## Two published papers, calculated again
 
 `papers/unfolded.velo` builds the ribbons and sheets of opened C60 of Phys. Rev. B 95, 195124 (2017) and repeats its tight-binding study (one π orbital, −3 eV between neighbours). The widths where the gap closes agree with the paper: n = 7 for l-AB and o-AB, n = 5 for o-AA. [The page of results](https://iagolirapasssos.github.io/vello-tb/results/) shows every band, state and gap beside the DFT values.
+
+`papers/ajiki.velo` repeats every graph of H. Ajiki and T. Ando, "Energy Bands of Carbon Nanotubes in Magnetic Fields", J. Phys. Soc. Jpn. 65, 505 (1996), with both of its theories. [The page](https://iagolirapasssos.github.io/vello-tb/nanotubes/) explains the equations beside the code.
+
+| | Paper | VelloTB |
+|---|---|---|
+| Peak of the gap of metallic zigzag tubes in a field, γ₀(a/L)² | about 9.4 at L/2πl = 1.15 (read from Fig. 5) | 9.38 at 1.15 |
+| That gap at 10 T, 580 Å around | 0.51 meV | 0.507 meV |
+| Shift of the crossing of armchair tubes at (L/2πl)⁴ = 10, L/a = 10√3 | about 17.6 (read from Fig. 10) | 17.55 |
+| Shift at 10 T, 300 Å wide, 2π/a | 2.4 × 10⁻⁵ | 1.44 × 10⁻⁴, in both theories |
+
+The last value does not agree. The straight line of the paper's own Fig. 10 gives ours.

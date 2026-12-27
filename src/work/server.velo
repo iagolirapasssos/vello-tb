@@ -9,7 +9,7 @@ let http = await extern js { import("node:http") }
 let os = await extern js { import("node:os") }
 let crypto = await extern js { import("node:crypto") }
 
-let TASKS = ["levels", "dos", "optics", "near", "kpm", "count", "transmission", "states", "sweep", "energy", "relax", "elastic", "phonon", "phonon-modes"]
+let TASKS = ["levels", "dos", "optics", "near", "kpm", "count", "transmission", "states", "sweep", "fan", "energy", "relax", "elastic", "phonon", "phonon-modes"]
 let ORIGINS = ["https://iagolirapasssos.github.io"]
 let LARGEST = 256 * 1024 * 1024
 

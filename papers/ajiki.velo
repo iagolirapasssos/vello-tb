@@ -1,0 +1,133 @@
+# The bands of carbon nanotubes in magnetic fields of H. Ajiki and T. Ando, J. Phys. Soc. Jpn. 65, 505 (1996), computed
+# again with the library: the tight-binding model of the paper, and its k.p approximation to first and second order.
+#   velo run --release papers/ajiki.velo            every part, one after the other (some minutes)
+#   velo run --release papers/ajiki.velo bands-24   one part
+# Each part writes papers/data/ajiki-NAME.json. The page site/nanotubes.velo is made from these files.
+use fs
+use "../src/tb/tightbinding" as tb
+
+# one pi orbital on each atom, one hopping of -1 (so energies come in units of gamma0), and no curvature: the same
+# number for every bond of the tube
+let PI = {use: "graphene-pz", pairs: {"C-C": {type: "constant", values: {"pp_pi": [-1.0]}}}, frames: "scalar"}
+let SHEET = {prototype: "honeycomb", a: 2.46, elements: ["C"]}
+fn system(n, m, tesla, turn = 0.0) = tb.assemble(tb.build({kind: "nanotube", n: n, m: m, sheet: SHEET}), tb.model_of(PI), {}, {magnetic: tesla, direction: "across", turn: turn, zeeman: false})
+fn levels(sys, k: float) = Array.from(tb.levels_at(sys, [0.0, 0.0, k], 0, false).e)
+fn middle(e) = e[e.length / 2] - e[e.length / 2 - 1]
+fn short(x, n = 4) = Number(x.toFixed(n))
+fn line(from: float, to: float, many: int) = Array.from({length: many}, (_, i) => from + (to - from) * i / (many - 1))
+# the bands with energies in a window, over half of the zone: E(-k) = E(k) in a field across the tube
+fn bands(sys, ks, window) {
+  let rows = ks.map(k => levels(sys, k))
+  return rows[0].map((_, b) => rows.map(r => short(r[b]))).filter(l => Math.min(...l) < window[1] and Math.max(...l) > window[0])
+}
+fn kp_bands(t, ks, o, window) {
+  let all = []
+  # E(-k) = E(k): over half of the zone, one valley of an armchair tube is enough. Those of a zigzag one are both at k = 0
+  for v in (t.valley == 0 ? [1, -1] : [Math.sign(t.valley)]) {
+    # the distance to the valley, along the tube
+    let rows = ks.map(k => tb.kp_levels(t, 1.0, (k - v * t.valley) * 2 * Math.PI / t.T, o + {valley: v, top: 24.0}))
+    for b in rows[0].keys() { let l = rows.map(r => short(r[b]))
+      if Math.min(...l) < window[1] and Math.max(...l) > window[0] { all.push(l) } }
+  }
+  return all
+}
+fn case_(t, b) = {across: b, tesla: tb.field_for(t, b), hexagon: tb.field_numbers(t, tb.field_for(t, b)).hexagon}
+fn four(n, m, fields, turn) {
+  let t = tb.tube(n, m)
+  let ks = line(0.0, 0.5, 61)
+  return {tube: t, k: ks, cases: fields.map(b => { let c = case_(t, b)
+    return c + {tb: bands(system(n, m, c.tesla), ks, [-0.5, 3.0]), turned: b > 4 ? bands(system(n, m, c.tesla, turn), ks, [-0.5, 3.0]) : nil, kp: b > 4 ? nil : kp_bands(t, ks, {across: b, order: 1}, [-0.5, 1.6])} })}
+}
+fn close_up(n, m, b, ks, window) {
+  let t = tb.tube(n, m)
+  let c = case_(t, b)
+  let sys = system(n, m, c.tesla)
+  let e = levels(sys, ks[ks.length // 2])
+  return {tube: t, k: ks, tb: bands(sys, ks, window), first: kp_bands(t, ks, {across: b, order: 1}, window), second: kp_bands(t, ks, {across: b, order: 2}, window), gap: middle(e)} + c
+}
+fn fan(n, top, many, kp_to) {
+  let t = tb.tube(n, 0)
+  let f = line(0.0, top, many)
+  let window = n == 24 ? 3.2 : 1.05
+  let rows = f.map(x => levels(system(n, 0, tb.field_for_hexagon(t, x)), 0.0))
+  let kf = line(0.0, kp_to, 61)
+  let most = tb.field_numbers(t, tb.field_for_hexagon(t, kp_to)).across
+  let kr = kf.map(x => tb.kp_levels(t, 1.0, 0.0, {across: tb.field_numbers(t, tb.field_for_hexagon(t, x)).across, order: 1, waves: Math.ceil(34 + 4 * most)}))
+  let pick = r => r[0].map((_, b) => r.map(e => short(e[b]))).filter(l => Math.min(...l.map(e => Math.abs(e))) < window)
+  return {tube: t, hexagon: f, tb: pick(rows), kp_hexagon: kf, kp: pick(kr)}
+}
+# where the two middle bands cross, near the valley of an armchair tube
+fn crossing(gap, from: float, to: float) -> float {
+  # a grid first, then golden sections around its best point
+  let ks = line(from, to, 41)
+  let g = ks.map(gap)
+  let i = g.indexOf(Math.min(...g))
+  var a = ks[Math.max(0, i - 1)]
+  var b = ks[Math.min(40, i + 1)]
+  let r = (Math.sqrt(5) - 1) / 2
+  while b - a > 1e-9 { let c = b - r * (b - a)
+    let d = a + r * (b - a)
+    if gap(c) < gap(d) { b = d } else { a = c } }
+  return (a + b) / 2
+}
+let PARTS = {
+  # Fig. 3 and Fig. 8: a zigzag and an armchair tube of about the same size, in four fields
+  "bands-24": () => four(24, 0, [0.0, 1.2, 2.5, 4.6], 90 / 24), "bands-14": () => four(14, 14, [0.0, 1.5, 2.5, 4.6], 60 / 14),
+  # Fig. 4 and Fig. 9: the neighbourhood of the Fermi level
+  "close-24": () => close_up(24, 0, 1.2, line(-0.05, 0.05, 81), [-0.06, 0.06]),
+  "close-14": () => close_up(14, 14, 1.5, line(0.30, 0.3667, 81), [-0.1, 0.1]),
+  # Fig. 5 and Fig. 12: the gap of zigzag tubes at k = 0
+  "gap": () => { let b = line(0.0, 3.0, 61)
+    return {across: b, tubes: [36, 60, 84].map(n => { let t = tb.tube(n, 0)
+      let u = (t.L / t.a) ** 2
+      return {n: n, tb: b.map(x => short(middle(levels(system(n, 0, tb.field_for(t, x)), 0.0)) * u, 3)), kp: b.map(x => short(tb.kp_gap(t, 1.0, 0.0, {across: x}) * u, 3))} })} },
+  # Fig. 6 and Fig. 7: the levels at k = 0 while the field grows
+  "fan-24": () => fan(24, 1.0, 161, 0.25), "fan-48": () => fan(48, 0.5, 161, 0.12), "fan-72": () => fan(72, 0.3, 121, 0.06),
+  # Fig. 10 and Fig. 13: how far the crossing of an armchair tube moves, in units of (a / L)(2 pi / L)
+  "shift": () => { let x4 = line(0.0, 10.0, 21)
+    return {x4: x4, tubes: [10, 20, 30].map(m => { let t = tb.tube(m, m)
+      let unit = t.a / t.L * 2 * Math.PI / t.L
+      let k0 = Math.abs(t.valley)
+      let v = t.valley > 0 ? 1 : -1
+      let wide = 25 * unit * t.T / (2 * Math.PI)
+      return {m: m, tb: x4.map(q => { let sys = system(m, m, tb.field_for(t, q ** 0.25))
+        return short((crossing(k => middle(levels(sys, k)), k0 - wide, k0 + wide) - k0) * 2 * Math.PI / t.T / unit, 2) }),
+        kp: x4.map(q => short(v * crossing(k => tb.kp_gap_of(t, 1.0, k, {across: q ** 0.25, valley: v}), -25 * unit, 25 * unit) / unit, 2))} })} },
+  # Fig. 11: the gap without a field
+  "zero-field": () => { let list = Array.from({length: 47}, (_, i) => i + 4)
+    return {n: list, tb: list.map(n => short(middle(levels(system(n, 0, 0.0), 0.0)))), nu: list.map(n => tb.tube(n, 0).nu), first: list.map(n => short(n % 3 == 0 ? 0.0 : 2 * tb.kp_formula(tb.tube(n, 0), 1.0, 0.0, 0, {order: 1}))), second: list.map(n => short(n % 3 == 0 ? 0.0 : 2 * tb.kp_formula(tb.tube(n, 0), 1.0, 0.0, 0)))} },
+  # the two examples of the paper at 10 T, with gamma = 6.46 eV angstrom: the gap of a zigzag tube of 583 angstroms around,
+  # and the shift of an armchair tube with a diameter of 300 angstroms
+  "ten-tesla": () => {
+    let gamma0 = 6.46 * 2 / Math.sqrt(3) / 2.46
+    let z = tb.tube(237, 0)
+    let c = tb.tube(221, 221)
+    let v = c.valley > 0 ? 1 : -1
+    let sys = system(221, 221, 10.0)
+    let o = {across: tb.field_numbers(c, 10.0).across}
+    let turn = c.T / (2 * Math.PI)
+    let kp = v * crossing(k => tb.kp_gap_of(c, gamma0, k, o + {valley: v}), -1e-3, 1e-3) * turn
+    return {gamma0: gamma0, zigzag: {n: 237, L: z.L, across: tb.field_numbers(z, 10.0).across, tb: middle(levels(system(237, 0, 10.0), 0.0)) * gamma0, kp: tb.kp_gap(z, gamma0, 0.0, {across: tb.field_numbers(z, 10.0).across})},
+      armchair: {m: 221, diameter: 2 * c.radius, across: o.across, kp: kp, tb: Math.abs(c.valley) + kp, near: [-2, -1, 0, 1, 2].map(i => { let k = Math.abs(c.valley) + kp + i * 2e-5
+        return [k - Math.abs(c.valley), middle(levels(sys, k))] })}}
+  },
+  # what the paper leaves out: on a curved tube the orbitals of neighbours lean, and the hoppings are not all the same
+  "curvature": () => { let t = tb.tube(24, 0)
+    let real = {use: "graphene-pz", pairs: {"C-C": {type: "constant", values: {"pp_pi": [-1.0]}}}}
+    let at = x => middle(levels(tb.assemble(tb.build({kind: "nanotube", n: 24, m: 0, sheet: SHEET}), tb.model_of(real), {}, {magnetic: tb.field_for(t, x), direction: "across", zeeman: false}), 0.0))
+    return {without_field: at(0.0), with_field: at(1.2)} },
+  # the field along the tube: the Aharonov-Bohm effect of Section 3
+  "along": () => { let phi = line(0.0, 2.0, 81)
+    return {flux: phi, tubes: [[24, 0], [25, 0], [14, 14]].map(x => { let t = tb.tube(x[0], x[1])
+      let s = tb.build({kind: "nanotube", n: x[0], m: x[1], sheet: SHEET})
+      let unit = Math.PI * Math.sqrt(3) * t.a / t.L
+      let one = tb.field_numbers(t, 0.0, 1.0).flux
+      return {n: x[0], m: x[1], tb: phi.map(f => { let sys = tb.assemble(s, tb.model_of(PI), {}, {magnetic: f / one, zeeman: false})
+        return short(2 * Math.min(...[t.valley, -t.valley].map(k => middle(levels(sys, k)) / 2)) / unit, 3) }), kp: phi.map(f => short(tb.kp_gap(t, 1.0, 0.0, {flux: f, order: 1}) / unit, 3))} })} }
+}
+let asked = argv.filter(a => a in PARTS)
+for name in (asked.length > 0 ? asked : keys(PARTS)) {
+  let t = Date.now()
+  fs.write("papers/data/ajiki-{name}.json", JSON.stringify(PARTS[name]()))
+  print(name, "{((Date.now() - t) / 1000).toFixed(1)} s")
+}

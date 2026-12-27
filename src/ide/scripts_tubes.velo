@@ -1,0 +1,79 @@
+# scripts_tubes.velo - two examples of the VelloScript tab, which the page about nanotubes in a field also shows.
+
+# eq. (2.9) of Ajiki and Ando, written by hand
+pub let TUBE_MATRIX = """# The bands of a zigzag tube in a magnetic field, with the matrix written by hand
+let m = 24                        # hexagons around the tube: L = m a
+let a = 2.46                      # lattice constant, in angstroms
+let gamma0 = 2.7                  # hopping between neighbours, in eV
+let strength = 1.2                # L / 2 pi l: how strong the field is
+
+let R = m * a / (2 * Math.PI)     # radius of the tube
+let l = R / strength              # magnetic length
+let bond = a / Math.sqrt(3)
+let T = 3 * bond                  # the cell repeats after T
+
+# each atom: its angle around the tube and its height y along it
+let atoms = []
+for j in 0..m \{
+  let t = 2 * Math.PI * j / m
+  let half = Math.PI / m
+  atoms.push([t, bond], [t, 2 * bond], [t + half, bond / 2], [t + half, 5 * bond / 2])
+\}
+# the field points along x' = 0, so only the distance from that plane counts
+let x = atoms.map(p => R * Math.sin(p[0]))
+
+# neighbours: one bond apart on the unrolled sheet
+let bonds = []
+for i, p in atoms \{ for j, q in atoms \{ for cell in -1..=1 \{
+  let turn = q[0] - p[0]
+  let around = R * (turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)))
+  let dy = q[1] - p[1] + cell * T
+  let far = Math.hypot(around, dy)
+  if far > 0.1 and far < 1.1 * bond \{ bonds.push([i, j, dy]) \}
+\} \} \}
+
+# H(k) = - gamma0 exp(i [k + (xA + xB) / 2 l^2] (yB - yA))
+fn levels(k) \{
+  let n = atoms.length
+  let H = tb.dense(n, true)
+  for b in bonds \{
+    let phase = (k + (x[b[0]] + x[b[1]]) / (2 * l * l)) * b[2]
+    H.re[b[0] * n + b[1]] -= gamma0 * Math.cos(phase)
+    H.im[b[0] * n + b[1]] -= gamma0 * Math.sin(phase)
+  \}
+  return tb.eigh(H, nil, false).values
+\}
+
+let ks = Array.from(\{length: 61\}, (_, i) => (i - 30) / 60)
+let rows = ks.map(k => levels(k * 2 * Math.PI / T))
+let middle = atoms.length / 2
+let columns = \{"k (2π / T)": ks\}
+for b in middle - 4..middle + 4 \{ columns["level \{b + 1\}"] = rows.map(e => e[b]) \}
+plot("Bands of (\{m\},0) at L / 2πl = \{strength\}", columns)
+
+let at_zero = levels(0.0)
+print("gap at k = 0: \{((at_zero[middle] - at_zero[middle - 1]) * 1000).toFixed(2)\} meV")
+"""
+
+# Figs. 5 and 12: the same curve for tubes of any size
+pub let TUBE_GAP = """# The gap that a magnetic field opens in metallic zigzag tubes: one curve for every size
+let ideal = \{use: "graphene-pz", frames: "scalar"\}
+let strength = Array.from(\{length: 31\}, (_, i) => 0.1 * i)       # L / 2 pi l
+let columns = \{"L / 2πl": strength\}
+
+for m in [12, 24, 36] \{
+  let t = tb.tube(m, 0)                       # its circumference, chiral angle...
+  let s = tb.build(\{kind: "nanotube", n: m, m: 0\})
+  let unit = 2.7 * (t.a / t.L) ** 2           # gamma0 (a / L)^2
+
+  # tight binding: the matrix of all the atoms
+  columns["tight binding, L/a = \{m\}"] = strength.map(x => \{
+    let field = \{magnetic: tb.field_for(t, x), direction: "across", zeeman: false\}
+    let e = tb.levels_at(tb.assemble(s, tb.model_of(ideal), \{\}, field), [0, 0, 0], 0, false).e
+    return (e[e.length / 2] - e[e.length / 2 - 1]) / unit
+  \})
+  # the k.p theory to second order: a matrix of a few waves
+  columns["k·p, L/a = \{m\}"] = strength.map(x => tb.kp_gap(t, 2.7, 0.0, \{across: x, order: 2\}) / unit)
+\}
+plot("Gap at k = 0, in units of γ₀(a/L)²", columns)
+"""

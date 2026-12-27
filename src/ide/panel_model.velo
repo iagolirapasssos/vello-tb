@@ -7,6 +7,7 @@ use "../tb/tb_models" { MODELS, REFS }
 use "../tb/tb_config" { model_of, has_energy }
 use "../tb/tb_orbitals" { BASES, LETTERS, NAMES }
 use "../tb/tb_elements" { element }
+use "../tb/tb_kp" { tube_of, field_numbers, field_for, field_for_hexagon }
 
 fn full() { try { return model_of(S.config.model) } catch e { return MODELS["graphene-pz"] } }
 # change one part of the model, leaving the ready one untouched
@@ -148,7 +149,7 @@ fn range_part(m) {
   if how == "distances" { out.push(text(t("Distances of the shells", "Distâncias das camadas", "Distancias de las capas"), r.distances.join(", "), v => { let q = read_list(v)
     if q != nil { put(r + {distances: q}) } }), grid(num(t("Tolerance", "Tolerância", "Tolerancia"), r.tolerance ?? 0.1, v => put(r + {tolerance: v}), {unit: "Å", min: 0.001, step: 0.01}))) }
   out.push(check(t("Orbitals that overlap (H c = E S c)", "Orbitais com overlap (H c = E S c)", "Orbitales con overlap (H c = E S c)"), m.orthogonal == false, v => set_part(["orthogonal"], v ? false : true), {note: t("needs overlap integrals in the pairs", "precisa de integrais de overlap nos pares", "necesita integrales de overlap en los pares")}))
-  out.push(choice(t("Axes of the orbitals", "Eixos dos orbitais", "Ejes de los orbitales"), m.frames ?? "auto", [["auto", t("automatic", "automático", "automático")], ["global", t("fixed x, y, z", "x, y, z fixos", "x, y, z fijos")], ["normal", t("follow the surface", "seguem a superfície", "siguen la superficie")], ["scalar", t("no angles", "sem ângulos", "sin ángulos")]], v => set_part(["frames"], v), {wide: true}))
+  out.push(choice(t("Axes of the orbitals", "Eixos dos orbitais", "Ejes de los orbitales"), m.frames ?? "auto", [["auto", t("automatic", "automático", "automático")], ["global", t("fixed x, y, z", "x, y, z fixos", "x, y, z fijos")], ["normal", t("follow the surface", "seguem a superfície", "siguen la superficie")], ["scalar", t("no angles: the curvature does not count", "sem ângulos: a curvatura não conta", "sin ángulos: la curvatura no cuenta")]], v => set_part(["frames"], v), {wide: true}))
   return out
 }
 fn environment_part(m) {
@@ -182,6 +183,33 @@ fn terms_part(m) {
   if term_on("hubbard") { out.push(h("div", {class: "inner"}, grid(num(t("U of every element", "U de todos os elementos", "U de todos los elementos"), hub.u, v => put("hubbard", "u", v), {unit: "eV", min: 0, empty: true, placeholder: t("of the model", "do modelo", "del modelo"), key: "hubbard-u"}), choice(t("First moments", "Momentos iniciais", "Momentos iniciales"), hub.start ?? "antiferro", [["antiferro", t("alternating", "alternados", "alternados")], ["ferro", t("parallel", "paralelos", "paralelos")], ["none", t("none", "nenhum", "ninguno")]], v => put("hubbard", "start", v)), num(t("Size", "Tamanho", "Tamaño"), hub.moment ?? 0.3, v => put("hubbard", "moment", v), {unit: "μB", step: 0.1})), mixing("hubbard", hub))) }
   return out
 }
+# The magnetic field: how strong, where it points, and what that means for a carbon nanotube
+fn magnetic_part() {
+  let B = read("fields.magnetic")
+  let d = read("fields.direction")
+  let dims = S.open?.dims ?? 2
+  let kind = d is list ? "own" : d
+  let out = [grid(num(t("Magnetic field", "Campo magnético", "Campo magnético"), B, v => change("fields.magnetic", v), {unit: "T", step: 1, key: "field-B"})), dims == 2 or dims == 3 ? nil : choice(t("Direction", "Direção", "Dirección"), kind, [["z", "z"], ["x", "x"], ["y", "y"]] + (dims == 1 ? [["across", t("across the wire or tube", "atravessado no fio ou tubo", "a través del hilo o tubo")]] : []) + [["own", t("a vector", "um vetor", "un vector")]], v => change("fields.direction", v == "own" ? [1.0, 0.0, 1.0] : v), {wide: true, key: "field-way"})]
+  if dims == 2 { out.push(note(t("In a sheet the field points along z.", "Em uma folha o campo aponta em z.", "En una lámina el campo apunta en z."))) }
+  if kind == "own" and dims < 2 { out.push(grid(...["x", "y", "z"].map((k, i) => num("B{k}", d[i], v => { let n = d.slice()
+    n[i] = v
+    if n.some(x => x != 0) { change("fields.direction", n) } }, {step: 0.1, key: "field-" + k})))) }
+  if d == "across" and dims == 1 { out.push(grid(num(t("Turn around the axis", "Giro em torno do eixo", "Giro en torno al eje"), read("fields.turn"), v => change("fields.turn", v), {unit: "°", step: 0.5, key: "field-turn"}))) }
+  # the natural units of a tube: type any of them and the others follow
+  let changed = (S.config.structure?.steps ?? []).some(x => x.off != true)
+  let tube = dims == 1 and not changed ? tube_of(S.config.structure) : nil
+  if tube != nil {
+    let way = tube_way(d)
+    if way < 0.999 { let f = Math.sqrt(1 - way * way)
+      let n = field_numbers(tube, B * f)
+      out.push(grid(num("L / 2πl", Number(n.across.toPrecision(5)), v => change("fields.magnetic", Number((field_for(tube, v) / f).toPrecision(6))), {min: 0, step: 0.1, key: "field-across"}), num(t("Flux through a hexagon", "Fluxo em um hexágono", "Flujo en un hexágono"), Number(n.hexagon.toPrecision(5)), v => change("fields.magnetic", Number((field_for_hexagon(tube, v) / f).toPrecision(6))), {unit: "h/e", min: 0, step: 0.01, key: "field-hexagon"})),
+        note(t("L is the circumference, {tube.L.toFixed(2)} Å, and l the radius of the smallest orbit in this field{B == 0 ? "" : ", {n.length.toFixed(2)} Å"}. Above 1 the orbits fit in the tube.", "L é a circunferência, {tube.L.toFixed(2)} Å, e l o raio da menor órbita neste campo{B == 0 ? "" : ", {n.length.toFixed(2)} Å"}. Acima de 1 as órbitas cabem no tubo.", "L es la circunferencia, {tube.L.toFixed(2)} Å, y l el radio de la menor órbita en este campo{B == 0 ? "" : ", {n.length.toFixed(2)} Å"}. Por encima de 1 las órbitas caben en el tubo."))) }
+    if way > 1e-6 { let one = field_numbers(tube, 0.0, way).flux
+      out.push(grid(num(t("Flux along the tube", "Fluxo ao longo do tubo", "Flujo a lo largo del tubo"), Number((B * one).toPrecision(5)), v => change("fields.magnetic", Number((v / one).toPrecision(6))), {unit: "h/e", step: 0.1, key: "field-flux"}))) } }
+  return out
+}
+# how much of the direction is along a tube, which stands along z
+fn tube_way(d) = d is list ? Math.abs(d[2]) / Math.hypot(...d) : d == "z" ? 1.0 : 0.0
 fn fields_part() {
   let E = read("fields.electric")
   let area = S.open?.dims == 2 ? S.open.measure : nil
@@ -189,7 +217,7 @@ fn fields_part() {
   let out = [h("h4", {}, t("Electric field (V/Å)", "Campo elétrico (V/Å)", "Campo eléctrico (V/Å)")), grid(...["x", "y", "z"].map((k, i) => num("E{k}", E[i], v => { let n = E.slice()
     n[i] = v
     change("fields.electric", n) }, {step: 0.01, key: "E" + k}))),
-    grid(num(t("Magnetic field along z", "Campo magnético em z", "Campo magnético en z"), read("fields.magnetic"), v => change("fields.magnetic", v), {unit: "T", step: 1})), check(t("Zeeman splitting", "Desdobramento Zeeman", "Desdoblamiento Zeeman"), read("fields.zeeman"), v => change("fields.zeeman", v)),
+    magnetic_part(), check(t("Zeeman splitting", "Desdobramento Zeeman", "Desdoblamiento Zeeman"), read("fields.zeeman"), v => change("fields.zeeman", v)),
     grid(num(t("Extra electrons per cell", "Elétrons a mais por célula", "Electrones de más por celda"), d, v => change("fields.doping", v), {step: 0.01}))]
   if area != nil and d != 0 { out.push(note(t("That is {(d / area * 1e16).toExponential(2)} electrons per cm².", "Isso dá {(d / area * 1e16).toExponential(2)} elétrons por cm².", "Eso son {(d / area * 1e16).toExponential(2)} electrones por cm²."))) }
   if read("fields.magnetic") != 0 and S.open?.dims == 2 { out.push(note(t("In a sheet the field is rounded so that a whole number of flux quanta crosses the cell. This cell needs steps of {(413566.77 / S.open.measure).toFixed(0)} T.", "Em uma folha o campo é arredondado para um número inteiro de quanta de fluxo por célula. Esta célula pede passos de {(413566.77 / S.open.measure).toFixed(0)} T.", "En una lámina el campo se redondea a un número entero de cuantos de flujo por celda. Esta celda pide pasos de {(413566.77 / S.open.measure).toFixed(0)} T."))) }

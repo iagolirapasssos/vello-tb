@@ -1,6 +1,6 @@
 {
   "name": "vello-tb",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "description": "VelloTB: a tight-binding research IDE written in VelloScript",
   "type": "module",

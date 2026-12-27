@@ -7,17 +7,20 @@ use "./plots" { sweep_name }
 use "../tb/tb_jobs" { unpack as tb_unpack }
 use "../tb/tb_config" { sweep_values }
 use "../tb/tb_models" { MODELS }
+use "../tb/tb_kp" { tube_of, field_for }
 
 pub fn stage_name(k) = match k {
   "structure" => t("Structure", "Estrutura", "Estructura"), "relax" => t("Relaxation", "Relaxação", "Relajación"), "ground" => t("Ground state", "Estado fundamental", "Estado fundamental"), "bands" => t("Bands", "Bandas", "Bandas"),
   "dos" => t("Density of states", "Densidade de estados", "Densidad de estados"), "masses" => t("Gap and masses", "Gap e massas", "Gap y masas"), "optics" => t("Light", "Luz", "Luz"), "topology" => t("Topology", "Topologia", "Topología"),
   "states" => t("States on the atoms", "Estados nos átomos", "Estados en los átomos"), "map" => t("Map of the zone", "Mapa da zona", "Mapa de la zona"), "sweep" => t("Sweep of the gap", "Varredura do gap", "Barrido del gap"),
+  "fan" => t("Levels against the magnetic field", "Níveis em função do campo magnético", "Niveles en función del campo magnético"), "kp" => t("k·p theory of the nanotube", "Teoria k·p do nanotubo", "Teoría k·p del nanotubo"),
   "transport" => t("Conductance", "Condutância", "Conductancia"), "energy" => t("Total energy", "Energia total", "Energía total"), "eos" => t("Energy and size", "Energia e tamanho", "Energía y tamaño"), "elastic" => t("Elastic constants", "Constantes elásticas", "Constantes elásticas"),
   "frames" => t("Frames of the animation", "Quadros da animação", "Cuadros de la animación"), "phonons" => t("Phonons", "Fônons", "Fonones"), "charges" => t("Charges and moments", "Cargas e momentos", "Cargas y momentos"), "program" => t("Your program", "Seu programa", "Su programa"), _ => k
 }
 fn reason(k, dims) = match k {
   "large" => t("too large to start by itself: turn it on to run anyway", "grande demais para ligar sozinho: ligue para rodar mesmo assim", "demasiado grande para activarse solo: actívelo para correr igual"), "energies" => t("no model with energies knows these elements", "nenhum modelo com energias conhece estes elementos", "ningún modelo con energías conoce estos elementos"),
-  "molecule" => t("needs something that repeats", "precisa de algo que se repita", "necesita algo que se repita"), "wire" => t("needs a tube, ribbon or wire", "precisa de um tubo, fita ou fio", "necesita un tubo, cinta o hilo"), "sheet" => t("needs a sheet", "precisa de uma folha", "necesita una lámina"),
+  "molecule" => t("needs something that repeats", "precisa de algo que se repita", "necesita algo que se repita"), "wire" => t("needs a tube, ribbon or wire", "precisa de um tubo, fita ou fio", "necesita un tubo, cinta o hilo"), "sheet" => t("needs a sheet", "precisa de uma folha", "necesita una lámina"), "wire-or-molecule" => t("needs a tube, ribbon, wire or molecule", "precisa de um tubo, fita, fio ou molécula", "necesita un tubo, cinta, hilo o molécula"),
+  "carbon-tube" => t("needs one carbon nanotube, one cell long and without changes", "precisa de um nanotubo de carbono, com uma célula e sem alterações", "necesita un nanotubo de carbono, con una celda y sin cambios"), "one-pi" => t("needs a model with one pz orbital on each atom", "precisa de um modelo com um orbital pz por átomo", "necesita un modelo con un orbital pz por átomo"),
   "dense" => t("needs the exact solver", "precisa do solver exato", "necesita el solver exacto"), "wannier" => t("not available for Wannier90 files", "não disponível para arquivos do Wannier90", "no disponible para archivos de Wannier90"), "orthogonal" => t("needs orthogonal orbitals", "precisa de orbitais ortogonais", "necesita orbitales ortogonales"), _ => k ?? ""
 }
 fn part(name, about, options) {
@@ -27,7 +30,7 @@ fn part(name, about, options) {
   let runs = (p?.runs ?? {})[name] == true
   let set_ = v => change(["study", name], (own is bool ? {} : own ?? {}) + {on: v})
   let off = (p?.why ?? {})[name]
-  return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or name != "topology" and name != "relax" and name != "sweep"), set_, {label: stage_name(name)})),
+  return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or not ["topology", "relax", "sweep", "fan", "kp"].includes(name)), set_, {label: stage_name(name)})),
     runs and options != nil and options.length > 0 ? group("opt-" + name, t("Options", "Opções", "Opciones"), options) : nil)
 }
 fn auto_num(label, where, o = {}) { let v = read(where)
@@ -93,6 +96,8 @@ pub fn sweep_things() {
   if d > 0 { out.push(["strain.x", sweep_name("strain.x")]) }
   if d == 2 { out.push(["strain.y", sweep_name("strain.y")], ["strain.xy", sweep_name("strain.xy")]) }
   if d < 3 { for a in [0, 1, 2] { if S.open?.structure?.pbc[a] != true { out.push(["fields.electric.{a}", sweep_name("fields.electric.{a}")]) } } }
+  if d < 2 { out.push(["fields.magnetic", sweep_name("fields.magnetic")])
+    if read("fields.direction") == "across" { out.push(["fields.turn", sweep_name("fields.turn")]) } }
   if read("terms.hubbard.on") == true { out.push(["terms.hubbard.u", "Hubbard U (eV)"]) }
   let now = read("study.sweep.what")
   if not out.some(x => x[0] == now) { out.push([now, sweep_name(now)]) }
@@ -100,7 +105,9 @@ pub fn sweep_things() {
 }
 fn sweep_options() {
   let o = read("study.sweep")
-  let usual = {"strain.x": [-10, 10, 2], "strain.y": [-10, 10, 2], "strain.xy": [-10, 10, 2]}
+  let tube = tube_of(S.config.structure)
+  let strong = tube == nil ? 1000 : Number(field_for(tube, 2.5).toPrecision(1))
+  let usual = {"fields.magnetic": [0, strong, strong / 25], "fields.turn": [0, 30, 1], "strain.x": [-10, 10, 2], "strain.y": [-10, 10, 2], "strain.xy": [-10, 10, 2]}
   let get = k => o[k] ?? {from: 1, to: 6, step: 1, what: "structure.build.width"}[k]
   var many = 0
   try { many = sweep_values({from: get("from"), to: get("to"), step: get("step"), values: o.values}).length } catch e { many = 0 }
@@ -109,6 +116,17 @@ fn sweep_options() {
     grid(num(t("From", "De", "Desde"), get("from"), v => change("study.sweep.from", v), {key: "swfrom"}), num(t("To", "Até", "Hasta"), get("to"), v => change("study.sweep.to", v), {key: "swto"}), num(t("Step", "Passo", "Paso"), get("step"), v => change("study.sweep.step", v), {key: "swstep"})),
     note(many == 0 ? t("Give a range that goes up.", "Dê uma faixa que suba.", "Dé un rango que suba.") : t("{many} studies of the gap, shared by the cores.", "{many} estudos do gap, divididos entre os núcleos.", "{many} estudios del gap, repartidos entre los núcleos."))]
 }
+fn fan_options() {
+  let at = read("study.fan.at")
+  let kind = at is list ? (at.every(x => x == 0) ? "gamma" : "own") : at
+  let axis = S.open?.structure?.pbc?.indexOf(true) ?? 2
+  return [S.open?.dims == 1 ? choice(t("Seen at", "Vistos em", "Vistos en"), kind, [["gamma", "Γ (k = 0)"]] + (tube_of(S.config.structure) == nil ? [] : [["valley", t("K, where the cones meet", "K, onde os cones se tocam", "K, donde se tocan los conos")]]) + [["own", t("a point of yours", "um ponto seu", "un punto suyo")]], v => change("study.fan.at", v == "gamma" ? [0.0, 0.0, 0.0] : v == "own" ? [0, 1, 2].map(a => a == axis ? 0.25 : 0.0) : v), {wide: true, key: "fanat"}) : nil,
+    kind == "own" ? grid(num("k", at[axis], v => change("study.fan.at", [0, 1, 2].map(a => a == axis ? v : 0.0)), {step: 0.05, key: "fank"})) : nil,
+    grid(num(t("From", "De", "Desde"), read("study.fan.from"), v => change("study.fan.from", v), {unit: "T", key: "fan0"}), auto_num(t("To", "Até", "Hasta"), "study.fan.to", {unit: "T"}), num(t("Points", "Pontos", "Puntos"), read("study.fan.points"), v => change("study.fan.points", v), {whole: true, min: 2, max: 2001, key: "fann"})),
+    note(t("The direction of the field is in Model, Fields and charge.", "A direção do campo fica em Modelo, Campos e carga.", "La dirección del campo está en Modelo, Campos y carga."))]
+}
+fn kp_options() = [seg(read("study.kp.order"), [[1, t("First order", "Primeira ordem", "Primer orden")], [2, t("Second order", "Segunda ordem", "Segundo orden")]], v => change("study.kp.order", v), {label: t("Order", "Ordem", "Orden")}),
+  note(read("study.kp.order") == 1 ? t("Straight cones: the same in every direction.", "Cones retos: iguais em todas as direções.", "Conos rectos: iguales en todas las direcciones.") : t("Adds the trigonal warping of the cones, as in Ajiki and Ando (1996).", "Soma a deformação trigonal dos cones, como em Ajiki e Ando (1996).", "Suma la deformación trigonal de los conos, como en Ajiki y Ando (1996).")), auto_num(t("Waves on each side", "Ondas de cada lado", "Ondas a cada lado"), "study.kp.waves", {whole: true, min: 2, max: 160})]
 fn mesh_factor(name) = auto_num(t("Mesh, times the main one", "Malha, vezes a principal", "Malla, veces la principal"), "study.{name}.mesh_factor", {min: 1, max: 60, step: 1})
 fn from_file() {
   pick_files(".json,.yaml,.yml,.txt,.vellotb", false, async files => {
@@ -159,6 +177,8 @@ pub fn panel() {
     part("states", t("Share of each atom in the states next to the gap", "Parte de cada átomo nos estados junto ao gap", "Parte de cada átomo en los estados junto al gap"), states_options()),
     part("map", t("Valence and conduction bands over the whole zone, flat and in 3D", "Bandas de valência e condução em toda a zona, no plano e em 3D", "Bandas de valencia y conducción en toda la zona, en plano y en 3D"), [grid(auto_num(t("Points on each side", "Pontos em cada lado", "Puntos en cada lado"), "study.map.mesh", {whole: true, min: 6, max: 240, step: 6}), num(t("Bands on each side of the gap", "Bandas de cada lado do gap", "Bandas a cada lado del gap"), read("study.map.bands"), v => change("study.map.bands", v), {whole: true, min: 1, max: 8, key: "mapb"}))]),
     part("sweep", t("The gap while the width, a strain or a field changes", "O gap enquanto a largura, uma deformação ou um campo muda", "El gap mientras cambia el ancho, una deformación o un campo"), sweep_options()),
+    part("fan", t("The energies at one point of the zone while the field grows", "As energias em um ponto da zona enquanto o campo cresce", "Las energías en un punto de la zona mientras crece el campo"), fan_options()),
+    part("kp", t("A second opinion near the Fermi level, dashed over the bands", "Uma segunda opinião perto do nível de Fermi, tracejada sobre as bandas", "Una segunda opinión cerca del nivel de Fermi, a trazos sobre las bandas"), kp_options()),
     part("optics", t("How much light it absorbs", "Quanta luz ele absorve", "Cuánta luz absorbe"), [grid(num(t("Up to", "Até", "Hasta"), read("study.optics.max"), v => change("study.optics.max", v), {unit: "eV", min: 0.5}), num(t("Width", "Largura", "Ancho"), read("study.optics.width"), v => change("study.optics.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "opw"}), num(t("Points", "Pontos", "Puntos"), read("study.optics.points"), v => change("study.optics.points", v), {whole: true, min: 20, key: "opp"}), mesh_factor("optics"))] + ["x", "y", "z"].map((k, i) => check(t("Light polarized along {k}", "Luz polarizada em {k}", "Luz polarizada en {k}"), read("study.optics.axes").includes(i), v => { let a = read("study.optics.axes")
       let n = v ? (a + [i]).sort() : a.filter(x => x != i)
       if n.length > 0 { change("study.optics.axes", n) } }))),

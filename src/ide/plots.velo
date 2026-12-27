@@ -249,17 +249,22 @@ pub fn to_png(svg, w, h_, scale, done) {
 }
 
 # ---------- what the results look like ----------
-fn eV(a, fermi) = Array.from(a).map(e => e - fermi)
+fn eV(a, fermi, unit = 1.0) = Array.from(a).map(e => (e - fermi) / unit)
+# energies in eV, or in units of the hopping gamma0 of a tube
+fn unit_of(R, o) = o.unit == "gamma" and R.tube != nil ? R.tube.gamma0 : 1.0
+fn energy_name(R, o) = o.unit == "gamma" and R.tube != nil ? "(E − Eꜰ) / γ₀" : "E − Eꜰ (eV)"
+fn order_name(n) = "k·p, " + (n == 1 ? t("first order", "primeira ordem", "primer orden") : t("second order", "segunda ordem", "segundo orden"))
 pub fn bands_spec(R, o = {}) {
   let b = R.bands
-  let window = o.window ?? natural_window(R)
+  let unit = unit_of(R, o)
+  let window = (o.window ?? natural_window(R)).map(x => x / unit)
   let lines = []
   let dots = []
   let fat = o.fat != false and b.groups.length > 1
   let two = b.channels.length > 1
   let ymin = window[0]
   let ymax = window[1]
-  let shown = b.channels.map((c, s) => c.bands.map((e, i) => ({y: eV(e, R.fermi), i: i, s: s, c: c})).filter(l => Math.min(...l.y) < ymax and Math.max(...l.y) > ymin)).flat()
+  let shown = b.channels.map((c, s) => c.bands.map((e, i) => ({y: eV(e, R.fermi, unit), i: i, s: s, c: c})).filter(l => Math.min(...l.y) < ymax and Math.max(...l.y) > ymin)).flat()
   let skip = Math.max(1, Math.ceil(shown.length * b.x.length * b.groups.length / 14000))
   for l in shown {
     let parts = l.c.shares == nil ? [] : b.groups.map((g, q) => ({name: g, series: q, y: l.c.shares[q][l.i]}))
@@ -268,10 +273,18 @@ pub fn bands_spec(R, o = {}) {
       for i in 0..b.x.length { if (i + l.i) % skip == 0 { keep.push(i) } }
       dots.push({x: keep.map(i => b.x[i]), y: keep.map(i => l.y[i]), r: keep.map(i => 3.4 * Math.sqrt(p.y[i])), series: q, name: b.groups[q], opacity: 0.55}) } }
   }
+  let two_ways = R.kp != nil and o.kp != false
+  if two_ways {
+    for l in lines { if l.name == nil { l.name = t("Tight binding", "Tight binding", "Tight binding") } }
+    # the levels of the theory are counted from the crossing of the cones, which is at zero in this model
+    for q in R.kp.bands { lines.push({x: b.x, y: eV(q.e, R.fermi, unit), series: 1, wide: 1.3, dash: true, name: order_name(R.kp.order), label: "k·p, {q.valley > 0 ? "K" : "K′"}"}) } }
   if o.reference != nil { for e in o.reference.bands { dots.push({x: o.reference.x, y: e, r: 1.5, series: 1, name: "DFT", opacity: 0.9}) } }
-  return {title: t("Bands", "Bandas", "Bandas"), file: "bands", x: b.x.length > 1 ? [b.x[0], b.x[b.x.length - 1]] : [-0.5, 0.5], y: window, marks: b.marks, ylabel: "E − E_F (eV)".replace("_F", "ꜰ"), lines: lines, dots: dots, levels: [{y: 0.0}], nearest: true}
+  return {title: t("Bands", "Bandas", "Bandas"), file: "bands", x: b.x.length > 1 ? [b.x[0], b.x[b.x.length - 1]] : [-0.5, 0.5], y: window, marks: b.marks, ylabel: energy_name(R, o), lines: lines, dots: dots, levels: [{y: 0.0}], nearest: true}
 }
 pub fn natural_window(R) {
+  # the k.p theory only speaks of the levels near zero
+  if R.kp != nil and R.bands != nil { let g = Math.ceil(2.4 * R.kp.gamma0) / 2
+    return [-g, g] }
   # enough to see the gap and the bands around it
   let e = R.bands != nil ? R.bands.channels[0].bands.flatMap(b => [Math.min(...b), Math.max(...b)]) : [-5.0 + R.fermi, 5.0 + R.fermi]
   let lo = Math.max(-12, Math.min(...e) - R.fermi)
@@ -350,12 +363,30 @@ pub fn scf_spec(R) {
   return {title: t("Self-consistency", "Autoconsistência", "Autoconsistencia"), file: "scf", x: [1, Math.max(2, y.length)], y: [Math.floor(Math.min(...y)), Math.ceil(Math.max(...y))], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("log₁₀ of the change (e)", "log₁₀ da variação (e)", "log₁₀ del cambio (e)"), lines: [{x: y.map((_, i) => i + 1), y: y, series: 6, name: "log₁₀"}]}
 }
 pub fn dos_compare_spec(c) = {title: t("Densities of states: this model and DFT", "Densidades de estados: este modelo e DFT", "Densidades de estados: este modelo y DFT"), file: "dos-comparison", x: c.window, y: [0, Math.max(...c.ours, ...c.theirs) * 1.08], xlabel: "E (eV)", xshort: "E", ylabel: t("States / eV", "Estados / eV", "Estados / eV"), lines: [{x: c.e, y: c.ours, series: 0, name: t("This model", "Este modelo", "Este modelo")}, {x: c.e, y: c.theirs, series: 1, name: "DFT"}]}
+# ---------- the levels at one point while the magnetic field grows ----------
+pub fn field_unit(R, o) = o.field != nil and o.field != "T" and R.fan?.across != nil and (o.field == "hexagon" ? R.fan.hexagon : o.field == "flux" ? R.fan.flux : R.fan.across) != 0 ? o.field : "T"
+pub fn fan_spec(R, o = {}) {
+  let f = R.fan
+  let kind = field_unit(R, o)
+  let x = Array.from(f.fields).map(B => kind == "across" ? f.across * Math.sqrt(Math.abs(B)) * Math.sign(B) : kind == "hexagon" ? f.hexagon * B : kind == "flux" ? f.flux * B : B)
+  let unit = unit_of(R, o)
+  let g = R.tube?.gamma0
+  let window = (o.window ?? (g == nil ? natural_window(R) : [-g, g])).map(e => e / unit)
+  let lines = []
+  let two = f.channels.length > 1
+  for s, ch in f.channels { for i, e in ch.bands { let y = eV(e, R.fermi, unit)
+    if Math.min(...y) < window[1] and Math.max(...y) > window[0] { lines.push({x: x, y: y, series: two and s == 1 ? 7 : 0, wide: 1.2, dash: two and s == 1, name: two ? (s == 0 ? t("Spin up", "Spin para cima", "Espín arriba") : t("Spin down", "Spin para baixo", "Espín abajo")) : "Tight binding", label: t("Level {i + 1}", "Nível {i + 1}", "Nivel {i + 1}")}) } } }
+  if f.kp != nil and o.kp != false { for y in f.kp { lines.push({x: x, y: eV(y, R.fermi, unit), series: 1, wide: 1.2, dash: true, name: order_name(R.kp?.order ?? 2), label: "k·p"}) } }
+  let name = kind == "across" ? "L / 2πl" : kind == "hexagon" ? t("Flux through a hexagon (h/e)", "Fluxo em um hexágono (h/e)", "Flujo en un hexágono (h/e)") : kind == "flux" ? t("Flux along the tube (h/e)", "Fluxo ao longo do tubo (h/e)", "Flujo a lo largo del tubo (h/e)") : t("Magnetic field (T)", "Campo magnético (T)", "Campo magnético (T)")
+  return {title: t("Levels against the magnetic field", "Níveis em função do campo magnético", "Niveles en función del campo magnético"), file: "levels-field", x: [x[0], x[x.length - 1]], y: window, xlabel: name, xshort: name, ylabel: energy_name(R, o), lines: lines, levels: [{y: 0.0}], nearest: true}
+}
 # ---------- a gap followed while one number changes ----------
 fn is_distance(what) = RegExp("^structure\\.steps\\.\\d+\\.to$").test(what)
 pub fn sweep_name(what) = match what {
   "structure.build.width" => t("Width", "Largura", "Ancho"), "structure.build.n" => "n", "structure.build.m" => "m", "structure.build.size" => t("Size (Å)", "Tamanho (Å)", "Tamaño (Å)"), "structure.build.layers" => t("Layers", "Camadas", "Capas"),
   "strain.x" => t("Strain along x (%)", "Deformação em x (%)", "Deformación en x (%)"), "strain.y" => t("Strain along y (%)", "Deformação em y (%)", "Deformación en y (%)"), "strain.xy" => t("Strain in the plane (%)", "Deformação no plano (%)", "Deformación en el plano (%)"),
   "fields.electric.0" => t("Field along x (V/Å)", "Campo em x (V/Å)", "Campo en x (V/Å)"), "fields.electric.1" => t("Field along y (V/Å)", "Campo em y (V/Å)", "Campo en y (V/Å)"), "fields.electric.2" => t("Field along z (V/Å)", "Campo em z (V/Å)", "Campo en z (V/Å)"),
+  "fields.magnetic" => t("Magnetic field (T)", "Campo magnético (T)", "Campo magnético (T)"), "fields.turn" => t("Turn of the field (°)", "Giro do campo (°)", "Giro del campo (°)"),
   "terms.hubbard.u" => "U (eV)", _ => is_distance(what) ? t("Distance between two atoms (Å)", "Distância entre dois átomos (Å)", "Distancia entre dos átomos (Å)") : what.split(".").slice(-1)[0]
 }
 fn low(x) = x.length > 1 and not x.startsWith("U ") ? x[0].toLowerCase() + x.slice(1) : x

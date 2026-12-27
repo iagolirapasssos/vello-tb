@@ -3,14 +3,14 @@ use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, head
 use "./state" { S, on, tell, copy_of, ask, set_project, run_study, stale, change }
 use "./panel_study" { stage_name }
 use "./panel_structure" { file_name, coordinates_menu, dft_dialog }
-use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, transport_spec, thermo_spec, phonon_spec, phonon_dos_spec, heat_spec, eos_spec, relax_spec, scf_spec, dos_compare_spec, sweep_spec, sweep_edges_spec, natural_window, svg_of }
+use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, transport_spec, thermo_spec, phonon_spec, phonon_dos_spec, heat_spec, eos_spec, relax_spec, scf_spec, dos_compare_spec, sweep_spec, sweep_edges_spec, fan_spec, field_unit, natural_window, svg_of }
 use "./pictures" { zone_spec, states_spec }
 use "./words" { local }
 use "../tb/tb_export" { tables, csv_of }
 use "../tb/tb_jobs" { pack }
 use "../tb/tb_compare" { compare_bands, compare_dos }
 
-let view = {window: nil, fat: true, over: false}
+let view = {window: nil, fat: true, over: false, kp: true, unit: "eV", field: "across"}
 fn fact(name, value, extra = nil) = h("div", {class: "fact"}, h("small", {}, name), h("b", {}, value), extra == nil ? nil : h("span", {}, extra))
 fn mass(v) = v == nil or not Number.isFinite(v) ? "∞" : show(v, 3)
 fn point_name(R, k) {
@@ -28,6 +28,9 @@ pub fn numbers(R) {
   if R.velocity != nil { out.push(fact(t("Fermi velocity", "Velocidade de Fermi", "Velocidad de Fermi"), "{(R.velocity.value / 1e6).toFixed(3)} × 10⁶ m/s")) }
   if R.masses != nil { for k in ["conduction", "valence"] { let m = R.masses[k]
     if m.length > 0 { out.push(fact(k == "conduction" ? t("Electron mass", "Massa do elétron", "Masa del electrón") : t("Hole mass", "Massa do buraco", "Masa del hueco"), m[0].directions != nil ? m.map(q => mass(q.masses[0])).join(" / ") : m[0].masses.map(mass).join(" / "), m[0].directions != nil ? t("bands that meet, along [100]", "bandas que se tocam, em [100]", "bandas que se tocan, en [100]") : t("in electron masses", "em massas do elétron", "en masas del electrón"))) } } }
+  if R.kp != nil and R.tube != nil { out.push(fact(t("Gap, k·p theory", "Gap, teoria k·p", "Gap, teoría k·p"), R.kp.gap < 5e-7 ? "0" : "{show(R.kp.gap, 5)} eV", R.kp.order == 1 ? t("first order", "primeira ordem", "primer orden") : t("second order", "segunda ordem", "segundo orden"))) }
+  if R.tube != nil and (R.tube.across > 0 or R.tube.flux != 0) { if R.tube.across > 1e-6 { out.push(fact("L / 2πl", show(R.tube.across, 3), t("{show(R.tube.hexagon, 5)} flux quanta in each hexagon", "{show(R.tube.hexagon, 5)} quanta de fluxo em cada hexágono", "{show(R.tube.hexagon, 5)} cuantos de flujo en cada hexágono"))) }
+    if Math.abs(R.tube.flux) > 1e-6 { out.push(fact(t("Flux along the tube", "Fluxo ao longo do tubo", "Flujo a lo largo del tubo"), "{show(R.tube.flux, 4)} h/e")) } }
   if R.moment != nil { let q = R.moment.reduce((a, b) => a + b, 0)
     let a = R.moment.reduce((x, y) => x + Math.abs(y), 0)
     out.push(fact(t("Magnetic moment", "Momento magnético", "Momento magnético"), "{show(q, 3)} μB", t("absolute sum {show(a, 3)}", "soma dos módulos {show(a, 3)}", "suma absoluta {show(a, 3)}"))) }
@@ -114,6 +117,7 @@ pub fn specs(R) {
   let out = {}
   if R.bands != nil and R.bands.x.length > 1 { out.bands = bands_spec(R, view) }
   if R.levels != nil { out.levels = levels_spec(R) }
+  if R.fan != nil { out.fan = fan_spec(R, view) }
   if R.dos != nil { out.dos = dos_spec(R, view) }
   if R.states != nil and R.states.length > 0 { out.states = states_spec(R) }
   if R.map != nil { out.zone = zone_spec(R)
@@ -139,7 +143,7 @@ pub fn progress_box() {
   let r = S.running
   if r == nil { return nil }
   let p = r.progress
-  let list = r.kind == "program" ? ["program"] : ["frames", "structure", "relax", "ground", "bands", "dos", "masses", "states", "map", "optics", "topology", "transport", "energy", "eos", "elastic", "phonons", "sweep"].filter(k => r.seen[k] == true or p.stage == k)
+  let list = r.kind == "program" ? ["program"] : ["frames", "structure", "relax", "ground", "bands", "dos", "masses", "states", "map", "optics", "topology", "transport", "energy", "eos", "elastic", "phonons", "fan", "kp", "sweep"].filter(k => r.seen[k] == true or p.stage == k)
   let share = p.total > 0 ? p.done / p.total : nil
   let bar = h("div", {class: "bar" + (share == nil ? " wait" : ""), role: "progressbar", "aria-label": stage_name(p.stage)}, h("i", {}))
   if share != nil { bar.firstChild.style.width = "{(share * 100).toFixed(1)}%" }
@@ -158,9 +162,12 @@ pub fn page(box) {
   let controls = R.bands == nil and R.dos == nil ? nil : h("div", {class: "row controls"}, num(t("Energies from", "Energias de", "Energías desde"), w[0], v => { view.window = [v, w[1]]
       again() }, {unit: "eV", key: "rw0"}), num(t("to", "até", "hasta"), w[1], v => { view.window = [w[0], v]
       again() }, {unit: "eV", key: "rw1"}), R.bands != nil and R.bands.groups.length > 1 ? check(t("Orbital colors", "Cores dos orbitais", "Colores de los orbitales"), view.fat, v => { view.fat = v
-      again() }) : nil, view.window == nil ? nil : button(t("Whole range", "Faixa inteira", "Rango completo"), "zoom_out_map", _ => { view.window = nil
+      again() }) : nil, R.kp == nil ? nil : check(t("k·p theory", "Teoria k·p", "Teoría k·p"), view.kp, v => { view.kp = v
+      again() }), R.tube == nil or (R.kp == nil and R.fan == nil) ? nil : choice(t("Unit of energy", "Unidade de energia", "Unidad de energía"), view.unit, [["eV", "eV"], ["gamma", "γ₀ = {show(R.tube.gamma0, 3)} eV"]], v => { view.unit = v
+      again() }, {key: "view-unit"}), R.fan?.across == nil ? nil : choice(t("Unit of the field", "Unidade do campo", "Unidad del campo"), field_unit(R, view), [["T", "tesla"]] + (R.fan.across > 1e-9 ? [["across", "L / 2πl"], ["hexagon", t("flux through a hexagon", "fluxo em um hexágono", "flujo en un hexágono")]] : []) + (Math.abs(R.fan.flux) > 1e-12 ? [["flux", t("flux along the tube", "fluxo ao longo do tubo", "flujo a lo largo del tubo")]] : []), v => { view.field = v
+      again() }, {key: "view-field"}), view.window == nil ? nil : button(t("Whole range", "Faixa inteira", "Rango completo"), "zoom_out_map", _ => { view.window = nil
       again() }, {class: "quiet"}))
-  let order = ["bands", "levels", "dos", "states", "zone", "surface", "sweep", "sweep-edges", "comparison", "dos-comparison", "optics", "transport", "thermo", "scf", "relax", "eos", "phonons", "phonon-dos", "heat"]
+  let order = ["bands", "fan", "levels", "dos", "states", "zone", "surface", "sweep", "sweep-edges", "comparison", "dos-comparison", "optics", "transport", "thermo", "scf", "relax", "eos", "phonons", "phonon-dos", "heat"]
   return [progress_box(), head, numbers(R), notes_of(R), controls, h("div", {class: "charts"}, order.filter(k => f[k] != nil).map(k => chart(f[k]))),
     c == nil ? nil : [h("h3", {class: "sub"}, t("Difference from DFT", "Diferença em relação ao DFT", "Diferencia respecto al DFT")), compare_numbers(c)],
     R.elastic?.C != nil ? [h("h3", {class: "sub"}, t("Elastic constants", "Constantes elásticas", "Constantes elásticas")), matrix(R.elastic)] : nil,

@@ -3,6 +3,7 @@
 use "./ui" { t, h, icon, button, seg, note, toast, link, menu, show, group, save_file }
 use "./state" { S, tell, ask, change, run_program, stop_run, set_project, copy_of, reopen, keep }
 use "./plots" { chart }
+use "./scripts_tubes" { TUBE_MATRIX, TUBE_GAP }
 use "../tb/tb_io" { to_csv }
 
 pub let GITHUB = "https://github.com/iagolirapasssos/velo-lang"
@@ -136,7 +137,7 @@ fn hamiltonian(sys) \{
   return tb.edit_hoppings(sys, (x, t) => x.r == 0 and x.a == x.b ? t + W * random(x.i) : t)
 \}
 """
-fn examples() = view.tab == "program" ? [[t("Gap and width of ribbons", "Gap e largura de fitas", "Gap y ancho de cintas"), RIBBON], [t("Disorder in a nanotube", "Desordem em um nanotubo", "Desorden en un nanotubo"), DISORDER], [t("A structure of your own", "Uma estrutura sua", "Una estructura propia"), MOLECULE], [t("The cell of a paper, atom by atom", "A célula de um artigo, átomo por átomo", "La celda de un artículo, átomo por átomo"), PAPER], [t("Chern number and mass", "Número de Chern e massa", "Número de Chern y masa"), LIBRARY]] : [[t("Stronger bonds in one direction", "Ligações mais fortes em uma direção", "Enlaces más fuertes en una dirección"), HOOK_KEKULE], [t("A bump on the sheet", "Uma saliência na folha", "Una protuberancia en la lámina"), HOOK_BUMP], [t("Random energies (Anderson)", "Energias aleatórias (Anderson)", "Energías aleatorias (Anderson)"), HOOK_DISORDER]]
+fn examples() = view.tab == "program" ? [[t("Gap and width of ribbons", "Gap e largura de fitas", "Gap y ancho de cintas"), RIBBON], [t("Disorder in a nanotube", "Desordem em um nanotubo", "Desorden en un nanotubo"), DISORDER], [t("A structure of your own", "Uma estrutura sua", "Una estructura propia"), MOLECULE], [t("The cell of a paper, atom by atom", "A célula de um artigo, átomo por átomo", "La celda de un artículo, átomo por átomo"), PAPER], [t("Chern number and mass", "Número de Chern e massa", "Número de Chern y masa"), LIBRARY], [t("Nanotube in a magnetic field, matrix by hand", "Nanotubo em campo magnético, matriz à mão", "Nanotubo en campo magnético, matriz a mano"), TUBE_MATRIX], [t("Gap of zigzag tubes against the field", "Gap de tubos zigzag em função do campo", "Gap de tubos zigzag en función del campo"), TUBE_GAP]] : [[t("Stronger bonds in one direction", "Ligações mais fortes em uma direção", "Enlaces más fuertes en una dirección"), HOOK_KEKULE], [t("A bump on the sheet", "Uma saliência na folha", "Una protuberancia en la lámina"), HOOK_BUMP], [t("Random energies (Anderson)", "Energias aleatórias (Anderson)", "Energías aleatorias (Anderson)"), HOOK_DISORDER]]
 fn code_now() = (S.config.script is map ? S.config.script[view.tab] : nil) ?? (view.tab == "program" ? RIBBON : HOOK_KEKULE)
 fn save_code(v) { let old = S.config.script is map ? S.config.script : {}
   change("script", old + {[view.tab]: v}, {quiet: true}) }

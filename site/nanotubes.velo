@@ -1,0 +1,123 @@
+# nanotubes.velo - the page about Ajiki and Ando, J. Phys. Soc. Jpn. 65, 505 (1996). The words are in site/text, the
+# numbers in papers/data (made by papers/ajiki.velo), and the code shown is cut from the files that run.
+use fs
+use "./page" { t3, frame, esc }
+use "./text" { from_text, listing, inline }
+use "../src/ide/ui" { set_lang }
+use "../src/ide/plots" { svg_of }
+use "../src/ide/scripts_tubes" { TUBE_MATRIX, TUBE_GAP }
+
+let read = name => JSON.parse(fs.read("papers/data/ajiki-{name}.json"))
+# the lines of a file from the one that starts with `from` to the first one after it that starts with `to`
+fn cut(file, from, to) {
+  let lines = fs.read(file).split("\n")
+  let a = lines.findIndex(l => l.startsWith(from))
+  let b = lines.findIndex((l, i) => i > a and l.startsWith(to))
+  if a < 0 or b < 0 { throw Error("{file} has no lines from '{from}' to '{to}'") }
+  let part = lines.slice(a, b + 1)
+  let indent = Math.min(...part.filter(l => l.trim() != "").map(l => l.length - l.trimStart().length))
+  return part.map(l => l.slice(indent)).join("\n")
+}
+let CODE = {
+  tube: ["src/tb/tb_kp.velo", "pub fn tube(n", "\}"], peierls: ["src/tb/tb_hamiltonian.velo", "    # A wire, a ribbon, a tube or a molecule", "    \}"],
+  formula: ["src/tb/tb_kp.velo", "pub fn kp_formula", "\}"], matrix: ["src/tb/tb_kp.velo", "pub fn kp_matrix", "\}"]
+}
+let STYLE = """<style>
+main.doc ul+p,main.doc ol+p\{margin-top:16px\}main.doc strong\{font-weight:600\}main.doc h2+h2\{margin-top:20px\}
+.formula\{overflow-x:auto;overflow-y:hidden;padding:6px 0;margin:14px 0\}.formula .katex-display\{margin:0;text-align:left\}.formula .katex-display>.katex\{text-align:left\}.katex\{font-size:1.08em\}
+.listing\{margin:16px 0;border:1px solid var(--rule);border-radius:10px;background:var(--face);overflow:hidden\}main.doc .listing p\{max-width:none;font-size:13px;color:var(--soft);padding:9px 16px;border-bottom:1px solid var(--rule)\}
+.listing pre\{overflow:auto;margin:0;padding:14px 16px;font-size:13px;line-height:1.55;tab-size:2\}.listing code\{font-family:'IBM Plex Mono',ui-monospace,monospace\}.listing i\{font-style:normal\}.listing .c\{color:var(--soft)\}.listing .k\{color:var(--s7);font-weight:500\}.listing .s\{color:var(--s6)\}.listing .n\{color:var(--s1)\}
+.words th,.words td\{text-align:left!important;vertical-align:top\}.words td:first-child\{min-width:180px\}.words td:nth-child(2)\{min-width:200px\}.words code\{font-size:13px;overflow-wrap:anywhere\}
+main.doc p code,main.doc li code\{font-size:.92em;background:var(--face);border:1px solid var(--rule);border-radius:4px;padding:0 4px\}main.doc ol\{padding-left:22px\}main.doc ol li+li\{margin-top:5px\}
+.ready\{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:22px 0\}.ready a\{display:block;border:1px solid var(--rule);border-radius:10px;padding:11px 14px;background:var(--face);text-decoration:none;font-size:14.5px\}.ready a:hover\{border-color:var(--act)\}.ready small\{display:block;color:var(--soft);margin-top:2px\}
+.keys i.line\{width:16px;height:0;border-radius:0;border-top:2px dashed;background:none;vertical-align:middle\}
+.panel\{font-size:14px;color:var(--soft)\}
+</style>"""
+
+pub fn nanotubes_page(lang, up, others, dark) {
+  set_lang(lang)
+  let t = t3(lang)
+  let n = (v, d = 2) => v.toFixed(d).replace("-", "−").replace(".", lang == "en" ? "." : ",")
+  let key = (color, words, dash = false) => "<span><i{dash ? " class=\"line\" style=\"border-color:var(--s{color})\"" : " style=\"background:var(--s{color})\""}></i>{words}</span>"
+  let fig = (title, svg, note = "", keys_ = "") => "<figure><h3>{title}</h3>{keys_ == "" ? "" : "<div class=\"keys\">{keys_}</div>"}{svg}{note == "" ? "" : "<p>{note}</p>"}</figure>"
+  let draw = (spec, w = 560, h = 380) => svg_of({title: "", lines: [], dots: []} + spec, {w: w, h: h})
+  let energy_ = "E / γ₀"
+  let TB = t("tight binding", "tight binding", "tight binding")
+  let kp = k => "k·p, " + (k == 1 ? t("first order", "primeira ordem", "primer orden") : t("second order", "segunda ordem", "segundo orden"))
+
+  # ---------- the bands in four fields ----------
+  let four = (name, xname) => { let d = read(name)
+    return "<div class=\"figs\">" + d.cases.map((c, i) => { let last = c.turned != nil
+      let lines = (last ? c.turned.map(y => ({x: d.k, y: y, series: 5, wide: 1.1, dash: true})) : []) + c.tb.map(y => ({x: d.k, y: y, series: 0, wide: 1.2})) + (c.kp ?? []).map(y => ({x: d.k, y: y, series: 1, wide: 1.2, dash: true}))
+      let head = "({"abcd"[i]}) L/2πl = {c.across == 0 ? "0" : n(c.across, 1)}"
+      return fig(head, draw({x: [0, 0.5], y: [-0.5, 3], xlabel: xname, ylabel: energy_, lines: lines}, 560, 400), c.across == 0 ? t("No field.", "Sem campo.", "Sin campo.") : t("HS/φ₀ = {n(c.hexagon, 4)}, H = {n(c.tesla / 1000, 2)} × 10³ T.", "HS/φ₀ = {n(c.hexagon, 4)}, H = {n(c.tesla / 1000, 2)} × 10³ T.", "HS/φ₀ = {n(c.hexagon, 4)}, H = {n(c.tesla / 1000, 2)} × 10³ T."), key(1, TB + (last ? t(", field through an atom", ", campo por um átomo", ", campo por un átomo") : "")) + (last ? key(6, t("field between two atoms", "campo entre dois átomos", "campo entre dos átomos"), true) : key(2, kp(1), true))) }).join("") + "</div>" }
+  let close_up = (name, xname, from, title) => { let d = read(name)
+    let x = d.k.map(k => (k - from))
+    let y = name == "close-24" ? [-0.06, 0.06] : [-0.03, 0.03]
+    return fig(title, draw({x: [x[0], x[x.length - 1]], y: y, xlabel: xname, ylabel: energy_, lines: d.tb.map(e => ({x: x, y: e, series: 0, wide: 1.8})) + d.first.map(e => ({x: x, y: e, series: 1, wide: 1.6, dash: true})) + d.second.map(e => ({x: x, y: e, series: 5, wide: 2.4, dash: true}))}, 640, 400), t("L/2πl = {n(d.across, 1)}. The second order lies on top of the atoms.", "L/2πl = {n(d.across, 1)}. A segunda ordem fica em cima dos átomos.", "L/2πl = {n(d.across, 1)}. El segundo orden queda encima de los átomos."), key(1, TB) + key(2, kp(1), true) + key(6, kp(2), true)) }
+  # ---------- one curve for every size ----------
+  let three = (d, name, x, xname, yname, top, title, size) => { let color = [0, 2, 4]
+    let lines = d.tubes.map((q, i) => ({x: x, y: q.tb.map(v => Math.abs(v)), series: color[i], wide: 1.8}))
+    let dots = d.tubes.map((q, i) => { let at = x.map((_, j) => j).filter(j => j % 6 == 2 * i or x.length < 30)
+      return {x: at.map(j => x[j]), y: at.map(j => Math.abs(q.kp[j])), r: 3.2, series: color[i]} })
+    return fig(title, draw({x: [x[0], x[x.length - 1]], y: [0, top], xlabel: xname, ylabel: yname, lines: lines, dots: dots}, 560, 400), t("Lines: {TB}. Dots: {kp(2)}.", "Linhas: {TB}. Pontos: {kp(2)}.", "Líneas: {TB}. Puntos: {kp(2)}."), d.tubes.map((q, i) => key(color[i] + 1, size(q))).join("")) }
+  let gap = read("gap")
+  let shift = read("shift")
+  let best = gap.tubes[2].tb.indexOf(Math.max(...gap.tubes[2].tb))
+  let ten = read("ten-tesla")
+  let zero = read("zero-field")
+  let curved = read("curvature")
+  let shift10 = Math.abs(ten.armchair.kp)
+
+  let fan = (m, letter) => { let d = read("fan-{m}")
+    let top = m == 24 ? 3 : 1
+    return fig("({letter}) L/a = {m}", draw({x: [0, d.hexagon[d.hexagon.length - 1]], y: [-top, top], xlabel: "HS/φ₀", ylabel: energy_, lines: d.tb.map(y => ({x: d.hexagon, y: y, series: 0, wide: 1.0})) + d.kp.map(y => ({x: d.kp_hexagon, y: y, series: 1, wide: 1.2, dash: true}))}, 560, 460), "", key(1, TB) + key(2, kp(1), true)) }
+  let FIGS = {
+    fig3: () => four("bands-24", "k (2π/√3a)"), fig8: () => four("bands-14", "k (2π/a)"),
+    fig4: () => "<div class=\"figs one\">" + close_up("close-24", "k (2π/√3a)", 0.0, t("The gap near the Fermi level, (24,0)", "O gap perto do nível de Fermi, (24,0)", "El gap cerca del nivel de Fermi, (24,0)")) + "</div>",
+    fig9: () => "<div class=\"figs one\">" + close_up("close-14", "k − 2π/3a (2π/a)", 1 / 3, t("The crossing moves, (14,14)", "O cruzamento se desloca, (14,14)", "El cruce se desplaza, (14,14)")) + "</div>",
+    fig6: () => "<div class=\"figs\">" + fan(24, "a") + fan(48, "b") + fan(72, "c") + "</div>",
+    fig5: () => "<div class=\"figs\">" + three(gap, "gap", gap.across, "L/2πl", "Gap / γ₀(a/L)²", 10, t("Gap of zigzag tubes at k = 0", "Gap dos tubos zigzag em k = 0", "Gap de los tubos zigzag en k = 0"), q => "L/a = {q.n}") + three(shift, "shift", shift.x4, "(L/2πl)⁴", t("Shift", "Deslocamento", "Desplazamiento") + " / (a/L)(2π/L)", 20, t("How far the crossing of armchair tubes moves", "Quanto o cruzamento dos tubos armchair se desloca", "Cuánto se desplaza el cruce de los tubos armchair"), q => "L/a = {q.m}√3") + "</div>",
+    fig11: () => { let some = zero.n.map((_, i) => i)
+      let part = v => some.filter(i => zero.nu[i] == v)
+      let smooth = Array.from({length: 120}, (_, i) => 7 + i * 43 / 119)
+      return "<div class=\"figs one\">" + fig(t("Gap without a field", "Gap sem campo", "Gap sin campo"), draw({x: [0, 50], y: [0, 0.5], xlabel: "L/a", ylabel: "Gap / γ₀", lines: [{x: smooth, y: smooth.map(x => 2 * Math.PI / Math.sqrt(3) / x), series: 1, wide: 1.4, dash: true}] + [1, -1].map(v => ({x: part(v).map(i => zero.n[i]), y: part(v).map(i => zero.second[i]), series: v == 1 ? 5 : 6, wide: 1.4})), dots: [{x: zero.n, y: zero.tb, r: 3, series: 0}]}, 640, 400), t("The tubes with m a multiple of 3 are metals: the dots on the axis.", "Os tubos com m múltiplo de 3 são metais: os pontos sobre o eixo.", "Los tubos con m múltiplo de 3 son metales: los puntos sobre el eje."), key(1, TB) + key(2, "4πγ/3L", true) + key(6, kp(2) + ", ν = +1") + key(7, kp(2) + ", ν = −1")) + "</div>" },
+    along: () => { let d = read("along")
+      let color = [0, 4, 2]
+      return "<div class=\"figs one\">" + fig(t("Gap against the flux along the axis", "Gap em função do fluxo ao longo do eixo", "Gap en función del flujo a lo largo del eje"), draw({x: [0, 2], y: [0, 1.1], xlabel: "φ/φ₀", ylabel: "Gap / (2πγ/L)", lines: d.tubes.map((q, i) => ({x: d.flux, y: q.tb, series: color[i], wide: 1.8})), dots: [0, 1].map(i => ({x: d.flux.filter((_, j) => j % 4 == 2 * i), y: d.tubes[i].kp.filter((_, j) => j % 4 == 2 * i), r: 3.2, series: color[i]}))}, 640, 380), t("Lines: {TB}. Dots: {kp(1)}.", "Linhas: {TB}. Pontos: {kp(1)}.", "Líneas: {TB}. Puntos: {kp(1)}."), d.tubes.map((q, i) => key(color[i] + 1, "({q.n},{q.m})")).join("")) + "</div>" }
+  }
+  # ---------- the numbers of the paper beside ours ----------
+  let z = read("bands-24").cases
+  let sci = (v, d = 1) => { let e = Math.floor(Math.log10(v))
+    return "{n(v / 10 ** e, d)} × 10{str(e).split("").map(q => q == "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(q)]).join("")}" }
+  let rows = [
+    [t("Field for $L/2\\pi l = 1.2$ in the (24,0) tube", "Campo para $L/2\\pi l = 1\{,\}2$ no tubo (24,0)", "Campo para $L/2\\pi l = 1\{,\}2$ en el tubo (24,0)"), "{sci(1100)} T", "{sci(z[1].tesla, 2)} T"],
+    [t("Flux quanta in each hexagon there", "Quanta de fluxo em cada hexágono ali", "Cuantos de flujo en cada hexágono ahí"), sci(0.014), sci(z[1].hexagon, 2)],
+    [t("Peak of the gap, in $\\gamma_0(a/L)^2$ (Fig. 5)", "Pico do gap, em $\\gamma_0(a/L)^2$ (Fig. 5)", "Pico del gap, en $\\gamma_0(a/L)^2$ (Fig. 5)"), "≈ " + n(9.4, 1), n(gap.tubes[2].tb[best])],
+    [t("Where it is, $L/2\\pi l$", "Onde ele fica, $L/2\\pi l$", "Dónde está, $L/2\\pi l$"), "≈ " + n(1.15), n(gap.across[best])],
+    [t("That peak at 10 T: size of the tube around", "Esse pico em 10 T: volta do tubo", "Ese pico a 10 T: contorno del tubo"), "580 Å", "{n(ten.zigzag.L, 0)} Å"],
+    [t("That peak at 10 T: the gap", "Esse pico em 10 T: o gap", "Ese pico a 10 T: el gap"), "{n(0.51)} meV", "{n(ten.zigzag.tb * 1000, 3)} meV"],
+    [t("Shift of the crossing at $(L/2\\pi l)^4 = 10$, $L/a = 10\\sqrt3$ (Fig. 10)", "Deslocamento do cruzamento em $(L/2\\pi l)^4 = 10$, $L/a = 10\\sqrt3$ (Fig. 10)", "Desplazamiento del cruce en $(L/2\\pi l)^4 = 10$, $L/a = 10\\sqrt3$ (Fig. 10)"), "≈ " + n(17.6, 1), n(Math.abs(shift.tubes[0].tb[20]))],
+    [t("The same, $L/a = 30\\sqrt3$", "O mesmo, $L/a = 30\\sqrt3$", "Lo mismo, $L/a = 30\\sqrt3$"), "≈ 18", n(Math.abs(shift.tubes[2].tb[20]))],
+    [t("Shift at 10 T in an armchair tube 300 Å wide, in $2\\pi/a$", "Deslocamento em 10 T em um tubo armchair de 300 Å de diâmetro, em $2\\pi/a$", "Desplazamiento a 10 T en un tubo armchair de 300 Å de diámetro, en $2\\pi/a$"), sci(2.4e-5), sci(shift10)]
+  ]
+  let table = "<div class=\"tab\"><table><tr><th></th><th>{t("Ajiki and Ando", "Ajiki e Ando", "Ajiki y Ando")}</th><th>VelloTB</th></tr>{rows.map(r => "<tr><td>{inline(r[0])}</td><td>{r[1]}</td><td><b>{r[2]}</b></td></tr>").join("")}</table></div>"
+  let ready = [["tube-zigzag", t("Zigzag tube in a magnetic field", "Tubo zigzag em campo magnético", "Tubo zigzag en campo magnético"), "Figs. 3, 4, 6, 7"], ["tube-armchair", t("Armchair tube in a magnetic field", "Tubo armchair em campo magnético", "Tubo armchair en campo magnético"), "Figs. 8, 9"], ["tube-gap", t("Gap of a tube against the field", "Gap de um tubo pelo campo", "Gap de un tubo por el campo"), "Figs. 5, 12"], ["tube-flux", t("Magnetic flux along a tube", "Fluxo magnético ao longo de um tubo", "Flujo magnético a lo largo de un tubo"), "Aharonov-Bohm"]]
+  let projects = "<div class=\"ready\">{ready.map(r => "<a href=\"{up}#project={r[0]}\">{r[1]}<small>{r[2]} · {t("open in the IDE", "abrir na IDE", "abrir en la IDE")}</small></a>").join("")}</div>"
+  let parts = name => {
+    if name == "table" { return table }
+    if name == "projects" { return projects }
+    let [kind, what] = name.split(":")
+    if kind == "code" { let c = CODE[what]
+      return listing(cut(c[0], c[1], c[2]), "{t("From the library", "Da biblioteca", "De la biblioteca")}: <a href=\"https://github.com/iagolirapasssos/vello-tb/blob/main/{c[0]}\">{c[0]}</a>") }
+    if kind == "script" { return listing(what == "matrix" ? TUBE_MATRIX : TUBE_GAP, t("VelloScript tab, Examples", "Aba VelloScript, Exemplos", "Pestaña VelloScript, Ejemplos")) }
+    if FIGS[name] == nil { throw Error("the page has no part called {name}") }
+    return FIGS[name]()
+  }
+  let ideal = read("close-24").gap
+  let numbers = {peak: n(gap.tubes[2].tb[best]), peak_at: n(gap.across[best]).replace(",", "\{,\}"), curved0: n(curved.without_field, 4), curved1: n(curved.with_field, 4), ideal1: n(ideal, 4)}
+  var text = fs.read("site/text/nanotubes.{lang}.md")
+  for k, v in numbers { text = text.replaceAll("\{\{" + k + "\}\}", v) }
+  let body = STYLE + "\n" + from_text(text, parts)
+  return frame({lang: lang, title: t("Carbon nanotubes in magnetic fields: a paper calculated again with VelloTB", "Nanotubos de carbono em campos magnéticos: um artigo calculado de novo com o VelloTB", "Nanotubos de carbono en campos magnéticos: un artículo calculado de nuevo con VelloTB"), about: t("Ajiki and Ando, J. Phys. Soc. Jpn. 65, 505 (1996), calculated again: equations explained, VelloScript code, and how to do it in the IDE.", "Ajiki e Ando, J. Phys. Soc. Jpn. 65, 505 (1996), calculado de novo: equações comentadas, código em VelloScript e como fazer na IDE.", "Ajiki y Ando, J. Phys. Soc. Jpn. 65, 505 (1996), calculado de nuevo: ecuaciones comentadas, código en VelloScript y cómo hacerlo en la IDE."), body: body, up: up, others: others, dark: dark, head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">"})
+}
