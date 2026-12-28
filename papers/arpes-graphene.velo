@@ -1,0 +1,33 @@
+# arpes-graphene.velo - the sheet of graphene used for the photoemission article
+#   velo run papers/arpes-graphene.velo      prints it
+use "../src/tb/tightbinding" as tb
+
+# one orbital pz on each atom and one hopping, turned so that the light along x goes from G to M
+pub let A = 2.46
+pub let K = 4 * Math.PI / (3 * A)
+pub fn sheet() {
+  let s = tb.build({kind: "crystal", prototype: "honeycomb", a: A, elements: ["C"]})
+  return tb.rotate(s, tb.rotation_about([0, 0, 1], Math.PI / 6))
+}
+# H and the levels with their states at a momentum, in eV from the crossing of the bands
+pub fn system() {
+  let sys = tb.assemble(sheet(), tb.model_of("graphene-pz"))
+  sys.levels = k => tb.levels_at(sys, k, 0, false, true)
+  return sys
+}
+# the six corners of the zone, K and K' in turns
+pub fn corners() {
+  let g = sheet().reciprocal()[0]
+  let first = Math.atan2(g[1], g[0]) + Math.PI / 6
+  let angles = Array.from({length: 6}, (_, i) => first + i * Math.PI / 3)
+  return angles.map(a => [K * Math.cos(a), K * Math.sin(a)])
+}
+# from axes in which the corner k lies along x to those of the sheet
+pub fn turned(k) = (x, y) => [(x * k[0] - y * k[1]) / K, (x * k[1] + y * k[0]) / K]
+
+if argv.includes("show") {
+  let s = sheet()
+  print(s.cell, s.at(0), s.at(1))
+  print(corners())
+  for k in corners() { print(system().levels(tb.fractions(s, k[0], k[1])).e) }
+}

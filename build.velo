@@ -11,6 +11,7 @@ use "./site/nanotubes" { nanotubes_page }
 use "./site/theory" { theory_page }
 use "./site/penta" { penta_page }
 use "./site/goldene" { goldene_page }
+use "./site/arpes" { arpes_page }
 use js "./node_modules/velo-lang/src/compiler/index.js" { compile }
 
 let OUT = "dist"
@@ -127,10 +128,11 @@ pages("nanotubes", nanotubes_page)
 pages("theory", theory_page)
 pages("penta", penta_page)
 pages("goldene", goldene_page)
+pages("arpes", arpes_page)
 # made by scripts/papers.velo, which needs LaTeX
 for f in fs.list("docs/papers") { let name = path.base(f)
   fs.copy(path.join("docs/papers", name), path.join(OUT, "{name.match(RegExp("-(\\w+)\\."))[1]}/{name}")) }
-for page in ["results", "nanotubes", "theory", "penta", "goldene"].flatMap(k => ["{k}/index.html", "{k}/pt/index.html", "{k}/es/index.html"]) { if fs.read(path.join(OUT, page)).includes("u00") { throw Error("a broken escape in {page}") } }
+for page in ["results", "nanotubes", "theory", "penta", "goldene", "arpes"].flatMap(k => ["{k}/index.html", "{k}/pt/index.html", "{k}/es/index.html"]) { if fs.read(path.join(OUT, page)).includes("u00") { throw Error("a broken escape in {page}") } }
 for f in results_files() { fs.write_bytes(path.join(OUT, "results/files", f[0]), f[1]) }
 put("LICENSE.txt", fs.read("LICENSE"))
 print("VelloTB {VERSION}: page {app.count} modules, engine {engine.count}, cluster {cluster.count}. The site is in {OUT}/")

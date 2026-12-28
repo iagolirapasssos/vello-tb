@@ -1,0 +1,92 @@
+# heat.velo - a grid of numbers as a small PNG picture, made here so that it works on a page, in a file and without a
+# browser. One color for each number: from clear to full for sizes, and orange, clear, blue for numbers with a sign.
+use "./movie" { CRC }
+
+let ONE = [37, 125, 224]
+let BELOW = [214, 88, 24]
+fn four(v: int) = [(v >> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255]
+fn part(name: str, body) {
+  let all = Uint8Array(body.length + 4)
+  for i in 0..4 { all[i] = name.charCodeAt(i) }
+  all.set(body, 4)
+  var c = -1
+  for i in 0..all.length { c = CRC[(c ^ all[i]) & 255] ^ ((c >> 8) & 0xFFFFFF) }
+  return Uint8Array.from(four(body.length) + Array.from(all) + four(c ^ -1))
+}
+# the rows of the picture, top first, with the byte that PNG wants before each one. more: extra points between the numbers
+pub fn rows_of(m, more: int = 1) {
+  let W: int = (m.nx - 1) * more + 1
+  let H: int = (m.ny - 1) * more + 1
+  let v = m.v
+  var top = m.top ?? 0.0
+  if m.top == nil { for x in v { top = Math.max(top, Math.abs(x)) } }
+  let out = Uint8Array((W + 1) * H)
+  for r in 0..H { let y = (H - 1 - r) / more
+    let j = Math.min(m.ny - 2, Math.floor(y))
+    let b = y - j
+    for q in 0..W { let x = q / more
+      let i = Math.min(m.nx - 2, Math.floor(x))
+      let a = x - i
+      let p = j * m.nx + i
+      let z = ((v[p] * (1 - a) + v[p + 1] * a) * (1 - b) + (v[p + m.nx] * (1 - a) + v[p + m.nx + 1] * a) * b) / (top == 0 ? 1.0 : top)
+      out[r * (W + 1) + 1 + q] = m.signed == true ? Math.round(127 + 127 * Math.max(-1, Math.min(1, z))) : Math.round(254 * Math.max(0, Math.min(1, z))) } }
+  return {w: W, h: H, bytes: out}
+}
+# bytes without compression, as zlib writes them
+fn stored(b) {
+  let pieces = Math.ceil(b.length / 65535)
+  let out = Uint8Array(b.length + 5 * pieces + 6)
+  out.set([0x78, 1])
+  var at = 2
+  var x = 1
+  var y = 0
+  for i in 0..b.length { x = (x + b[i]) % 65521
+    y = (y + x) % 65521 }
+  for k in 0..pieces { let piece = b.subarray(k * 65535, (k + 1) * 65535)
+    let n = piece.length
+    out.set([k == pieces - 1 ? 1 : 0, n & 255, n >> 8, (~n) & 255, ((~n) >> 8) & 255], at)
+    out.set(piece, at + 5)
+    at += n + 5 }
+  out.set([y >> 8, y & 255, x >> 8, x & 255], at)
+  return out
+}
+# opaque: on white, for paper. packed: the rows already compressed
+pub fn heat_png(m, opaque = false, packed = nil, more: int = 1) {
+  let r = rows_of(m, packed == nil ? 1 : more)
+  let colors = []
+  let clear = []
+  for i in 0..255 {
+    let z = m.signed == true ? (i - 127) / 127 : i / 254
+    let c = z < 0 ? BELOW : ONE
+    # a little more than straight, so that weak parts can be seen, and darker at the very top
+    let a = Math.min(1.0, Math.pow(Math.abs(z), 0.8))
+    let deep = opaque ? 1 - 0.35 * Math.max(0, a - 0.6) / 0.4 : 1.0
+    for x in c { colors.push(Math.round((opaque ? 255 * (1 - a) + x * a : x) * deep)) }
+    clear.push(opaque ? 255 : Math.round(255 * a))
+  }
+  let list = [Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]), part("IHDR", four(r.w) + four(r.h) + [8, 3, 0, 0, 0]), part("PLTE", colors)] + (opaque ? [] : [part("tRNS", clear)]) + [part("IDAT", packed ?? stored(r.bytes)), part("IEND", [])]
+  let out = Uint8Array(list.reduce((a, b) => a + b.length, 0))
+  var at = 0
+  for b in list { out.set(b, at)
+    at += b.length }
+  return out
+}
+let LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+pub fn heat_url(m, opaque = false) {
+  let b = heat_png(m, opaque)
+  let out = []
+  var i = 0
+  while i < b.length { let left = b.length - i
+    let x = (b[i] << 16) | ((left > 1 ? b[i + 1] : 0) << 8) | (left > 2 ? b[i + 2] : 0)
+    out.push(LETTERS[(x >> 18) & 63], LETTERS[(x >> 12) & 63], left > 1 ? LETTERS[(x >> 6) & 63] : "=", left > 2 ? LETTERS[x & 63] : "=")
+    i += 3 }
+  return "data:image/png;base64," + out.join("")
+}
+# the number at a place of the picture, or nil outside it
+pub fn heat_at(m, x: float, y: float) {
+  let i = Math.round((x - m.x[0]) / (m.x[1] - m.x[0]) * (m.nx - 1))
+  let j = Math.round((y - m.y[0]) / (m.y[1] - m.y[0]) * (m.ny - 1))
+  return i < 0 or j < 0 or i >= m.nx or j >= m.ny ? nil : {v: m.v[j * m.nx + i], x: m.x[0] + i * (m.x[1] - m.x[0]) / (m.nx - 1), y: m.y[0] + j * (m.y[1] - m.y[0]) / (m.ny - 1)}
+}
+# rows of numbers (the first one is the lowest) as a map between two corners
+pub fn heat_of(rows, x, y, o = {}) = {x: x, y: y, nx: rows[0].length, ny: rows.length, v: rows.flat()} + o

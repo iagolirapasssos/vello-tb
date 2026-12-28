@@ -1,12 +1,25 @@
 # papers.velo - sets the articles of the site in LaTeX and makes their PDFs, in docs/papers. It needs pdflatex, so the
 # files are kept in the repository and the build only copies them: velo run scripts/papers.velo
 use fs
+use js "node:zlib" as zlib
 use "../site/theory" { theory_latex }
 use "../site/penta" { penta_latex }
 use "../site/goldene" { goldene_latex }
+use "../site/arpes" { arpes_latex }
+use "../src/ide/heat" { rows_of, heat_png }
 
 let OUT = "docs/papers"
 fs.mkdir(OUT)
-for name, make in {theory: theory_latex, penta: penta_latex, goldene: goldene_latex} { for lang in ["en", "pt", "es"] {
+for name, make in {theory: theory_latex, penta: penta_latex, goldene: goldene_latex, arpes: arpes_latex} { for lang in ["en", "pt", "es"] {
   let file = "VelloTB-{name}.{lang}"
   fs.write("{OUT}/{file}.tex", make(lang)) } }
+
+# the maps are pictures: compressed, with points between the numbers so that they print smooth
+let MAPS = "docs/paper-pictures"
+fs.mkdir(MAPS)
+var maps = nil
+arpes_latex("en", list => { maps = list })
+for i, m in maps { let more = Math.max(1, Math.round(240 / Math.max(m.nx, m.ny)))
+  let packed = Uint8Array.from(zlib.deflateSync(rows_of(m, more).bytes, {level: 9}))
+  fs.write_bytes("{MAPS}/arpes-{i + 1}.png", heat_png(m, true, packed, more)) }
+print(maps.length, "maps")

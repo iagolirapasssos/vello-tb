@@ -1,0 +1,39 @@
+# arpes-short.velo - from the sheet of graphene to what the detector sees, step by step
+#   velo run --release papers/arpes-short.velo
+use "../src/tb/tightbinding" as tb
+use "./arpes-graphene" { sheet, system, corners, turned, K }
+
+let sys = system()
+
+# 1. the carbon atom, from its six electrons alone
+let atom = tb.solve_atom(6)
+print("2p level of the free atom:", (atom.shells["2p"].e * tb.HARTREE).toFixed(3), "eV")
+
+# 2. the two waves that light makes from its 2p orbital: s (g) and d (f), and the phase between them
+for e in [20, 30, 40, 50, 60] {
+  let w = tb.photo_channels("C", "p", e, {wave: "atom"})
+  let [g, f] = [Math.abs(w.g).toFixed(2), Math.abs(w.f).toFixed(2)]
+  print(e, "eV: |g| =", g, " |f| =", f, " phase =", w.shift.toFixed(2)) }
+
+# 3. the horseshoe: electrons 1.35 eV below the crossing, linear light 45 degrees from the normal
+let light = {photon: 34.4, work: 4.4, incidence: 45.0, azimuth: 90.0, light: "p"}
+let camera = tb.camera(sys, light + {wave: "measured"})
+let at = turned(corners()[1])
+let shine = (x, y) => {
+  let [kx, ky] = at(x, y)
+  var sum = 0.0
+  for s in tb.seen(sys, camera, sys.levels, 0.0, kx, ky, ["p"], [-1.8, -0.9]) {
+    sum += s.i[0] * Math.exp(-0.5 * ((s.e + 1.35) / 0.12) ** 2) }
+  return sum }
+let rows = [0.3, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3].map(y =>
+  Array.from({length: 29}, (_, i) => shine(K - 0.35 + 0.025 * i, y)))
+let top = Math.max(...rows.flat())
+for row in rows { print(row.map(x => " .:-=+*#%@"[Math.floor(9.99 * Math.sqrt(x / top))]).join("")) }
+
+# 4. circular light: left minus right, at one corner of the zone
+for e in [28, 36, 47, 60] {
+  let hands = tb.camera(sys, {photon: e + 4.4, incidence: 65.0, azimuth: 0.0, wave: "measured"})
+  let k = corners()[1].map(x => x * 0.95)
+  let both = ["left", "right"]
+  let s = tb.seen(sys, hands, sys.levels, 0.0, k[0], k[1], both, [-1.5, -0.05])[0]
+  print(e, "eV:", ((s.i[0] - s.i[1]) / (s.i[0] + s.i[1])).toFixed(2)) }

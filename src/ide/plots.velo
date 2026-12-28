@@ -4,6 +4,7 @@ use "./ui" { h, t, button, icon, save_file, show, menu }
 use "../tb/tb_io" { to_csv }
 use "./pictures" { picture, picture_svg }
 use "./movie" { with_dpi }
+use "./heat" { heat_url, heat_at }
 
 pub let SERIES = {light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"], dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]}
 let PAPER = {ink: "#111", soft: "#555", line: "#c9ced1", face: "none", series: SERIES.light, font: "'Times New Roman',Times,serif"}
@@ -29,19 +30,21 @@ fn written(v) {
   return a != 0 and (a >= 1e5 or a < 1e-3) ? v.toExponential(1).replace("e+", "e") : str(v).replace("-", "−")
 }
 # spec: {x: [from, to], y: [from, to], xlabel, ylabel, lines: [{x, y, series, dash, wide, name}], dots: [{x, y, r, series}],
-#        marks: [{x, name}], levels: [{y, name}], area: true, bars, note}
+#        marks: [{x, name}], levels: [{y, name}], area: true, bars, note, maps: [{x: [from, to], y, nx, ny, v, signed, top}]}
 # room on the left for the longest number of the axis
 fn margin(spec, size: float) -> int {
   let long = Math.max(...ticks(spec.y[0], spec.y[1], 6).map(v => written(v).length))
   return Math.round(spec.ylabel == nil ? 14 + long * size * 0.58 : Math.max(46, 32 + long * size * 0.58))
 }
+# the height that gives one scale to both axes: spec.square
+fn tall(spec, w: float, size: float) = Math.round((w - margin(spec, size) - 14) * (spec.y[1] - spec.y[0]) / (spec.x[1] - spec.x[0]) + 54)
 pub fn svg_of(spec, o = {}) {
   if spec.kind != nil { return picture_svg(spec, o) }
   let c = (o.paper == true ? PAPER : SCREEN) + (o.font == nil ? {} : {font: o.font})
   let print_ = o.paper == true
   let w: float = o.w ?? 560
-  let H: float = o.h ?? 340
   let size: float = o.size ?? 12
+  let H: float = spec.square == true ? tall(spec, w, size) : o.h ?? 340
   let left = margin(spec, size)
   let bottom = 42
   let right = 14
@@ -79,6 +82,12 @@ pub fn svg_of(spec, o = {}) {
   for l in (spec.verticals ?? []) { if l.x >= x0 and l.x <= x1 { let x = sx(l.x).toFixed(2)
     out.push("<line x1=\"{x}\" x2=\"{x}\" y1=\"{top}\" y2=\"{H - bottom}\" stroke=\"{c.soft}\" stroke-dasharray=\"5 4\"/>") } }
   out.push("<g clip-path=\"url(#{clip})\">")
+  # maps: the first and the last numbers are at the corners, so the picture goes half a cell beyond them
+  for m in spec.maps ?? [] { let dx = (m.x[1] - m.x[0]) / (m.nx - 1) / 2
+    let dy = (m.y[1] - m.y[0]) / (m.ny - 1) / 2
+    let [a, b] = [sx(m.x[0] - dx), sx(m.x[1] + dx)]
+    let [q, r] = [sy(m.y[1] + dy), sy(m.y[0] - dy)]
+    out.push("<image x=\"{a.toFixed(2)}\" y=\"{q.toFixed(2)}\" width=\"{(b - a).toFixed(2)}\" height=\"{(r - q).toFixed(2)}\" preserveAspectRatio=\"none\" href=\"{heat_url(m, print_)}\"/>") }
   for l in spec.lines ?? [] {
     var d = ""
     var pen = false
@@ -144,7 +153,7 @@ pub fn chart(spec, o = {}) {
   let cross = h("div", {class: "cross", hidden: "hidden"})
   let holder = h("div", {class: "holder"}, paper, cross, tip)
   let W = o.w ?? 560
-  let H = o.h ?? 340
+  let H = spec.square == true ? tall(spec, W, 12) : o.h ?? 340
   let L = margin(spec, 12)
   let draw = () => { paper.innerHTML = svg_of(spec, {w: W, h: H}) }
   draw()
@@ -185,6 +194,8 @@ pub fn dot_of(series) { let d = h("i", {class: "sw"})
   d.style.background = "var(--s{series % 8 + 1})"
   return d }
 fn readout(spec, x, y) {
+  if spec.maps != nil { let p = spec.maps.map(m => heat_at(m, x, y)).find(q => q != nil)
+    return p == nil ? nil : {x: p.x, title: "{show(p.x, 3)}; {show(p.y, 3)}", list: [[spec.value ?? t("Intensity", "Intensidade", "Intensidad"), nil, show(p.v, 3)]]} }
   let lines = spec.lines ?? []
   if spec.nearest == true {
     # many lines: only the one under the mouse
@@ -216,6 +227,8 @@ fn index_at(xs, x) {
   return Math.abs(xs[a] - x) <= Math.abs(xs[b] - x) ? a : b
 }
 fn table_of(spec) {
+  if spec.maps != nil { let at = (m, q) => Array.from(m.v, (_, i) => q == 0 ? m.x[0] + i % m.nx * (m.x[1] - m.x[0]) / (m.nx - 1) : m.y[0] + Math.floor(i / m.nx) * (m.y[1] - m.y[0]) / (m.ny - 1))
+    return {[spec.xlabel ?? "x"]: spec.maps.flatMap(m => at(m, 0)), [spec.ylabel ?? "y"]: spec.maps.flatMap(m => at(m, 1)), intensity: spec.maps.flatMap(m => Array.from(m.v))} }
   let out = {}
   for i, l in (spec.lines ?? []) + (spec.dots ?? []) {
     let name = l.name ?? l.label ?? "y{i + 1}"
@@ -225,7 +238,7 @@ fn table_of(spec) {
   return out
 }
 # the files of a chart, for a paper: vectors, or a picture with its size on paper written in it
-fn size_of(spec) = spec.kind == nil ? [COLUMN.w, COLUMN.h] : spec.kind == "states" ? [spec.w, spec.h] : [COLUMN.w, Math.round(spec.h * COLUMN.w / spec.w)]
+fn size_of(spec) = spec.kind == nil ? [COLUMN.w, spec.square == true ? tall(spec, COLUMN.w, COLUMN.size) : COLUMN.h] : spec.kind == "states" ? [spec.w, spec.h] : [COLUMN.w, Math.round(spec.h * COLUMN.w / spec.w)]
 # wide pictures take the two columns
 fn cm_of(spec) = spec.kind == "states" ? Math.min(17.8, 8.6 * spec.w / COLUMN.w) : 8.6
 pub fn svg_file(spec) { let [w, h_] = size_of(spec)
@@ -363,6 +376,31 @@ pub fn scf_spec(R) {
   return {title: t("Self-consistency", "Autoconsistência", "Autoconsistencia"), file: "scf", x: [1, Math.max(2, y.length)], y: [Math.floor(Math.min(...y)), Math.ceil(Math.max(...y))], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("log₁₀ of the change (e)", "log₁₀ da variação (e)", "log₁₀ del cambio (e)"), lines: [{x: y.map((_, i) => i + 1), y: y, series: 6, name: "log₁₀"}]}
 }
 pub fn dos_compare_spec(c) = {title: t("Densities of states: this model and DFT", "Densidades de estados: este modelo e DFT", "Densidades de estados: este modelo y DFT"), file: "dos-comparison", x: c.window, y: [0, Math.max(...c.ours, ...c.theirs) * 1.08], xlabel: "E (eV)", xshort: "E", ylabel: t("States / eV", "Estados / eV", "Estados / eV"), lines: [{x: c.e, y: c.ours, series: 0, name: t("This model", "Este modelo", "Este modelo")}, {x: c.e, y: c.theirs, series: 1, name: "DFT"}]}
+# ---------- photoemission ----------
+fn arpes_words(a) { let o = a.options
+  let light = match o.light { "p" => t("p light", "luz p", "luz p"), "s" => t("s light", "luz s", "luz s"), "left" => t("left circular light", "luz circular à esquerda", "luz circular a la izquierda"), "right" => t("right circular light", "luz circular à direita", "luz circular a la derecha"), "dichroism" => t("left minus right circular light", "luz circular à esquerda menos à direita", "luz circular a la izquierda menos a la derecha"), _ => t("your light", "a sua luz", "su luz") }
+  return t("Photons of {show(o.photon, 1)} eV, {light}.", "Fótons de {show(o.photon, 1)} eV, {light}.", "Fotones de {show(o.photon, 1)} eV, {light}.") + (a.signed ? " " + t("Blue: more with left light. Orange: more with right light.", "Azul: mais com luz à esquerda. Laranja: mais com luz à direita.", "Azul: más con luz a la izquierda. Naranja: más con luz a la derecha.") : "") }
+pub fn arpes_spec(R, o = {}) {
+  let a = R.arpes
+  # the points of the path do not all have the same distance between them: put them on an even grid
+  let n = Math.max(120, a.x.length)
+  let last = a.x[a.x.length - 1]
+  let m = a.energies.length
+  let v = Float64Array(n * m)
+  var q = 0
+  for i in 0..n { let x = last * i / (n - 1)
+    while q < a.x.length - 2 and a.x[q + 1] <= x { q += 1 }
+    let f = a.x[q + 1] == a.x[q] ? 0.0 : Math.min(1, (x - a.x[q]) / (a.x[q + 1] - a.x[q]))
+    for j in 0..m { v[j * n + i] = a.band[q][j] * (1 - f) + a.band[q + 1][j] * f } }
+  return {title: t("What photoemission sees along the lines", "O que a fotoemissão vê ao longo das linhas", "Lo que ve la fotoemisión a lo largo de las líneas"), file: "photoemission-bands", x: [0, last], y: [a.energies[0], a.energies[m - 1]], marks: a.marks, ylabel: t("Energy (eV)", "Energia (eV)", "Energía (eV)"), levels: [{y: 0.0}], note: arpes_words(a), maps: [{x: [0, last], y: [a.energies[0], a.energies[m - 1]], nx: n, ny: m, v: v, signed: a.signed}]}
+}
+pub fn arpes_map_spec(R) {
+  let a = R.arpes
+  let n = a.xs.length
+  let [x, y] = [[a.xs[0], a.xs[n - 1]], [a.ys[0], a.ys[n - 1]]]
+  let z = (a.zone + [a.zone[0]])
+  return {title: t("What photoemission sees at {show(a.level, 2)} eV", "O que a fotoemissão vê em {show(a.level, 2)} eV", "Lo que ve la fotoemisión a {show(a.level, 2)} eV"), file: "photoemission-map", square: true, x: x, y: y, xlabel: "kx (Å⁻¹)", ylabel: "ky (Å⁻¹)", note: arpes_words(a) + " " + t("The line is the edge of the Brillouin zone.", "A linha é a borda da zona de Brillouin.", "La línea es el borde de la zona de Brillouin."), lines: [{x: z.map(p => p[0]), y: z.map(p => p[1]), wide: 0.8}], maps: [{x: x, y: y, nx: n, ny: n, v: a.map, signed: a.signed}]}
+}
 # ---------- the levels at one point while the magnetic field grows ----------
 pub fn field_unit(R, o) = o.field != nil and o.field != "T" and R.fan?.across != nil and (o.field == "hexagon" ? R.fan.hexagon : o.field == "flux" ? R.fan.flux : R.fan.across) != 0 ? o.field : "T"
 pub fn fan_spec(R, o = {}) {

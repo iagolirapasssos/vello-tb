@@ -1,0 +1,283 @@
+# arpes.velo - the figures of "Turning graphene into an intensity gauge for Angle-Resolved Photoemission Spectroscopy"
+# (C. Schmitt and others, Phys. Rev. Research 8, 043081 (2026), CC BY 4.0), an experiment, computed with this library:
+#   velo run --release papers/arpes.velo            every part (some minutes)
+#   velo run --release papers/arpes.velo horseshoe  one part
+# Each part writes papers/data/arpes-NAME.json. papers/data/arpes-read.json holds the points that we read from the figures.
+use fs
+use "../src/tb/tightbinding" as tb
+use "./arpes-graphene" { sheet, system, corners, K, turned }
+
+let READ = JSON.parse(fs.read("papers/data/arpes-read.json"))
+fn short(x, n = 3) = Number(x.toFixed(n))
+fn line(from: float, to: float, many: int) = Array.from({length: many}, (_, i) => from + (to - from) * i / (many - 1))
+fn bell(x: float, w: float) = Math.exp(-0.5 * (x / w) ** 2)
+let top_of = list => Math.max(...list.flat(9).map(x => Math.abs(x)))
+let scaled = (list, n = 3) => { let m = top_of(list)
+  let f = x => x is list ? x.map(f) : short(x / m, n)
+  return f(list) }
+
+# ---------- one map: the intensity at one energy over a piece of the plane ----------
+# e: energy from the Dirac point; the electron leaves with `ekin`. One map for each polarization
+fn map(sys, cam, xs, ys, e: float, width: float, lights) {
+  let out = lights.map(_ => [])
+  for y in ys { let rows = lights.map(_ => [])
+    for x in xs { let sum = lights.map(_ => 0.0)
+      for s in tb.seen(sys, cam, sys.levels, 0.0, x, y, lights, [e - 4 * width, e + 4 * width]) { let w = bell(s.e - e, width)
+        for q in 0..lights.length { sum[q] += s.i[q] * w } }
+      for q in 0..lights.length { rows[q].push(sum[q]) } }
+    for q in 0..lights.length { out[q].push(rows[q]) } }
+  return out
+}
+# the band around K at an energy below the crossing: the points where the lower band is there, by angle from the side of G
+fn contour(sys, at, e: float, beta: float) {
+  let a = Math.atan2(at[1], at[0]) + Math.PI - beta
+  var [low, high] = [0.0, 0.6]
+  for _ in 0..40 { let r = (low + high) / 2
+    if sys.levels(tb.fractions(sys.s, at[0] + r * Math.cos(a), at[1] + r * Math.sin(a))).e[0] > e { low = r } else { high = r } }
+  return [at[0] + low * Math.cos(a), at[1] + low * Math.sin(a), low]
+}
+# lower band alone at one momentum, for each polarization
+fn lower(sys, cam, k, lights) {
+  let r = sys.levels(tb.fractions(sys.s, k[0], k[1]))
+  let m = cam.at(cam.options.ekin, k[0], k[1])
+  return lights.map(l => tb.strength(sys, m, r, 0, tb.polarization(cam.options, l)))
+}
+# the experiment of figure 1: linear light, the detector in the plane of the light, the sample turned to bring each k there
+fn geometry(sys, wave, ekin: float, k, how: str) {
+  let q = Math.atan2(k[1], k[0]) * 180 / Math.PI
+  wave.options.ekin = ekin
+  wave.options.incidence = how == "NI" ? 0.0 : 45.0
+  wave.options.azimuth = how == "BWD" ? q + 180 : q
+  return lower(sys, wave, k, ["p"])[0]
+}
+
+fn horseshoe() {
+  let sys = system()
+  let k0 = corners()[0]
+  let out = {maps: {}, beta: READ.beta, energies: line(20.0, 80.0, 61)}
+  let cam = tb.camera(sys, {wave: "measured"})
+  # figure 1(b)
+  let turn = turned(k0)
+  let xs = line(-0.45, 0.45, 61)
+  for how in ["NI", "FWD"] {
+    out.maps[how] = scaled(xs.map(y => xs.map(x => { let k = turn(K + x, y)
+      let r = sys.levels(tb.fractions(sys.s, k[0], k[1]))
+      return geometry(sys, cam, 30.0, k, how) * bell(r.e[0] + 1.35, 0.12) })))
+  }
+  out.xs = xs.map(x => short(x))
+  out.ring = line(-Math.PI, Math.PI, 73).map(b => { let c = contour(sys, k0, -1.35, b)
+    let d = [c[0] * k0[0] / K + c[1] * k0[1] / K - K, c[1] * k0[0] / K - c[0] * k0[1] / K]
+    return d.map(x => short(x)) })
+  # figure 1(c), from the waves they measured, from the free atom and from one nuclear charge
+  out.beta_maps = {}
+  let ring = READ.beta.map(b => contour(sys, k0, -1.35, b * Math.PI / 180))
+  for name, o in {measured: {wave: "measured"}, atom: {wave: "atom"}, hydrogen: {wave: "hydrogen", charge: 2.8}, plane: {wave: "plane"}, scattered: {wave: "measured", scatter: "near"}} {
+    let c = tb.camera(sys, o)
+    out.beta_maps[name] = {}
+    for how in ["NI", "FWD", "BWD"] { out.beta_maps[name][how] = scaled(out.energies.map(E => ring.map(k => geometry(sys, c, E, k, how)))) }
+  }
+  # how alike the maps are: the mean distance between intensities, each map from 0 to 1
+  out.miss = {}
+  for name, m in out.beta_maps { out.miss[name] = {}
+    for how in ["NI", "FWD", "BWD"] { for who in ["H", "In"] {
+      let d = READ.maps["{who}-{how}"]
+      # rows weigh the same: the shape along beta at each energy, and the height at beta = 0 against energy
+      let shape = []
+      for i in 0..d.length { let a = Math.max(...m[how][i])
+        let b = Math.max(...d[i])
+        if a < 0.03 or b < 0.08 { continue }
+        for j in 0..d[i].length { shape.push(Math.abs(m[how][i][j] / a - d[i][j] / b)) } }
+      let mid = (d[0].length - 1) / 2
+      let height = d.map((r, i) => Math.abs(r[mid] - m[how][i][mid] / Math.max(...m[how].map(q => q[mid])) * Math.max(...d.map(q => q[mid]))))
+      let mean = l => short(l.reduce((x, y) => x + y, 0.0) / l.length)
+      out.miss[name]["{who}-{how}"] = {shape: mean(shape), height: mean(height)}
+    } } }
+  print(JSON.stringify(out.miss))
+  return out
+}
+
+# ---------- the two waves of the carbon atom ----------
+fn waves() {
+  let E = line(10.0, 100.0, 91)
+  let of = o => E.map(e => { let c = tb.photo_channels("C", "p", e, o)
+    return [short(c.g / Math.sqrt(3), 4), short(c.f * Math.sqrt(2 / 3), 4), short(c.shift, 4)] })
+  let atom = tb.solve_atom(6)
+  # figure 11(b): the squares, for a nucleus that pulls and for one that pushes
+  let far = line(4.0, 196.0, 49)
+  let hydro = attract => { let l = far.map(e => { let c = tb.photo_channels("C", "p", e, {wave: "hydrogen", charge: 2.8, attract: attract})
+      return [c.g * c.g, c.f * c.f] })
+    let m = top_of(l)
+    return l.map(x => x.map(y => short(y / m, 4))) }
+  # figure 10: the cloud of the 2p orbital, r^2 R^2, and the hydrogen-like one closest to it. The answer depends on what
+  # is compared: the wave r R, the charge in each shell r^2 R^2, or the density R^2 alone, with a free height
+  let r = atom.r
+  let u = atom.shells["2p"].u
+  let own = (z, x) => z ** 5 / 24 * x ** 4 * Math.exp(-z * x)
+  let far_from = [z => tb.over_r(r, i => (Math.sqrt(own(z, r[i])) - u[i]) ** 2), z => tb.over_r(r, i => (own(z, r[i]) - u[i] ** 2) ** 2),
+    z => { let [f, g] = [i => own(z, r[i]) / r[i] ** 2, i => (u[i] / r[i]) ** 2]
+      let c = tb.over_r(r, i => f(i) * g(i)) / tb.over_r(r, i => f(i) ** 2)
+      return tb.over_r(r, i => (c * f(i) - g(i)) ** 2) }]
+  let zs = far_from.map(miss => { var best = 1.0
+    for z in line(1.5, 5.0, 351) { if miss(z) < miss(best) { best = z } }
+    return short(best, 2) })
+  let rs = line(0.0, 3.0, 121)
+  let cloud = rs.map(x => { let i = Math.max(0, r.findIndex(q => q * tb.BOHR >= x))
+    return short(x == 0 ? 0.0 : u[i] ** 2, 4) })
+  return {energies: E, atom: of({wave: "atom"}), ground: of({wave: "atom", exchange: "ground"}), hydrogen: of({wave: "hydrogen", charge: 2.8}), hydrogen4: of({wave: "hydrogen", charge: 4.0}),
+    far: far, pull: hydro(true), push: hydro(false), z: zs, rs: rs.map(x => short(x)), cloud: cloud, e2p: short(atom.shells["2p"].e * tb.HARTREE, 4), total: short(atom.total, 6)}
+}
+
+# ---------- circular dichroism ----------
+# at each corner of the zone, the light of both hands added over a disk of radius 0.2 around it, 0.5 eV below the crossing
+fn asymmetry(sys, cam, at, e: float) {
+  var a = 0.0
+  var b = 0.0
+  for x in line(-0.18, 0.18, 7) { for y in line(-0.18, 0.18, 7) { if Math.hypot(x, y) > 0.2 { continue }
+    for s in tb.seen(sys, cam, sys.levels, 0.0, at[0] + x, at[1] + y, ["left", "right"], [e - 0.4, e + 0.4]) { let w = bell(s.e - e, 0.12)
+      a += s.i[0] * w
+      b += s.i[1] * w } } }
+  return (a - b) / (a + b)
+}
+fn dichroism() {
+  let sys = system()
+  let ks = corners()
+  let out = {energies: line(22.0, 88.0, 67), curves: {}, each: {}}
+  # light along G-M: no corner lies in its plane. Three corners on each side
+  let ways = {measured: {wave: "measured"}, atom: {wave: "atom"}, ground: {wave: "atom", exchange: "ground"}, hydrogen: {wave: "hydrogen", charge: 2.8}, near: {wave: "atom", scatter: "near"}, layer: {wave: "atom", scatter: "layer"}}
+  for name, o in ways {
+    let cam = tb.camera(sys, o + {incidence: 65.0, azimuth: 0.0})
+    let rows = out.energies.map(E => { cam.options.ekin = E
+      return ks.map(k => asymmetry(sys, cam, k, -0.5)) })
+    let up = rows.map(r => ks.reduce((t, k, i) => t + (k[1] > 0 ? r[i] : 0.0), 0.0) / 3)
+    out.curves[name] = up.map(x => short(x, 4))
+    if name == "measured" { out.each = {ks: ks.map(k => k.map(x => short(x))), rows: rows.map(r => r.map(x => short(x, 4)))} }
+    # where it changes sign
+    out[name + "_flips"] = []
+    var old = 0
+    for i in 1..up.length { if Math.abs(up[i]) < 1e-6 { continue }
+      if up[i] * up[old] < 0 { out[name + "_flips"].push(i - old == 2 ? out.energies[old + 1] : short(out.energies[old] + up[old] / (up[old] - up[i]), 1)) }
+      old = i }
+    print(name, out[name + "_flips"], Math.max(...up.map(x => Math.abs(x))).toFixed(2))
+  }
+  # figure 2(c): what one phase does, with equal waves
+  let shifts = line(-Math.PI, Math.PI, 49)
+  let cam = tb.camera(sys, {wave: "measured", incidence: 65.0, ekin: 45.0, table: {shell: "p", rows: [[1, 1, 1, 0.0]]}})
+  out.shifts = shifts.map(d => { let c = tb.camera(sys, {wave: "measured", incidence: 65.0, ekin: 45.0, table: {shell: "p", rows: [[1, 1, 1, d]]}})
+    let k = ks.find(k => k[1] > 0)
+    return short(asymmetry(sys, c, k, -0.5), 4) })
+  out.shift = shifts.map(x => short(x, 4))
+  return out
+}
+# the maps of figures 2, 3(a), 4 and 9: left minus right over the whole zone
+fn maps() {
+  let sys = system()
+  let ks = corners()
+  let out = {ks: ks.map(k => k.map(x => short(x)))}
+  let around = line(-0.24, 0.24, 33)
+  let fixed = d => ({wave: "measured", table: {shell: "p", rows: [[1, 1, 1, d]]}})
+  # one small map for each corner: between them the bands are far from this energy
+  let shot = (o, e, width) => { let cam = tb.camera(sys, o)
+    let six = ks.map(k => { let m = map(sys, cam, around.map(x => k[0] + x), around.map(y => k[1] + y), e, width, ["left", "right"])
+      return m[0].map((row, i) => row.map((x, j) => x - m[1][i][j])) })
+    return scaled(six) }
+  out.around = around.map(x => short(x))
+  let half = Math.PI / 2
+  out.minus = shot(fixed(-half) + {incidence: 65.0, ekin: 45.0}, -1.0, 0.08)
+  out.plus = shot(fixed(half) + {incidence: 65.0, ekin: 45.0}, -1.0, 0.08)
+  out.at47 = shot({wave: "measured", incidence: 65.0, photon: 47.0}, -0.5, 0.08)
+  # 30 degrees away, two corners lie in the plane of the light (figure 9)
+  out.minus30 = shot(fixed(-half) + {incidence: 65.0, azimuth: 90.0, ekin: 45.0}, -1.0, 0.08)
+  out.plus30 = shot(fixed(half) + {incidence: 65.0, azimuth: 90.0, ekin: 45.0}, -1.0, 0.08)
+  # the first neighbours turn the waves (figure 4): the phase between s and d is zero, so all that is left comes from them
+  let none = {wave: "measured", scatter: "near", incidence: 65.0, ekin: 55.0, table: {shell: "p", rows: [[1, 0.42, 0.09, 0.0]]}}
+  out.daimon = shot(none, -0.5, 0.08)
+  out.slices = [0.3, 0.1, -0.1, -0.3, -0.5].map(e => { let cam = tb.camera(sys, none)
+    let k = ks[2]
+    let m = map(sys, cam, around.map(x => k[0] + x), around.map(y => k[1] + y), e, 0.08, ["left", "right"])
+    return m[0].map((row, i) => row.map((x, j) => x - m[1][i][j])) })
+  out.slices = scaled(out.slices)
+  return out
+}
+# energy against momentum, left minus right, along a line: figures 3(c), 6(b) and 9(c-e)
+fn cuts() {
+  let sys = system()
+  let ks = corners()
+  let energies = line(-0.85, 0.35, 49)
+  let along = line(-0.15, 0.15, 41)
+  let cut = (o, k, dir, crossing, hands) => { let cam = tb.camera(sys, o)
+    let m = energies.map(_ => along.map(_ => 0.0))
+    for j in 0..along.length { for s in tb.seen(sys, cam, sys.levels, 0.0, k[0] + along[j] * dir[0], k[1] + along[j] * dir[1], hands ? ["left", "right"] : ["p"], [-1.6, 1.0]) {
+      for i in 0..energies.length { m[i][j] += (hands ? s.i[0] - s.i[1] : s.i[0]) * bell(s.e - energies[i], 0.05) * (1 / (1 + Math.exp((energies[i] - crossing) / 0.03))) } } }
+    return m }
+  let [right_up, right_down] = [ks.find(k => k[0] > 0.3 and k[1] > 0), ks.find(k => k[0] > 0.3 and k[1] < 0)]
+  let out = {energies: energies.map(x => short(x)), along: along.map(x => short(x, 4))}
+  for E in [47, 60, 90] { let o = {wave: "measured", incidence: 65.0, photon: E, scatter: E == 60 ? "near" : "none"}
+    # at 60 eV the measured phase is a multiple of pi
+    let own = E == 60 ? o + {table: {shell: "p", rows: [[1, 0.42, 0.09, 0.0]]}} : o
+    out["cd{E}"] = scaled([cut(own, right_up, [0, 1], 0.33, true), cut(own, right_down, [0, 1], 0.33, true)]) }
+  # figure 9: light along G-K, 54.7 degrees, 90 eV; the corner in the plane of the light and one on each side
+  let o9 = {wave: "measured", scatter: "near", incidence: 54.7, azimuth: 90.0, photon: 90.0}
+  let [low, left, right] = [ks.find(k => Math.abs(k[0]) < 0.1 and k[1] < 0), ks.find(k => k[0] < -0.3 and k[1] < 0), right_down]
+  out.nine = scaled([left, low, right].map(k => cut(o9, k, [1, 0], 0.5, true)))
+  out.six = scaled(cut({wave: "measured", incidence: 50.0, azimuth: 90.0, photon: 60.0}, low, [1, 0], 0.3, false))
+  return out
+}
+# ---------- graphene as the gauge ----------
+# figure 12: the cross section of graphene for the light of the beamline I05, from the measured waves. The paper does not say
+# from which side of the corner the light comes; this side gives its curve
+fn gauge() {
+  let sys = system()
+  let ks = corners()
+  let k = ks.find(k => Math.abs(k[0]) < 0.1 and k[1] > 0)
+  let E = READ.fig12.sGr.map(x => x[0])
+  let sigma = o => { let cam = tb.camera(sys, o + {incidence: 50.0, azimuth: 270.0})
+    return scaled(E.map(e => { cam.options.ekin = e
+      var sum = 0.0
+      for x in line(-0.18, 0.18, 7) { for y in line(-0.18, 0.18, 7) { if Math.hypot(x, y) <= 0.2 { for s in tb.seen(sys, cam, sys.levels, 0.0, k[0] + x, k[1] + y, ["p"], [-1.4, 0.3]) { sum += s.i[0] } } } }
+      return sum })) }
+  let out = {energies: E, measured: sigma({wave: "measured"}), atom: sigma({wave: "atom"}), hydrogen: sigma({wave: "hydrogen", charge: 2.8})}
+  # the same corner with the light from the other side
+  out.other = (() => { let cam = tb.camera(sys, {wave: "measured", incidence: 50.0, azimuth: 90.0})
+    return scaled(E.map(e => { cam.options.ekin = e
+      return lower(sys, cam, [k[0], k[1] * 0.97], ["p"])[0] })) })()
+  return out
+}
+# figure 7(a): how many pieces hold a horseshoe. Our map, seen as they did in 41 turns of the sample, with noise added
+fn pieces() {
+  let sys = system()
+  let k0 = corners()[0]
+  let cam = tb.camera(sys, {wave: "measured"})
+  let turn = turned(k0)
+  let angles = line(-20.0, 20.0, 41)
+  let radii = line(K - 0.45, K + 0.45, 61)
+  var seed = 7
+  let random = () => { seed = (seed * 16807) % 2147483647
+    return seed / 2147483647 }
+  let clean = angles.map(a => radii.map(r => { let k = turn(r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180))
+    return geometry(sys, cam, 30.0, k, "FWD") * bell(sys.levels(tb.fractions(sys.s, k[0], k[1])).e[0] + 1.35, 0.12) }))
+  let m = top_of(clean)
+  let noisy = clean.map(row => row.map(x => { let g = Math.sqrt(-2 * Math.log(random() + 1e-12)) * Math.cos(2 * Math.PI * random())
+    return x / m + 0.06 * g * Math.sqrt(x / m + 0.15) }))
+  # A A^T has the squares of the singular values
+  let n = angles.length
+  let H = tb.dense(n)
+  for i in 0..n { for j in 0..n { var t = 0.0
+    for q in 0..radii.length { t += noisy[i][q] * noisy[j][q] }
+    H.re[i * n + j] = t } }
+  let v = tb.eigh(H)
+  let part = many => Array.from({length: n}, (_, i) => radii.map((_, q) => { var t = 0.0
+    for b in n - many..n { var c = 0.0
+      for j in 0..n { c += v.re[b * n + j] * noisy[j][q] }
+      t += c * v.re[b * n + i] }
+    return t }))
+  let near = list => { var [a, b, c] = [0.0, 0.0, 0.0]
+    for i in 0..n { for q in 0..radii.length { a += list[i][q] * noisy[i][q]
+      b += list[i][q] ** 2
+      c += noisy[i][q] ** 2 } }
+    return a / Math.sqrt(b * c) }
+  return {angles: angles, radii: radii.map(r => short(r - K)), like: Array.from({length: n}, (_, i) => short(near(part(i + 1)) * 100, 2)), two: scaled(part(2), 2), eight: scaled(part(8), 2), all: scaled(noisy, 2)}
+}
+let PARTS = {horseshoe: horseshoe, waves: waves, dichroism: dichroism, maps: maps, cuts: cuts, gauge: gauge, pieces: pieces}
+for name in keys(PARTS) { if argv.length == 0 or argv.includes(name) { let t = Date.now()
+  fs.write("papers/data/arpes-{name}.json", JSON.stringify(PARTS[name]()))
+  print(name, "done", ((Date.now() - t) / 1000).toFixed(1), "s") } }

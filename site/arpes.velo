@@ -1,0 +1,157 @@
+# arpes.velo - the article that repeats a photoemission experiment on graphene with this program, to show how close it
+# gets. The words are in site/text/arpes.*.md and the numbers in papers/data/arpes-*.json (made by papers/arpes.velo).
+# Every picture is ours; the points marked as measured were read by us from the figures of the paper (CC BY 4.0).
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+use "../src/ide/heat" { heat_of }
+
+fn data(name) = JSON.parse(fs.read("papers/data/arpes-{name}.json"))
+let D = {}
+for k in ["horseshoe", "waves", "dichroism", "maps", "cuts", "gauge", "pieces", "read"] { D[k] = data(k) }
+let code = name => fs.read("papers/{name}.velo").replace("\"../src/tb/tightbinding\"", "tightbinding").replace("\"./arpes-graphene\"", "\"./arpes-graphene.velo\"")
+let CODE = {sheet: code("arpes-graphene"), short: code("arpes-short"), all: code("arpes")}
+let CODE_TITLE = {sheet: "arpes-graphene.velo", short: "arpes-short.velo", all: "arpes.velo"}
+fn number(lang, v, d) { let x = v.toFixed(d).replace("-", "−")
+  return lang == "en" ? x : x.replace(".", ",") }
+fn mean(list) = list.reduce((a, b) => a + b, 0.0) / list.length
+let GAUGE_MISS = mean(D.gauge.measured.map((y, i) => Math.abs(y - D.read.fig12.sGr[i][1])))
+let ATOM_MISS = mean(D.gauge.atom.map((y, i) => Math.abs(y - D.read.fig12.sGr[i][1])))
+let RADII = D.horseshoe.ring.map(p => Math.hypot(p[0], p[1]))
+# how far our curves for one nuclear charge are from those of the figure 11(b)
+let PUSH_MISS = (() => { let top = Math.max(...D.read.hydrogen.map(x => Math.max(x[1], x[2])))
+  return mean(D.read.hydrogen.flatMap(x => [0, 1].map(q => { let i = D.waves.far.findIndex(e => e >= x[0])
+    return Math.abs(x[q + 1] / top - D.waves.push[Math.max(0, i)][q]) }))) })()
+fn numbers(lang) {
+  let n = (v, d) => number(lang, v, d)
+  let m = D.horseshoe.miss
+  return {z: n(D.waves.z[0], 2), z_shell: n(D.waves.z[1], 2), z_bare: n(D.waves.z[2], 1), total: n(D.waves.total, 4), radius: n(mean(RADII), 2), small: n(Math.min(...RADII), 2), large: n(Math.max(...RADII), 2), gauge: n(GAUGE_MISS, 2), gauge_atom: n(ATOM_MISS, 2), push: n(PUSH_MISS, 2),
+    flip: n(D.dichroism.atom_flips[0], 0), flip_ground: n(D.dichroism.ground_flips[0], 0), flip_near: n(D.dichroism.near_flips[0], 0), flip_layer: n(D.dichroism.layer_flips[0], 0),
+    back: n(m.measured["H-BWD"].shape, 2), back_atom: n(m.atom["H-BWD"].shape, 2), normal: n(m.measured["H-NI"].shape, 2), normal_near: n(m.scattered["H-NI"].shape, 2),
+    like2: n(D.pieces.like[1], 0), like8: n(D.pieces.like[7], 0)}
+}
+pub fn arpes_parts(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => number(lang, v, d)
+  let KX = "kx (Å⁻¹)"
+  let KY = "ky (Å⁻¹)"
+  let EK = t("Kinetic energy (eV)", "Energia cinética (eV)", "Energía cinética (eV)")
+  let READ_H = t("measured, H-graphene", "medido, grafeno com H", "medido, grafeno con H")
+  let READ_IN = t("measured, In-graphene", "medido, grafeno com In", "medido, grafeno con In")
+  let side = [-0.45, 0.45]
+  let ring = D.horseshoe.ring
+  let line = (x, y, series, o = {}) => ({x: x, y: y, series: series, wide: 1.8} + o)
+  let dots = (points, series, q = 1, r = 2.6) => ({x: points.map(p => p[0]), y: points.map(p => p[q]), series: series, r: r})
+  let horse = (how, title, note) => ({title: title, note: note, spec: {square: true, x: side, y: side, xlabel: t("kx from K (Å⁻¹)", "kx a partir de K (Å⁻¹)", "kx desde K (Å⁻¹)"), ylabel: KY, maps: [heat_of(D.horseshoe.maps[how], side, side)], lines: [{x: ring.map(p => p[0]), y: ring.map(p => p[1]), wide: 0.8, dash: true}]}})
+  let beta = (rows, energies, title, note = nil) => ({title: title, note: note, spec: {x: [-180, 180], y: [20, 80], xlabel: "β (°)", ylabel: EK, maps: [heat_of(rows, [-180, 180], energies)]}})
+  # six small maps, one at each corner of the zone
+  let around = D.maps.around
+  let half = around[around.length - 1]
+  let zone = (key, title, note = nil) => { let ks = D.maps.ks
+    let far = Math.max(...ks.map(k => Math.abs(k[1])))
+    let hex = ks.slice().sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]))
+    return {title: title, note: note, spec: {square: true, x: [-2.05, 2.05], y: [-2.05, 2.05], xlabel: KX, ylabel: KY, lines: [{x: (hex + [hex[0]]).map(k => k[0]), y: (hex + [hex[0]]).map(k => k[1]), wide: 0.7}],
+      maps: ks.map((k, i) => heat_of(D.maps[key][i], [k[0] - half, k[0] + half], [k[1] - half, k[1] + half], {signed: true, top: 1.0}))}} }
+  let C = D.cuts
+  let erange = [C.energies[0], C.energies[C.energies.length - 1]]
+  let arange = [C.along[0], C.along[C.along.length - 1]]
+  let cut = (rows, title, note = nil, signed = true) => ({title: title, note: note, spec: {x: arange, y: erange, xlabel: t("k from the corner (Å⁻¹)", "k a partir da ponta (Å⁻¹)", "k desde la punta (Å⁻¹)"), ylabel: t("E from the crossing (eV)", "E a partir do cruzamento (eV)", "E desde el cruce (eV)"), maps: [heat_of(rows, arange, erange, {signed: signed, top: 1.0})]}})
+  let pair = (key, title, note = nil) => { let c = 0.8513
+    return {title: title, note: note, spec: {x: [-1.05, 1.05], y: erange, xlabel: KY, ylabel: t("E from the crossing (eV)", "E a partir do cruzamento (eV)", "E desde el cruce (eV)"), maps: [heat_of(C[key][1], [arange[0] - c, arange[1] - c], erange, {signed: true, top: 1.0}), heat_of(C[key][0], [arange[0] + c, arange[1] + c], erange, {signed: true, top: 1.0})]}} }
+  let W = D.waves
+  let big = q => Math.max(...W.atom.filter((_, i) => W.energies[i] >= 20).map(x => Math.abs(x[q])))
+  # one factor for each kind of wave, so that the largest number of the pair is that of the experiment
+  let sized = (list, q) => { let top = Math.max(...list.filter((_, i) => W.energies[i] >= 20).flatMap(x => [Math.abs(x[0]), Math.abs(x[1])]))
+    return list.map(x => 0.91 * Math.abs(x[q]) / top) }
+  let turns = list => { var old = list[0][2]
+    return list.map(x => x[2] / Math.PI) }
+  let d = D.dichroism
+  let averaged = who => { let a = D.read.cd[who].K
+    let b = D.read.cd[who].K2 ?? []
+    return a.map(p => { let q = b.find(z => z[0] == p[0])
+      return [p[0], q == nil ? p[1] : (p[1] - q[1]) / 2] }) }
+  let f12 = D.read.fig12
+  let at_energy = (list, e) => list.find(p => Math.abs(p[0] - e) < 0.01)?.[1]
+  let top1 = (list, from = 0) => { let m = Math.max(...list.filter(p => p[0] >= from).map(p => p[1]))
+    return list.map(p => [p[0], p[1] / m]) }
+  let G = D.gauge
+  let scale = top1(G.energies.map((e, i) => [e, at_energy(f12.IGr, e) / G.measured[i]]))
+  let indium = top1(f12.IIn.map(p => [p[0], p[1] / at_energy(scale, p[0])]), 40)
+  let their_in = top1(f12.sIn, 40)
+  let P = D.pieces
+  let pieces = (key, title) => ({title: title, note: nil, spec: {x: [P.radii[0], P.radii[P.radii.length - 1]], y: [-20, 20], xlabel: t("k from K (Å⁻¹)", "k a partir de K (Å⁻¹)", "k desde K (Å⁻¹)"), ylabel: t("Turn (°)", "Giro (°)", "Giro (°)"), maps: [heat_of(P[key], [P.radii[0], P.radii[P.radii.length - 1]], [-20, 20])]}})
+  let ENERGY = [20, 90]
+  let pictures = what => {
+    if what == "horseshoe" { return [horse("NI", t("Light along the normal", "Luz na normal", "Luz en la normal"), nil), horse("FWD", t("Light at 45°, towards the detector", "Luz a 45°, para o lado do detector", "Luz a 45°, hacia el detector"), nil)] }
+    if what == "beta-read" { return ["NI", "FWD", "BWD"].map(h => beta(D.read.maps["H-" + h], [20, 80], t("Measured, {h}", "Medido, {h}", "Medido, {h}"))) }
+    if what == "beta-ours" { return ["NI", "FWD", "BWD"].map(h => beta(D.horseshoe.beta_maps.measured[h], [20, 80], "VelloTB, {h}")) }
+    if what == "beta-atom" { return ["NI", "FWD", "BWD"].map(h => beta(D.horseshoe.beta_maps.atom[h], [20, 80], t("Free atom, {h}", "Átomo livre, {h}", "Átomo libre, {h}"))) }
+    if what == "waves" { return [[0, t("Wave s, |g|", "Onda s, |g|", "Onda s, |g|")], [1, t("Wave d, |f|", "Onda d, |f|", "Onda d, |f|")]].map(q => ({title: q[1], keys: [[0, t("free atom, ours", "átomo livre, nosso", "átomo libre, nuestro")], [2, t("one nuclear charge, 2.8", "uma carga nuclear, 2,8", "una carga nuclear, 2,8"), true], [1, READ_H, false, true], [3, READ_IN, false, true]], spec: {x: [20, 100], y: [0, 1], xlabel: EK, ylabel: t("Size (arb. units)", "Tamanho (unid. arb.)", "Tamaño (unid. arb.)"), lines: [line(W.energies, sized(W.atom, q[0]), 0), line(W.energies, sized(W.hydrogen, q[0]), 2, {dash: true})], dots: [dots(D.read.H, 1, q[0] + 1), dots(D.read.In, 3, q[0] + 1)]}})) }
+    if what == "phase" { return [{title: t("Phase between the two waves", "Fase entre as duas ondas", "Fase entre las dos ondas"), note: t("The three points are where the paper saw the circular light change sign: the phase is there a multiple of π.", "Os três pontos são onde o artigo viu a luz circular trocar de sinal: ali a fase é um múltiplo de π.", "Los tres puntos son donde el artículo vio a la luz circular cambiar de signo: allí la fase es un múltiplo de π."), keys: [[0, t("free atom, ours", "átomo livre, nosso", "átomo libre, nuestro")], [4, t("the same, slower exchange", "o mesmo, troca do estado fundamental", "lo mismo, canje del estado fundamental"), true], [2, t("one nuclear charge, 2.8", "uma carga nuclear, 2,8", "una carga nuclear, 2,8"), true], [1, t("measured", "medido", "medido"), false, true]],
+      spec: {x: [20, 90], y: [-0.5, 2.2], xlabel: EK, ylabel: t("Phase (π)", "Fase (π)", "Fase (π)"), levels: [{y: 0.0}, {y: 1.0}, {y: 2.0}], lines: [line(W.energies, turns(W.atom), 0), line(W.energies, turns(W.ground), 4, {dash: true}), line(W.energies, turns(W.hydrogen), 2, {dash: true})], dots: [{x: [32, 55, 62], y: [0, 1, 2], series: 1, r: 5}]}}] }
+    if what == "cloud" { let z = W.z[0]
+      let own = W.rs.map(r => { let x = r / 0.529177
+        return z ** 5 / 24 * x ** 4 * Math.exp(-z * x) })
+      return [{title: t("The cloud of the 2p orbital", "A nuvem do orbital 2p", "La nube del orbital 2p"), keys: [[0, t("our carbon atom", "nosso átomo de carbono", "nuestro átomo de carbono")], [1, t("one nuclear charge, {n(z)}", "uma carga nuclear, {n(z)}", "una carga nuclear, {n(z)}"), true]], spec: {x: [0, 3], y: [0, 1.12 * Math.max(...W.cloud)], xlabel: "r (Å)", ylabel: t("Charge in each shell (a.u.)", "Carga em cada camada (u.a.)", "Carga en cada capa (u.a.)"), lines: [line(W.rs, W.cloud, 0), line(W.rs, own, 1, {dash: true})]}}] }
+    if what == "coulomb" { let top = Math.max(...D.read.hydrogen.map(x => Math.max(x[1], x[2])))
+      let one = (key, title, points) => ({title: title, keys: [[0, "|g|²"], [2, "|f|²"]] + (points ? [[1, t("points of the paper", "pontos do artigo", "puntos del artículo"), false, true]] : []), spec: {x: [0, 196], y: [0, 1.05], xlabel: EK, ylabel: t("Square (arb. units)", "Quadrado (unid. arb.)", "Cuadrado (unid. arb.)"), lines: [line(W.far, W[key].map(x => x[0]), 0), line(W.far, W[key].map(x => x[1]), 2)], dots: points ? [0, 1].map(q => ({x: D.read.hydrogen.map(x => x[0]), y: D.read.hydrogen.map(x => x[q + 1] / top), series: 1, r: 2})) : []}})
+      return [one("push", t("The electron pushed away, as printed", "O elétron empurrado, como impresso", "El electrón empujado, como impreso"), true), one("pull", t("The electron pulled by the ion", "O elétron puxado pelo íon", "El electrón atraído por el ion"), false)] }
+    if what == "geometric" { return [zone("minus", t("Phase −π/2", "Fase −π/2", "Fase −π/2")), zone("plus", t("Phase +π/2", "Fase +π/2", "Fase +π/2"))] }
+    if what == "shift" { return [{title: t("Circular dichroism against the phase", "Dicroísmo circular em função da fase", "Dicroísmo circular en función de la fase"), spec: {x: [-1, 1], y: [-1, 1], xlabel: t("Phase between the waves s and d (π)", "Fase entre as ondas s e d (π)", "Fase entre las ondas s y d (π)"), ylabel: t("Dichroism at K", "Dicroísmo em K", "Dicroísmo en K"), levels: [{y: 0.0}], lines: [line(d.shift.map(x => x / Math.PI), d.shifts, 0)]}}] }
+    if what == "dichroism" { let s = 1 / Math.max(...d.curves.measured.map(x => Math.abs(x)))
+      return [{title: t("Circular dichroism against the energy", "Dicroísmo circular em função da energia", "Dicroísmo circular en función de la energía"), keys: [[0, t("VelloTB, measured waves (× {n(s, 1)})", "VelloTB, ondas medidas (× {n(s, 1)})", "VelloTB, ondas medidas (× {n(s, 1)})")], [2, t("VelloTB, free atom (× {n(s, 1)})", "VelloTB, átomo livre (× {n(s, 1)})", "VelloTB, átomo libre (× {n(s, 1)})"), true], [4, t("free atom and scattering in the sheet (× {n(s, 1)})", "átomo livre e espalhamento na folha (× {n(s, 1)})", "átomo libre y dispersión en la lámina (× {n(s, 1)})"), true], [3, READ_IN, false, true], [1, READ_H, false, true]], spec: {x: ENERGY, y: [-1.1, 1.1], xlabel: EK, ylabel: t("Dichroism at K", "Dicroísmo em K", "Dicroísmo en K"), levels: [{y: 0.0}], lines: [line(d.energies, d.curves.measured.map(x => x * s), 0), line(d.energies, d.curves.atom.map(x => x * s), 2, {dash: true}), line(d.energies, d.curves.layer.map(x => x * s), 4, {dash: true})], dots: [dots(averaged("In"), 3, 1, 4), dots(averaged("H"), 1, 1, 4)]}}] }
+    if what == "at47" { return [zone("at47", t("Photons of 47 eV", "Fótons de 47 eV", "Fotones de 47 eV"), t("0.5 eV below the crossing.", "0,5 eV abaixo do cruzamento.", "0,5 eV bajo el cruce.")), zone("daimon", t("Phase zero: only the neighbours", "Fase zero: só os vizinhos", "Fase cero: solo los vecinos"), t("0.5 eV below the crossing, 55 eV of kinetic energy.", "0,5 eV abaixo do cruzamento, 55 eV de energia cinética.", "0,5 eV bajo el cruce, 55 eV de energía cinética."))] }
+    if what == "cuts" { return [47, 60, 90].map(E => pair("cd{E}", "{E} eV")) }
+    if what == "slices" { return [0.3, 0.1, -0.1, -0.3, -0.5].map((e, i) => ({title: "{n(e, 1)} eV", small: true, spec: {square: true, x: [-half, half], y: [-half, half], xlabel: KX, ylabel: KY, maps: [heat_of(D.maps.slices[i], [-half, half], [-half, half], {signed: true, top: 1.0})]}})) }
+    if what == "corner" { return [zone("minus30", t("Phase −π/2", "Fase −π/2", "Fase −π/2")), zone("plus30", t("Phase +π/2", "Fase +π/2", "Fase +π/2"))] }
+    if what == "nine" { return [t("Corner on the left", "Ponta da esquerda", "Punta izquierda"), t("In the plane of the light", "No plano da luz", "En el plano de la luz"), t("Corner on the right", "Ponta da direita", "Punta derecha")].map((name, i) => cut(C.nine[i], name)) }
+    if what == "gauge" { return [
+      {title: t("Cross section of graphene", "Seção de choque do grafeno", "Sección eficaz del grafeno"), keys: [[0, t("VelloTB, measured waves", "VelloTB, ondas medidas", "VelloTB, ondas medidas")], [2, t("VelloTB, free atom", "VelloTB, átomo livre", "VelloTB, átomo libre"), true], [1, t("the paper, Fig. 12(c)", "o artigo, Fig. 12(c)", "el artículo, Fig. 12(c)"), false, true]], spec: {x: [28, 84], y: [0, 1.08], xlabel: EK, ylabel: t("Size (arb. units)", "Tamanho (unid. arb.)", "Tamaño (unid. arb.)"), lines: [line(G.energies, G.measured, 0), line(G.energies, G.atom, 2, {dash: true})], dots: [dots(f12.sGr, 1, 1, 3.2)]}},
+      {title: t("Beam and detector, χ·I", "Feixe e detector, χ·I", "Haz y detector, χ·I"), keys: [[0, "VelloTB"], [1, t("the paper, Fig. 12(d)", "o artigo, Fig. 12(d)", "el artículo, Fig. 12(d)"), false, true]], spec: {x: [28, 84], y: [0, 1.08], xlabel: EK, ylabel: t("Ratio (arb. units)", "Razão (unid. arb.)", "Razón (unid. arb.)"), lines: [line(scale.map(p => p[0]), scale.map(p => p[1]), 0)], dots: [dots(top1(f12.ratio), 1, 1, 3.2)]}},
+      {title: t("Cross section of indenene", "Seção de choque do indeneno", "Sección eficaz del indeneno"), keys: [[0, "VelloTB"], [1, t("the paper, Fig. 12(f)", "o artigo, Fig. 12(f)", "el artículo, Fig. 12(f)"), false, true]], spec: {x: [36, 84], y: [0, 1.3], xlabel: EK, ylabel: t("Size (arb. units)", "Tamanho (unid. arb.)", "Tamaño (unid. arb.)"), lines: [line(indium.map(p => p[0]), indium.map(p => p[1]), 0)], dots: [dots(their_in, 1, 1, 3.2)]}}] }
+    if what == "six" { return [cut(C.six, t("Bands of graphene at K, linear light", "Bandas do grafeno em K, luz linear", "Bandas del grafeno en K, luz lineal"), t("Photons of 60 eV at 50° from the normal.", "Fótons de 60 eV a 50° da normal.", "Fotones de 60 eV a 50° de la normal."), false)] }
+    if what == "pieces" { return [pieces("all", t("Simulated, with noise", "Simulado, com ruído", "Simulado, con ruido")), pieces("two", t("Two pieces", "Duas partes", "Dos partes")), pieces("eight", t("Eight pieces", "Oito partes", "Ocho partes"))] }
+    if what == "like" { return [{title: t("How much the first pieces hold", "Quanto as primeiras partes guardam", "Cuánto guardan las primeras partes"), spec: {x: [0, 42], y: [60, 101], xlabel: t("Pieces", "Partes", "Partes"), ylabel: t("Likeness (%)", "Semelhança (%)", "Parecido (%)"), lines: [line(P.like.map((_, i) => i + 1), P.like, 0)], dots: [{x: P.like.map((_, i) => i + 1), y: P.like, series: 0, r: 2.6}]}}] }
+    throw Error("no figure called {what}")
+  }
+  let about = {horseshoe: t("Intensity 1.35 eV below the crossing, with 30 eV of kinetic energy (Fig. 1(b) of the paper).", "Intensidade 1,35 eV abaixo do cruzamento, com 30 eV de energia cinética (Fig. 1(b) do artigo).", "Intensidad 1,35 eV bajo el cruce, con 30 eV de energía cinética (Fig. 1(b) del artículo)."), "beta-read": t("Intensity around the ring, measured (read by us from Fig. 1(c) of the paper).", "Intensidade em volta do anel, medida (lida por nós da Fig. 1(c) do artigo).", "Intensidad alrededor del anillo, medida (leída por nosotros de la Fig. 1(c) del artículo)."), "beta-ours": t("The same, computed with the measured waves.", "O mesmo, calculado com as ondas medidas.", "Lo mismo, calculado con las ondas medidas."), "beta-atom": t("The same, computed with the free atom alone.", "O mesmo, calculado só com o átomo livre.", "Lo mismo, calculado solo con el átomo libre."),
+    geometric: t("Left minus right circular light, two equal waves (Fig. 2 of the paper).", "Luz circular à esquerda menos à direita, duas ondas iguais (Fig. 2 do artigo).", "Luz circular a la izquierda menos a la derecha, dos ondas iguales (Fig. 2 del artículo)."), at47: t("Left minus right circular light (Figs. 3(a) and 4(d) of the paper).", "Luz circular à esquerda menos à direita (Figs. 3(a) e 4(d) do artigo).", "Luz circular a la izquierda menos a la derecha (Figs. 3(a) y 4(d) del artículo)."), cuts: t("Bands along K–M–K′, left minus right circular light, by photon energy (Fig. 3(c)).", "Bandas ao longo de K–M–K′, luz circular à esquerda menos à direita, por energia do fóton (Fig. 3(c)).", "Bandas a lo largo de K–M–K′, luz circular a la izquierda menos a la derecha, por energía del fotón (Fig. 3(c))."), slices: t("The colors from the neighbours, from above to below the crossing (Fig. 4(c)).", "As cores que vêm dos vizinhos, de cima para baixo do cruzamento (Fig. 4(c)).", "Los colores que vienen de los vecinos, de arriba abajo del cruce (Fig. 4(c))."), corner: t("With the light in the plane of two corners (Fig. 9(a,b)).", "Com a luz no plano de duas pontas (Fig. 9(a,b)).", "Con la luz en el plano de dos puntas (Fig. 9(a,b))."), nine: t("Bands at three corners, photons of 90 eV (Fig. 9(c–e)).", "Bandas em três pontas, fótons de 90 eV (Fig. 9(c–e)).", "Bandas en tres puntas, fotones de 90 eV (Fig. 9(c–e))."), gauge: t("Graphene as the gauge (Fig. 12).", "O grafeno como padrão (Fig. 12).", "El grafeno como patrón (Fig. 12)."), pieces: t("A map split in pieces (Fig. 7(a)).", "Um mapa separado em partes (Fig. 7(a)).", "Un mapa separado en partes (Fig. 7(a)).")}
+  let figures = what => { let list = pictures(what)
+    return about[what] == nil ? list : [list[0] + {about: about[what]}, ...list.slice(1)] }
+  let tables = what => {
+    let yes = t("yes, the measured waves", "sim, as ondas medidas", "sí, las ondas medidas")
+    let no = t("no", "não", "no")
+    if what == "miss" { let m = D.horseshoe.miss
+      let row = (name, k) => [name] + ["H-NI", "H-FWD", "H-BWD"].map(x => n(m[k][x].shape))
+      return [[t("Wave of the electron", "Onda do elétron", "Onda del electrón"), "NI", "FWD", "BWD"], row(t("measured", "medida", "medida"), "measured"), row(t("measured, with the first neighbours", "medida, com os primeiros vizinhos", "medida, con los primeros vecinos"), "scattered"), row(t("free atom", "átomo livre", "átomo libre"), "atom"), row(t("one nuclear charge, 2.8", "uma carga nuclear, 2,8", "una carga nuclear, 2,8"), "hydrogen"), row(t("plane wave", "onda plana", "onda plana"), "plane")] }
+    return [[t("Quantity", "Grandeza", "Magnitud"), "VelloTB", t("Paper", "Artigo", "Artículo"), t("Uses their data?", "Usa dados deles?", "¿Usa datos de ellos?")],
+      [t("Nuclear charge that imitates the 2p orbital", "Carga nuclear que imita o orbital 2p", "Carga nuclear que imita el orbital 2p"), "{n(D.waves.z[0], 1)}–{n(D.waves.z[1], 1)}", t("2.8 (DFT)", "2,8 (DFT)", "2,8 (DFT)"), no],
+      [t("Radius of the ring, 1.35 eV below K (Å⁻¹)", "Raio do anel, 1,35 eV abaixo de K (Å⁻¹)", "Radio del anillo, 1,35 eV bajo K (Å⁻¹)"), "{n(Math.min(...RADII))}–{n(Math.max(...RADII))}", t("≈ 0.2 to 0.25 (read)", "≈ 0,2 a 0,25 (lido)", "≈ 0,2 a 0,25 (leído)"), no],
+      [t("Curves of Fig. 11(b), mean difference", "Curvas da Fig. 11(b), diferença média", "Curvas de la Fig. 11(b), diferencia media"), n(PUSH_MISS), t("0 (reference)", "0 (referência)", "0 (referencia)"), no],
+      ["**" + t("First change of sign of the dichroism (eV)", "Primeira troca de sinal do dicroísmo (eV)", "Primer cambio de signo del dicroísmo (eV)") + "**", "**{n(D.dichroism.atom_flips[0], 0)}**", "**32**", no],
+      [t("Second and third (eV)", "Segunda e terceira (eV)", "Segundo y tercero (eV)"), t("none", "nenhuma", "ninguno"), "55; 62", no],
+      [t("Minimum of the wave s near 43 eV", "Mínimo da onda s perto de 43 eV", "Mínimo de la onda s cerca de 43 eV"), t("does not appear", "não aparece", "no aparece"), t("yes", "sim", "sí"), no],
+      ["**" + t("Cross section of graphene at I05, mean difference", "Seção de choque do grafeno na I05, diferença média", "Sección eficaz del grafeno en I05, diferencia media") + "**", "**{n(GAUGE_MISS)}**", t("0 (reference)", "0 (referência)", "0 (referencia)"), yes],
+      [t("The same, with the free atom", "A mesma, com o átomo livre", "La misma, con el átomo libre"), n(ATOM_MISS), t("0 (reference)", "0 (referência)", "0 (referencia)"), no],
+      [t("Dichroism with one color at each corner at 47 eV", "Dicroísmo de uma cor em cada ponta em 47 eV", "Dicroísmo de un color en cada punta a 47 eV"), t("yes", "sim", "sí"), t("yes", "sim", "sí"), yes],
+      [t("Two colors at each corner at 60 eV", "Duas cores em cada ponta em 60 eV", "Dos colores en cada punta a 60 eV"), t("yes, from the first neighbours", "sim, pelos primeiros vizinhos", "sí, por los primeros vecinos"), t("yes", "sim", "sí"), yes]]
+  }
+  return {figures: figures, tables: tables, code: CODE, code_title: CODE_TITLE}
+}
+fn arpes_paper(lang) { set_lang(lang)
+  return load("arpes", lang, numbers(lang)) }
+pub fn arpes_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let words = lang == "en" ? "" : lang + "/"
+  let open = t("open in the IDE", "abrir na IDE", "abrir en la IDE")
+  let card = (key, name) => "<a href=\"{up}#project={key}\">{name}<small>{open}</small></a>"
+  let more = _ => "<div class=\"ready\">{card("arpes", t("The horseshoe, linear light", "A ferradura, luz linear", "La herradura, luz lineal"))}{card("arpes-dichroism", t("Circular light over the zone", "Luz circular na zona inteira", "Luz circular en toda la zona"))}</div>"
+  let parts = arpes_parts(lang) + {more: more, downloads: "<p><a href=\"{up}arpes/VelloTB-arpes.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("Photoemission of graphene: an experiment repeated on the computer", "Fotoemissão do grafeno: um experimento repetido no computador", "Fotoemisión del grafeno: un experimento repetido en la computadora"), about: t("The graphene figures of Phys. Rev. Research 8, 043081 (2026) calculated with VelloTB and put beside the measured points.", "As figuras do grafeno de Phys. Rev. Research 8, 043081 (2026) calculadas com o VelloTB e postas ao lado dos pontos medidos.", "Las figuras del grafeno de Phys. Rev. Research 8, 043081 (2026) calculadas con VelloTB y puestas junto a los puntos medidos."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}theory/{words}\">{t("The method, equation by equation", "O método, equação por equação", "El método, ecuación por ecuación")}</a>", body: to_html(arpes_paper(lang), parts)})
+}
+pub fn arpes_latex(lang, on_pictures = nil) { let p = arpes_paper(lang)
+  let out = to_latex(p, arpes_parts(lang) + {downloads: ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")})
+  if on_pictures != nil { on_pictures(p.pictures) }
+  return out }

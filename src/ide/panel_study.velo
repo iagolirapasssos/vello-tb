@@ -12,7 +12,7 @@ use "../tb/tb_kp" { tube_of, field_for }
 
 pub fn stage_name(k) = match k {
   "structure" => t("Structure", "Estrutura", "Estructura"), "relax" => t("Relaxation", "Relaxação", "Relajación"), "ground" => t("Ground state", "Estado fundamental", "Estado fundamental"), "bands" => t("Bands", "Bandas", "Bandas"),
-  "dos" => t("Density of states", "Densidade de estados", "Densidad de estados"), "masses" => t("Gap and masses", "Gap e massas", "Gap y masas"), "optics" => t("Light", "Luz", "Luz"), "topology" => t("Topology", "Topologia", "Topología"),
+  "dos" => t("Density of states", "Densidade de estados", "Densidad de estados"), "masses" => t("Gap and masses", "Gap e massas", "Gap y masas"), "arpes" => t("Photoemission (ARPES)", "Fotoemissão (ARPES)", "Fotoemisión (ARPES)"), "optics" => t("Light", "Luz", "Luz"), "topology" => t("Topology", "Topologia", "Topología"),
   "states" => t("States on the atoms", "Estados nos átomos", "Estados en los átomos"), "map" => t("Map of the zone", "Mapa da zona", "Mapa de la zona"), "sweep" => t("Sweep of the gap", "Varredura do gap", "Barrido del gap"),
   "fan" => t("Levels against the magnetic field", "Níveis em função do campo magnético", "Niveles en función del campo magnético"), "kp" => t("k·p theory of the nanotube", "Teoria k·p do nanotubo", "Teoría k·p del nanotubo"),
   "transport" => t("Conductance", "Condutância", "Conductancia"), "energy" => t("Total energy", "Energia total", "Energía total"), "eos" => t("Energy and size", "Energia e tamanho", "Energía y tamaño"), "elastic" => t("Elastic constants", "Constantes elásticas", "Constantes elásticas"),
@@ -31,7 +31,7 @@ fn part(name, about, options) {
   let runs = (p?.runs ?? {})[name] == true
   let set_ = v => change(["study", name], (own is bool ? {} : own ?? {}) + {on: v})
   let off = (p?.why ?? {})[name]
-  return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or not ["topology", "relax", "sweep", "fan", "kp"].includes(name)), set_, {label: stage_name(name)})),
+  return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or not ["topology", "relax", "sweep", "fan", "kp", "arpes"].includes(name)), set_, {label: stage_name(name)})),
     runs and options != nil and options.length > 0 ? group("opt-" + name, t("Options", "Opções", "Opciones"), options) : nil)
 }
 fn auto_num(label, where, o = {}) { let v = read(where)
@@ -128,6 +128,24 @@ fn fan_options() {
 }
 fn kp_options() = [seg(read("study.kp.order"), [[1, t("First order", "Primeira ordem", "Primer orden")], [2, t("Second order", "Segunda ordem", "Segundo orden")]], v => change("study.kp.order", v), {label: t("Order", "Ordem", "Orden")}),
   note(read("study.kp.order") == 1 ? t("Straight cones: the same in every direction.", "Cones retos: iguais em todas as direções.", "Conos rectos: iguales en todas las direcciones.") : t("Adds the trigonal warping of the cones, as in Ajiki and Ando (1996).", "Soma a deformação trigonal dos cones, como em Ajiki e Ando (1996).", "Suma la deformación trigonal de los conos, como en Ajiki y Ando (1996).")), auto_num(t("Waves on each side", "Ondas de cada lado", "Ondas a cada lado"), "study.kp.waves", {whole: true, min: 2, max: 160})]
+fn arpes_options() {
+  let get = k => read("study.arpes." + k)
+  let put = (k, v) => change("study.arpes." + k, v)
+  let field = (k, words, o) => num(words, get(k), v => put(k, v), o + {key: "ar-" + k})
+  let points = keys(S.open?.points?.points ?? {})
+  let own = get("center") is list
+  return [
+    grid(field("photon", t("Photon energy", "Energia do fóton", "Energía del fotón"), {unit: "eV", min: 7, max: 1500, step: 1}), choice(t("Light", "Luz", "Luz"), get("light") is list ? "p" : get("light"), [["p", t("linear p", "linear p", "lineal p")], ["s", t("linear s", "linear s", "lineal s")], ["left", t("circular, left", "circular, esquerda", "circular, izquierda")], ["right", t("circular, right", "circular, direita", "circular, derecha")], ["dichroism", t("dichroism: left minus right", "dicroísmo: esquerda menos direita", "dicroísmo: izquierda menos derecha")]], v => put("light", v), {key: "ar-light"})),
+    grid(field("incidence", t("Light, from the normal", "Luz, a partir da normal", "Luz, desde la normal"), {unit: "°", min: 0, max: 90, step: 5}), field("azimuth", t("Light, turn in the plane", "Luz, giro no plano", "Luz, giro en el plano"), {unit: "°", min: -360, max: 360, step: 5})),
+    choice(t("Wave of the electron that leaves", "Onda do elétron que sai", "Onda del electrón que sale"), get("wave"), [["atom", t("worked out from each atom", "calculada em cada átomo", "calculada en cada átomo")], ["measured", t("measured in graphene (2026)", "medida no grafeno (2026)", "medida en el grafeno (2026)")], ["hydrogen", t("hydrogen-like, one charge", "tipo hidrogênio, uma carga", "tipo hidrógeno, una carga")], ["plane", t("plane wave", "onda plana", "onda plana")]], v => put("wave", v), {wide: true, key: "ar-wave"}),
+    get("wave") == "hydrogen" ? grid(field("charge", t("Charge of the nucleus", "Carga do núcleo", "Carga del núcleo"), {unit: "e", min: 0.5, max: 90, step: 0.1})) : nil,
+    choice(t("Scattering by the other atoms", "Espalhamento nos outros átomos", "Dispersión en los otros átomos"), get("scatter"), [["none", t("none", "nenhum", "ninguna")], ["near", t("once, by the first neighbours", "uma vez, nos primeiros vizinhos", "una vez, en los primeros vecinos")], ["layer", t("any number of times, slower", "quantas vezes for, mais lento", "las veces que sea, más lento")]], v => put("scatter", v), {wide: true, key: "ar-scatter"}),
+    grid(auto_num(t("Energy of the map", "Energia do mapa", "Energía del mapa"), "study.arpes.energy", {unit: "eV", step: 0.1}), field("width", t("Resolution", "Resolução", "Resolución"), {unit: "eV", min: 0.005, step: 0.01})),
+    grid(choice(t("Center of the map", "Centro do mapa", "Centro del mapa"), own ? "own" : get("center"), [["auto", t("top of the filled bands", "topo das bandas cheias", "tope de las bandas llenas")]] + points.map(p => [p, p == "G" ? "Γ" : p]) + (own ? [["own", t("a point of yours", "um ponto seu", "un punto suyo")]] : []), v => put("center", v), {key: "ar-center"}), auto_num(t("Side of the map", "Lado do mapa", "Lado del mapa"), "study.arpes.span", {unit: "Å⁻¹", min: 0.05, step: 0.1})),
+    grid(field("points", t("Points on each side", "Pontos em cada lado", "Puntos en cada lado"), {whole: true, min: 11, max: 401}), field("work", t("Work function", "Função trabalho", "Función de trabajo"), {unit: "eV", min: 0, step: 0.1})),
+    group("arpes-more", t("Surface", "Superfície", "Superficie"), [grid(field("inner", t("Inner potential", "Potencial interno", "Potencial interno"), {unit: "eV", min: 0, step: 1}), field("escape", t("Escape length", "Comprimento de escape", "Longitud de escape"), {unit: "Å", min: 1, step: 0.5})), grid(field("temperature", t("Temperature", "Temperatura", "Temperatura"), {unit: "K", min: 1, step: 10}))])
+  ]
+}
 fn mesh_factor(name) = auto_num(t("Mesh, times the main one", "Malha, vezes a principal", "Malla, veces la principal"), "study.{name}.mesh_factor", {min: 1, max: 60, step: 1})
 fn from_file() {
   pick_files(".json,.yaml,.yml,.txt,.vellotb", false, async files => {
@@ -180,6 +198,7 @@ pub fn panel() {
     part("sweep", t("The gap while the width, a strain or a field changes", "O gap enquanto a largura, uma deformação ou um campo muda", "El gap mientras cambia el ancho, una deformación o un campo"), sweep_options()),
     part("fan", t("The energies at one point of the zone while the field grows", "As energias em um ponto da zona enquanto o campo cresce", "Las energías en un punto de la zona mientras crece el campo"), fan_options()),
     part("kp", t("A second opinion near the Fermi level, dashed over the bands", "Uma segunda opinião perto do nível de Fermi, tracejada sobre as bandas", "Una segunda opinión cerca del nivel de Fermi, a trazos sobre las bandas"), kp_options()),
+    part("arpes", t("What an ARPES experiment sees: the bands with the intensity that light gives to each state", "O que um experimento de ARPES vê: as bandas com a intensidade que a luz dá a cada estado", "Lo que ve un experimento de ARPES: las bandas con la intensidad que la luz da a cada estado"), arpes_options()),
     part("optics", t("How much light it absorbs", "Quanta luz ele absorve", "Cuánta luz absorbe"), [grid(num(t("Up to", "Até", "Hasta"), read("study.optics.max"), v => change("study.optics.max", v), {unit: "eV", min: 0.5}), num(t("Width", "Largura", "Ancho"), read("study.optics.width"), v => change("study.optics.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "opw"}), num(t("Points", "Pontos", "Puntos"), read("study.optics.points"), v => change("study.optics.points", v), {whole: true, min: 20, key: "opp"}), mesh_factor("optics"))] + ["x", "y", "z"].map((k, i) => check(t("Light polarized along {k}", "Luz polarizada em {k}", "Luz polarizada en {k}"), read("study.optics.axes").includes(i), v => { let a = read("study.optics.axes")
       let n = v ? (a + [i]).sort() : a.filter(x => x != i)
       if n.length > 0 { change("study.optics.axes", n) } }))),

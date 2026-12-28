@@ -1,0 +1,659 @@
+% Made by scripts/papers.velo from site/text. Change it there.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb,mathptmx,microtype,graphicx,booktabs,tabularx,pgfplots}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[colorlinks,linkcolor=ink0,citecolor=ink0,urlcolor=ink0]{hyperref}
+\pgfplotsset{compat=1.17}
+\definecolor{ink0}{HTML}{1B7F6E}
+\definecolor{ink1}{HTML}{C4561D}
+\definecolor{ink2}{HTML}{2F6FB3}
+\definecolor{ink3}{HTML}{8A5BB5}
+\definecolor{ink4}{HTML}{B8860B}
+\definecolor{ink5}{HTML}{B03A5B}
+\definecolor{ink6}{HTML}{4C4C4C}
+\setlength{\emergencystretch}{3em}
+\title{Fotoemisión del grafeno: un experimento repetido en la computadora}
+\author{Francisco Iago Lira Passos\\\small VelloTB $\cdot$ \url{https://iagolirapasssos.github.io/vello-tb/}}
+\date{Diciembre de 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Cuando la luz arranca electrones del grafeno, cada estado de las bandas aparece con un brillo distinto. En octubre de 2026, C. Schmitt y colaboradores midieron ese brillo con luz lineal y circular y mostraron que sirve de patrón para calibrar otros experimentos~\cite{schmitt2026}. Aquí las figuras del grafeno de aquel trabajo se calculan con VelloTB y se ponen junto a los puntos medidos.
+\end{abstract}
+\textbf{El original:} \href{https://doi.org/10.1103/7ddz-xy1y}{C. Schmitt, H. Kirschner, J. Erhardt, L. Gehrig, P. Keßler, K. Strauß, M. Spring, B. Liu, S. Enzner, A. Gottwald, V. Feyer, T. Kim, C. Cacho, C. Jozwiak, A. Bostwick, E. Rotenberg, L. Plucinski, F. S. Tautz, R. Claessen, S. Soubatch y S. Moser, \emph{Turning graphene into an intensity gauge for Angle-Resolved Photoemission Spectroscopy}, Phys. Rev. Research 8, 043081 (2026)}, publicado con la licencia \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. Las muestras, las medidas, el método y las conclusiones son de los autores, y a ellos corresponde todo el crédito. \textbf{Esta página no es investigación nueva. Existe solo para mostrar la precisión de la herramienta.} Para hablar del tema, cite el artículo de ellos.
+
+No se copió ninguna figura del original. Los dibujos y los textos son nuestros. Los puntos marcados como ``medido'' son valores que leímos de los gráficos del artículo. Los datos brutos de los autores están en \href{https://doi.org/10.58160/uaabat31rcvf42nu}{el repositorio de la Universidad de Würzburg} y no se usaron aquí.
+
+\section{El resultado en una tabla}
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+Magnitud & VelloTB & Artículo & ¿Usa datos de ellos? \\ \midrule
+Carga nuclear que imita el orbital 2p & 2,8–3,0 & 2,8 (DFT) & no \\
+Radio del anillo, 1,35 eV bajo K (\AA{}\textsuperscript{$-$}\textsuperscript{1}) & 0,22–0,26 & $\approx$ 0,2 a 0,25 (leído) & no \\
+Curvas de la Fig. 11(b), diferencia media & 0,02 & 0 (referencia) & no \\
+\textbf{Primer cambio de signo del dicroísmo (eV)} & \textbf{41} & \textbf{32} & no \\
+Segundo y tercero (eV) & ninguno & 55; 62 & no \\
+Mínimo de la onda s cerca de 43 eV & no aparece & sí & no \\
+\textbf{Sección eficaz del grafeno en I05, diferencia media} & \textbf{0,03} & 0 (referencia) & sí, las ondas medidas \\
+La misma, con el átomo libre & 0,69 & 0 (referencia) & no \\
+Dicroísmo de un color en cada punta a 47 eV & sí & sí & sí, las ondas medidas \\
+Dos colores en cada punta a 60 eV & sí, por los primeros vecinos & sí & sí, las ondas medidas \\
+\bottomrule\end{tabularx}\end{center}
+
+La última columna importa. Las filas con ``no'' son predicciones: nada del experimento entró en ellas. Las filas con ``sí'' usan las ondas que los autores midieron, y prueban solo nuestra parte de la cuenta: las bandas, la interferencia entre los átomos y la geometría de la luz.
+
+\textbf{En una frase:} con las ondas medidas, el programa repite el experimento; con el átomo de carbono solo, acierta el primer cambio de signo de la luz circular y falla en los otros dos.
+
+\section{Lo que se mide}
+
+Un fotón de energía $h\nu$ entra, y un electrón sale con lo que sobra. La dirección en que sale dice el momento que tenía en el cristal:
+
+\begin{equation}\label{eq:energy}
+E_{\text{kin}} = h\nu - W - |E|, \qquad k_f = \frac{\sqrt{2mE_{\text{kin}}}}{\hbar}, \qquad \mathbf k_{f\parallel} = \mathbf k + \mathbf G
+\end{equation}
+
+$W$ es la función de trabajo y $\mathbf G$ es un vector de la red recíproca. El detector cuenta electrones, y la cuenta mezcla tres cosas: la respuesta $\chi$ del detector, el flujo de fotones y la sección eficaz del material:
+
+\begin{equation}\label{eq:measured}
+I \propto \chi(k_f)\;I_{\text{ph}}(h\nu)\;\frac{d\sigma}{d\Omega}
+\end{equation}
+
+La sección eficaz es la parte de la física, y es lo que el programa calcula. Las geometrías del artículo:
+
+\begin{itemize}
+\item \textbf{NI:} la luz llega por la normal de la muestra.
+\item \textbf{FWD y BWD:} la luz llega a 45$^\circ$, y el electrón sale hacia un lado o hacia el otro.
+\item \textbf{Luz circular:} a 65$^\circ$ de la normal, a lo largo de $\Gamma$–M.
+\end{itemize}
+
+\section{La lámina}
+
+Es el grafeno de siempre, con un orbital $p_z$ por átomo y $t=2{,}7$ eV:
+
+\begin{equation}\label{eq:secular}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle H(\mathbf k)\,\mathbf c = E\,\mathbf c, \qquad H(\mathbf k) = \begin{pmatrix} 0 & -t\,h(\mathbf k) \\ -t\,h^*(\mathbf k) & 0 \end{pmatrix}, \qquad h(\mathbf k) = \sum_{j=1}^{3} e^{i\mathbf k\cdot\mathbf n_j}$}
+\end{equation}
+
+$\mathbf n_j$ son los tres primeros vecinos. Las dos componentes $c_A$ y $c_B$ dicen cuánto del estado está en cada átomo de la celda, y con qué signo. Este es el código completo de la estructura:
+
+\begin{footnotesize}\begin{verbatim}
+# arpes-graphene.velo - the sheet of graphene used for the photoemission article
+#   velo run papers/arpes-graphene.velo      prints it
+use tightbinding as tb
+
+# one orbital pz on each atom and one hopping, turned so that the light along x goes from G to M
+pub let A = 2.46
+pub let K = 4 * Math.PI / (3 * A)
+pub fn sheet() {
+  let s = tb.build({kind: "crystal", prototype: "honeycomb", a: A, elements: ["C"]})
+  return tb.rotate(s, tb.rotation_about([0, 0, 1], Math.PI / 6))
+}
+# H and the levels with their states at a momentum, in eV from the crossing of the bands
+pub fn system() {
+  let sys = tb.assemble(sheet(), tb.model_of("graphene-pz"))
+  sys.levels = k => tb.levels_at(sys, k, 0, false, true)
+  return sys
+}
+# the six corners of the zone, K and K' in turns
+pub fn corners() {
+  let g = sheet().reciprocal()[0]
+  let first = Math.atan2(g[1], g[0]) + Math.PI / 6
+  let angles = Array.from({length: 6}, (_, i) => first + i * Math.PI / 3)
+  return angles.map(a => [K * Math.cos(a), K * Math.sin(a)])
+}
+# from axes in which the corner k lies along x to those of the sheet
+pub fn turned(k) = (x, y) => [(x * k[0] - y * k[1]) / K, (x * k[1] + y * k[0]) / K]
+
+if argv.includes("show") {
+  let s = sheet()
+  print(s.cell, s.at(0), s.at(1))
+  print(corners())
+  for k in corners() { print(system().levels(tb.fractions(s, k[0], k[1])).e) }
+}
+\end{verbatim}\end{footnotesize}
+
+\section{Cuánto brilla cada estado}
+
+La amplitud suma lo que sale de cada orbital. Si las ondas de los dos átomos llegan juntas, el estado brilla; si llegan opuestas, desaparece:
+
+\begin{equation}\label{eq:intensity}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \frac{d\sigma}{d\Omega} \propto \left|\;\sum_a c_a(\mathbf k)\,e^{-i\mathbf k_f\cdot\mathbf r_a}\;\boldsymbol\epsilon\cdot\mathbf M_a(\mathbf k_f)\right|^2$}
+\end{equation}
+
+$\boldsymbol\epsilon$ es el campo eléctrico de la luz y $\mathbf M_a$ es el dipolo del orbital $a$. Desde un orbital $\ell_0$, la luz solo lleva a ondas con $\ell_0+1$ y $\ell_0-1$~\cite{goldberg1981}. Del $2p$ salen una onda $s$ y una onda $d$, cada una con su tamaño $R_\ell$ y su fase $\delta_\ell$:
+
+\begin{equation}\label{eq:dipole}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \mathbf M_a(\mathbf k_f) = \sum_{\ell=\ell_0\pm1} (-i)^{\ell}\,e^{i\delta_\ell}\,R_\ell(E)\sum_m Y_{\ell m}(\hat{\mathbf k}_f)\,\langle Y_{\ell m}|\,\hat{\mathbf r}\,|Y_{\ell_0m_0}\rangle$}
+\end{equation}
+
+\begin{equation}\label{eq:radial}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle R_{\ell_0+1} = \frac{4\pi}{k}\int_0^\infty w_{\ell_0+1}\left(\frac{du}{dr}-\frac{\ell_0+1}{r}u\right)dr, \qquad R_{\ell_0-1} = \frac{4\pi}{k}\int_0^\infty w_{\ell_0-1}\left(\frac{du}{dr}+\frac{\ell_0}{r}u\right)dr$}
+\end{equation}
+
+Aquí $u(r)$ es la forma radial del orbital y $w_\ell(r)$ es la onda que sale. El artículo llama a los dos tamaños $|g|$ (onda $s$) y $|f|$ (onda $d$), como en un trabajo anterior del grupo~\cite{kern2023}, y $\Delta\sigma$ es la diferencia de fase entre ellas.
+
+\section{La onda que sale del átomo}
+
+El experimento mide $|g|$, $|f|$ y $\Delta\sigma$. ¿Se pueden calcular sin ningún dato? El programa resuelve el átomo de carbono desde cero, con teoría del funcional de la densidad~\cite{vosko1980}:
+
+\begin{equation}\label{eq:atom}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \left[-\frac12\frac{d^2}{dr^2}+\frac{\ell(\ell+1)}{2r^2}-\frac{Z}{r}+\int\frac{n(\mathbf r')}{|\mathbf r-\mathbf r'|}\,d^3r'+V_{xc}(n)\right]u = \varepsilon\,u$}
+\end{equation}
+
+La energía total sale $-$37,4257 hartree, igual a la de la tabla del NIST hasta el quinto decimal~\cite{kotochigova1997}. Después resuelve la onda que sale en el potencial del mismo átomo:
+
+\begin{equation}\label{eq:wave}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle -\frac12 w_\ell''+\left[V(r)+\frac{\ell(\ell+1)}{2r^2}\right]w_\ell = E\,w_\ell, \qquad w_\ell(r)\to\sin\!\left(kr-\tfrac{\ell\pi}{2}+\delta_\ell\right)$}
+\end{equation}
+
+Un electrón rápido siente menos el canje que los electrones quietos. Usamos la forma de Hara~\cite{hara1967}, en la que $\eta$ compara su velocidad con la de los otros:
+
+\begin{equation}\label{eq:exchange}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle V_x = -\frac{2k_F}{\pi}\left[\frac12+\frac{1-\eta^2}{4\eta}\ln\left|\frac{1+\eta}{1-\eta}\right|\right], \qquad k_F=(3\pi^2n)^{1/3}, \qquad \eta = \frac{\sqrt{2E+k_F^2}}{k_F}$}
+\end{equation}
+
+El resultado, con un único factor de escala para el par $s$ y $d$:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=20,xmax=100,ymin=0,ymax=1,xlabel={Energía cinética (eV)},ylabel={Tamaño (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(10,0.294) (11,0.281) (12,0.268) (13,0.257) (14,0.247) (15,0.238) (16,0.23) (17,0.222) (18,0.215) (19,0.208) (20,0.202) (21,0.196) (22,0.19) (23,0.185) (24,0.18) (25,0.176) (26,0.171) (27,0.167) (28,0.163) (29,0.159) (30,0.156) (31,0.152) (32,0.149) (33,0.146) (34,0.143) (35,0.14) (36,0.137) (37,0.134) (38,0.132) (39,0.129) (40,0.127) (41,0.125) (42,0.122) (43,0.12) (44,0.118) (45,0.116) (46,0.114) (47,0.112) (48,0.11) (49,0.109) (50,0.107) (51,0.105) (52,0.103) (53,0.102) (54,0.1) (55,0.09888) (56,0.09742) (57,0.09601) (58,0.09463) (59,0.09329) (60,0.09199) (61,0.09071) (62,0.08947) (63,0.08826) (64,0.08708) (65,0.08593) (66,0.0848) (67,0.0837) (68,0.08263) (69,0.08158) (70,0.08055) (71,0.07955) (72,0.07857) (73,0.07761) (74,0.07667) (75,0.07576) (76,0.07486) (77,0.07398) (78,0.07312) (79,0.07227) (80,0.07145) (81,0.07064) (82,0.06985) (83,0.06906) (84,0.0683) (85,0.06755) (86,0.06682) (87,0.06609) (88,0.06539) (89,0.06469) (90,0.06401) (91,0.06335) (92,0.06269) (93,0.06204) (94,0.06141) (95,0.06079) (96,0.06018) (97,0.05958) (98,0.05899) (99,0.05841) (100,0.05784)};
+\addplot[color=ink2,line width=1.08pt,dashed] coordinates {(10,0.281) (11,0.269) (12,0.257) (13,0.248) (14,0.238) (15,0.23) (16,0.222) (17,0.214) (18,0.208) (19,0.201) (20,0.195) (21,0.19) (22,0.184) (23,0.179) (24,0.174) (25,0.17) (26,0.165) (27,0.161) (28,0.157) (29,0.153) (30,0.15) (31,0.146) (32,0.143) (33,0.14) (34,0.136) (35,0.134) (36,0.131) (37,0.128) (38,0.125) (39,0.123) (40,0.12) (41,0.118) (42,0.116) (43,0.113) (44,0.111) (45,0.109) (46,0.107) (47,0.105) (48,0.103) (49,0.102) (50,0.09973) (51,0.09801) (52,0.09636) (53,0.09474) (54,0.09316) (55,0.09161) (56,0.09013) (57,0.08866) (58,0.08726) (59,0.08588) (60,0.08455) (61,0.08325) (62,0.08197) (63,0.08073) (64,0.07953) (65,0.07835) (66,0.0772) (67,0.07609) (68,0.075) (69,0.07392) (70,0.07289) (71,0.07184) (72,0.07085) (73,0.06988) (74,0.06893) (75,0.06801) (76,0.06709) (77,0.0662) (78,0.06533) (79,0.06447) (80,0.06364) (81,0.06283) (82,0.06202) (83,0.06124) (84,0.06046) (85,0.05971) (86,0.05898) (87,0.05825) (88,0.05754) (89,0.05685) (90,0.05617) (91,0.05549) (92,0.05485) (93,0.0542) (94,0.05356) (95,0.05295) (96,0.05235) (97,0.05175) (98,0.05117) (99,0.05058) (100,0.05003)};
+\addplot[only marks,mark=*,mark size=1.3pt,color=ink1] coordinates {(21,0.621) (22,0.656) (23,0.632) (24,0.643) (25,0.712) (26,0.773) (27,0.808) (28,0.837) (29,0.866) (30,0.902) (31,0.909) (32,0.883) (33,0.872) (34,0.884) (35,0.873) (36,0.868) (37,0.852) (38,0.812) (39,0.78) (40,0.679) (41,0.574) (42,0.432) (43,0) (44,0.323) (46,0.496) (48,0.623) (50,0.613) (52,0.549) (53,0.498) (54,0.464) (56,0.384) (58,0.303) (60,0.239) (62,0.171) (64,0.168) (65,0.163) (67,0.168) (69,0.146) (71,0.14) (73,0.147) (75,0.144) (77,0.147) (79,0.146) (80,0.151) (83,0.134) (85,0.131) (87,0.122) (89,0.114) (91,0.107) (93,0.107) (95,0.108) (97,0.108) (99,0.105)};
+\addplot[only marks,mark=*,mark size=1.3pt,color=ink3] coordinates {(21,0.557) (22,0.587) (23,0.588) (24,0.607) (25,0.666) (26,0.735) (27,0.77) (28,0.783) (29,0.774) (30,0.75) (31,0.737) (32,0.724) (33,0.707) (34,0.693) (35,0.664) (36,0.64) (37,0.622) (38,0.598) (39,0.568) (40,0.524) (41,0.493) (42,0.45) (43,0) (44,0.475) (45,0.515) (46,0.532) (47,0.546) (48,0.541) (49,0.524) (50,0.51) (51,0.492) (52,0.469) (53,0.464) (54,0.441) (55,0.414) (56,0.393) (57,0.375) (58,0.348) (59,0.32) (60,0.287) (61,0.269) (62,0.257) (63,0.249) (64,0.252) (65,0.267) (66,0.265) (67,0.259) (68,0.255) (69,0.249) (70,0.244) (71,0.241) (72,0.234) (73,0.231) (74,0.23) (75,0.224) (76,0.222) (77,0.224) (78,0.222) (79,0.227) (80,0.233)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~átomo libre, nuestro\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~una carga nuclear, 2,8 (- -)\quad \textcolor{ink1}{$\bullet$}~medido, grafeno con H\quad \textcolor{ink3}{$\bullet$}~medido, grafeno con In}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=20,xmax=100,ymin=0,ymax=1,xlabel={Energía cinética (eV)},ylabel={Tamaño (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(10,1.087) (11,1.076) (12,1.063) (13,1.047) (14,1.03) (15,1.011) (16,0.991) (17,0.971) (18,0.951) (19,0.93) (20,0.91) (21,0.89) (22,0.87) (23,0.85) (24,0.831) (25,0.812) (26,0.793) (27,0.775) (28,0.758) (29,0.741) (30,0.724) (31,0.708) (32,0.692) (33,0.677) (34,0.662) (35,0.648) (36,0.634) (37,0.621) (38,0.607) (39,0.595) (40,0.582) (41,0.57) (42,0.559) (43,0.548) (44,0.537) (45,0.526) (46,0.516) (47,0.506) (48,0.496) (49,0.487) (50,0.478) (51,0.469) (52,0.46) (53,0.452) (54,0.443) (55,0.436) (56,0.428) (57,0.42) (58,0.413) (59,0.406) (60,0.399) (61,0.392) (62,0.386) (63,0.379) (64,0.373) (65,0.367) (66,0.361) (67,0.356) (68,0.35) (69,0.344) (70,0.339) (71,0.334) (72,0.329) (73,0.324) (74,0.319) (75,0.314) (76,0.31) (77,0.305) (78,0.301) (79,0.297) (80,0.292) (81,0.288) (82,0.284) (83,0.28) (84,0.276) (85,0.273) (86,0.269) (87,0.265) (88,0.262) (89,0.258) (90,0.255) (91,0.252) (92,0.249) (93,0.245) (94,0.242) (95,0.239) (96,0.236) (97,0.233) (98,0.231) (99,0.228) (100,0.225)};
+\addplot[color=ink2,line width=1.08pt,dashed] coordinates {(10,1.416) (11,1.342) (12,1.276) (13,1.216) (14,1.161) (15,1.111) (16,1.064) (17,1.021) (18,0.982) (19,0.944) (20,0.91) (21,0.877) (22,0.846) (23,0.818) (24,0.791) (25,0.765) (26,0.742) (27,0.719) (28,0.697) (29,0.677) (30,0.657) (31,0.639) (32,0.621) (33,0.604) (34,0.588) (35,0.573) (36,0.558) (37,0.544) (38,0.53) (39,0.517) (40,0.505) (41,0.493) (42,0.482) (43,0.471) (44,0.46) (45,0.45) (46,0.44) (47,0.43) (48,0.421) (49,0.412) (50,0.404) (51,0.395) (52,0.387) (53,0.379) (54,0.372) (55,0.365) (56,0.358) (57,0.351) (58,0.344) (59,0.338) (60,0.332) (61,0.326) (62,0.32) (63,0.314) (64,0.309) (65,0.303) (66,0.298) (67,0.293) (68,0.288) (69,0.283) (70,0.278) (71,0.274) (72,0.27) (73,0.265) (74,0.261) (75,0.257) (76,0.253) (77,0.249) (78,0.245) (79,0.242) (80,0.238) (81,0.234) (82,0.231) (83,0.228) (84,0.224) (85,0.221) (86,0.218) (87,0.215) (88,0.212) (89,0.209) (90,0.206) (91,0.203) (92,0.201) (93,0.198) (94,0.195) (95,0.193) (96,0.19) (97,0.188) (98,0.185) (99,0.183) (100,0.181)};
+\addplot[only marks,mark=*,mark size=1.3pt,color=ink1] coordinates {(21,0.293) (22,0.237) (23,0.205) (24,0.172) (25,0.142) (26,0.141) (27,0.137) (28,0.128) (29,0.129) (30,0.118) (31,0.113) (32,0.121) (33,0.141) (34,0.134) (35,0.138) (36,0.133) (37,0.13) (38,0.155) (39,0.217) (40,0.307) (41,0.358) (42,0.405) (43,0.458) (44,0.411) (46,0.239) (48,0.118) (50,0.103) (52,0.079) (53,0.091) (54,0.086) (56,0.1) (58,0.146) (60,0.124) (62,0.101) (64,0.072) (65,0.074) (67,0.052) (69,0.06) (71,0.069) (73,0.055) (75,0.052) (77,0.051) (79,0.046) (80,0.038) (83,0.041) (85,0.043) (87,0.049) (89,0.045) (91,0.053) (93,0.046) (95,0.039) (97,0.031) (99,0.028)};
+\addplot[only marks,mark=*,mark size=1.3pt,color=ink3] coordinates {(21,0.136) (22,0.103) (23,0.083) (24,0.074) (25,0.078) (26,0.095) (27,0.125) (28,0.147) (29,0.155) (30,0.171) (31,0.174) (32,0.181) (33,0.203) (34,0.211) (35,0.227) (36,0.236) (37,0.25) (38,0.27) (39,0.304) (40,0.351) (41,0.39) (42,0.41) (43,0.428) (44,0.383) (45,0.312) (46,0.25) (47,0.207) (48,0.179) (49,0.165) (50,0.154) (51,0.145) (52,0.14) (53,0.126) (54,0.126) (55,0.135) (56,0.141) (57,0.154) (58,0.181) (59,0.192) (60,0.162) (61,0.113) (62,0.09) (63,0.076) (64,0.064) (65,0.053) (66,0.051) (67,0.051) (68,0.049) (69,0.054) (70,0.059) (71,0.059) (72,0.059) (73,0.058) (74,0.052) (75,0.054) (76,0.051) (77,0.044) (78,0.045) (79,0.042) (80,0.034)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~átomo libre, nuestro\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~una carga nuclear, 2,8 (- -)\quad \textcolor{ink1}{$\bullet$}~medido, grafeno con H\quad \textcolor{ink3}{$\bullet$}~medido, grafeno con In}\end{minipage}
+\caption{Onda s, |g|. Onda d, |f|.}
+\end{figure}
+
+\textbf{Aquí el átomo solo falla.} En la medida, la onda $s$ casi desaparece cerca de 43 eV, donde la onda $d$ tiene su máximo. Es un mínimo del tipo que describió Cooper~\cite{cooper1962}. En el átomo libre las dos curvas son lisas, y la onda $d$ es siempre la mayor; en la medida, la $s$ manda casi todo el tiempo. Los autores llegan a la misma conclusión: el entorno del átomo en el sólido cambia la onda que sale.
+
+La fase cuenta una historia parecida:
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=20,xmax=90,ymin=-0.5,ymax=2.2,xlabel={Energía cinética (eV)},ylabel={Fase ($\pi$)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(10,-0.435) (11,-0.406) (12,-0.381) (13,-0.356) (14,-0.334) (15,-0.312) (16,-0.292) (17,-0.273) (18,-0.256) (19,-0.239) (20,-0.222) (21,-0.207) (22,-0.192) (23,-0.178) (24,-0.165) (25,-0.152) (26,-0.139) (27,-0.128) (28,-0.116) (29,-0.105) (30,-0.09451) (31,-0.08426) (32,-0.07436) (33,-0.06481) (34,-0.05555) (35,-0.0466) (36,-0.03794) (37,-0.02954) (38,-0.02139) (39,-0.01346) (40,-0.00579) (41,0.00169) (42,0.00894) (43,0.01601) (44,0.02289) (45,0.02957) (46,0.0361) (47,0.04246) (48,0.04864) (49,0.05472) (50,0.06061) (51,0.0664) (52,0.07203) (53,0.07754) (54,0.08292) (55,0.0882) (56,0.09336) (57,0.09839) (58,0.103) (59,0.108) (60,0.113) (61,0.118) (62,0.122) (63,0.127) (64,0.131) (65,0.135) (66,0.14) (67,0.144) (68,0.148) (69,0.152) (70,0.156) (71,0.16) (72,0.163) (73,0.167) (74,0.171) (75,0.174) (76,0.178) (77,0.181) (78,0.185) (79,0.188) (80,0.192) (81,0.195) (82,0.198) (83,0.201) (84,0.204) (85,0.208) (86,0.211) (87,0.214) (88,0.217) (89,0.219) (90,0.222) (91,0.225) (92,0.228) (93,0.231) (94,0.234) (95,0.236) (96,0.239) (97,0.242) (98,0.244) (99,0.247) (100,0.249)};
+\addplot[color=ink4,line width=1.08pt,dashed] coordinates {(10,-0.374) (11,-0.345) (12,-0.318) (13,-0.293) (14,-0.27) (15,-0.249) (16,-0.23) (17,-0.212) (18,-0.194) (19,-0.178) (20,-0.163) (21,-0.148) (22,-0.134) (23,-0.121) (24,-0.109) (25,-0.09696) (26,-0.08553) (27,-0.07461) (28,-0.06411) (29,-0.05402) (30,-0.04434) (31,-0.03498) (32,-0.02597) (33,-0.01728) (34,-0.00888) (35,-0.00076) (36,0.0071) (37,0.01471) (38,0.02209) (39,0.02925) (40,0.03619) (41,0.04297) (42,0.04953) (43,0.05593) (44,0.06213) (45,0.06818) (46,0.07407) (47,0.07983) (48,0.08543) (49,0.09091) (50,0.09626) (51,0.101) (52,0.107) (53,0.112) (54,0.116) (55,0.121) (56,0.126) (57,0.13) (58,0.135) (59,0.139) (60,0.144) (61,0.148) (62,0.152) (63,0.156) (64,0.16) (65,0.164) (66,0.168) (67,0.172) (68,0.175) (69,0.179) (70,0.183) (71,0.186) (72,0.19) (73,0.193) (74,0.196) (75,0.2) (76,0.203) (77,0.206) (78,0.209) (79,0.212) (80,0.215) (81,0.218) (82,0.221) (83,0.224) (84,0.227) (85,0.23) (86,0.233) (87,0.235) (88,0.238) (89,0.241) (90,0.244) (91,0.246) (92,0.249) (93,0.251) (94,0.254) (95,0.256) (96,0.259) (97,0.261) (98,0.264) (99,0.266) (100,0.268)};
+\addplot[color=ink2,line width=1.08pt,dashed] coordinates {(10,0.269) (11,0.281) (12,0.291) (13,0.301) (14,0.31) (15,0.319) (16,0.327) (17,0.335) (18,0.343) (19,0.35) (20,0.357) (21,0.364) (22,0.37) (23,0.377) (24,0.383) (25,0.388) (26,0.394) (27,0.399) (28,0.405) (29,0.41) (30,0.415) (31,0.419) (32,0.424) (33,0.429) (34,0.433) (35,0.437) (36,0.441) (37,0.445) (38,0.449) (39,0.453) (40,0.457) (41,0.461) (42,0.464) (43,0.468) (44,0.471) (45,0.475) (46,0.478) (47,0.481) (48,0.484) (49,0.487) (50,0.49) (51,0.493) (52,0.496) (53,0.499) (54,0.502) (55,0.505) (56,0.507) (57,0.51) (58,0.513) (59,0.515) (60,0.518) (61,0.52) (62,0.523) (63,0.525) (64,0.527) (65,0.53) (66,0.532) (67,0.534) (68,0.536) (69,0.539) (70,0.541) (71,0.543) (72,0.545) (73,0.547) (74,0.549) (75,0.551) (76,0.553) (77,0.555) (78,0.557) (79,0.559) (80,0.561) (81,0.562) (82,0.564) (83,0.566) (84,0.568) (85,0.569) (86,0.571) (87,0.573) (88,0.575) (89,0.576) (90,0.578) (91,0.579) (92,0.581) (93,0.583) (94,0.584) (95,0.586) (96,0.587) (97,0.589) (98,0.59) (99,0.592) (100,0.593)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink1] coordinates {(32,0) (55,1) (62,2)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~átomo libre, nuestro\quad \textcolor{ink4}{\rule[0.5ex]{1.1em}{1.1pt}}~lo mismo, canje del estado fundamental (- -)\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~una carga nuclear, 2,8 (- -)\quad \textcolor{ink1}{$\bullet$}~medido}
+\caption{Fase entre las dos ondas. Los tres puntos son donde el artículo vio a la luz circular cambiar de signo: allí la fase es un múltiplo de $\pi$.}
+\end{figure}
+
+La nuestra pasa por cero en 41 eV, o en 35 eV si el canje es el del estado fundamental. El artículo encuentra cero en 32 eV. Después, la fase medida sube hasta $2\pi$ en 62 eV, y la del átomo no.
+
+La nube del orbital queda más cerca. El artículo ajusta la densidad del DFT a un orbital de tipo hidrógeno y encuentra una carga nuclear de 2,8:
+
+\begin{equation}\label{eq:cloud}
+\rho(r) \propto Z^5\,r^2\,e^{-Zr/a_0}
+\end{equation}
+
+Nuestro átomo, sin ningún dato de ellos, da \textbf{2,82} cuando se compara la onda $rR(r)$, y 2,97 cuando se compara la carga en cada capa:
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=0,xmax=3,ymin=0,ymax=0.559776,xlabel={r (\AA{})},ylabel={Carga en cada capa (u.a.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(0,0) (0.025,0.0002) (0.05,0.0019) (0.075,0.0073) (0.1,0.0181) (0.125,0.0349) (0.15,0.0577) (0.175,0.0849) (0.2,0.117) (0.225,0.152) (0.25,0.188) (0.275,0.225) (0.3,0.262) (0.325,0.296) (0.35,0.329) (0.375,0.361) (0.4,0.388) (0.425,0.411) (0.45,0.432) (0.475,0.452) (0.5,0.466) (0.525,0.48) (0.55,0.488) (0.575,0.495) (0.6,0.498) (0.625,0.5) (0.65,0.499) (0.675,0.496) (0.7,0.491) (0.725,0.485) (0.75,0.478) (0.775,0.47) (0.8,0.461) (0.825,0.45) (0.85,0.438) (0.875,0.428) (0.9,0.415) (0.925,0.404) (0.95,0.389) (0.975,0.377) (1,0.365) (1.025,0.353) (1.05,0.34) (1.075,0.327) (1.1,0.314) (1.125,0.301) (1.15,0.288) (1.175,0.279) (1.2,0.266) (1.225,0.253) (1.25,0.245) (1.275,0.232) (1.3,0.224) (1.325,0.215) (1.35,0.203) (1.375,0.195) (1.4,0.187) (1.425,0.179) (1.45,0.168) (1.475,0.16) (1.5,0.153) (1.525,0.146) (1.55,0.139) (1.575,0.132) (1.6,0.126) (1.625,0.119) (1.65,0.113) (1.675,0.107) (1.7,0.104) (1.725,0.0983) (1.75,0.0928) (1.775,0.0875) (1.8,0.0824) (1.825,0.0799) (1.85,0.0751) (1.875,0.0704) (1.9,0.0682) (1.925,0.0639) (1.95,0.0597) (1.975,0.0577) (2,0.0539) (2.025,0.052) (2.05,0.0485) (2.075,0.0467) (2.1,0.0434) (2.125,0.0419) (2.15,0.0388) (2.175,0.0374) (2.2,0.0346) (2.225,0.0332) (2.25,0.0307) (2.275,0.0294) (2.3,0.0283) (2.325,0.026) (2.35,0.0249) (2.375,0.0239) (2.4,0.0219) (2.425,0.021) (2.45,0.02) (2.475,0.0192) (2.5,0.0175) (2.525,0.0167) (2.55,0.016) (2.575,0.0152) (2.6,0.0138) (2.625,0.0132) (2.65,0.0126) (2.675,0.012) (2.7,0.0114) (2.725,0.0108) (2.75,0.0098) (2.775,0.0093) (2.8,0.0088) (2.825,0.0084) (2.85,0.0079) (2.875,0.0075) (2.9,0.0071) (2.925,0.0068) (2.95,0.0064) (2.975,0.006) (3,0.0057)};
+\addplot[color=ink1,line width=1.08pt,dashed] coordinates {(0,0) (0.025,0.00003) (0.05,0.00045) (0.075,0.00201) (0.1,0.00556) (0.125,0.01188) (0.15,0.02157) (0.175,0.03498) (0.2,0.05222) (0.225,0.07322) (0.25,0.09768) (0.275,0.125) (0.3,0.155) (0.325,0.187) (0.35,0.22) (0.375,0.254) (0.4,0.288) (0.425,0.321) (0.45,0.353) (0.475,0.384) (0.5,0.412) (0.525,0.439) (0.55,0.463) (0.575,0.484) (0.6,0.502) (0.625,0.517) (0.65,0.53) (0.675,0.539) (0.7,0.546) (0.725,0.55) (0.75,0.551) (0.775,0.55) (0.8,0.546) (0.825,0.541) (0.85,0.533) (0.875,0.524) (0.9,0.514) (0.925,0.502) (0.95,0.489) (0.975,0.474) (1,0.459) (1.025,0.444) (1.05,0.428) (1.075,0.411) (1.1,0.395) (1.125,0.378) (1.15,0.361) (1.175,0.345) (1.2,0.328) (1.225,0.312) (1.25,0.296) (1.275,0.28) (1.3,0.265) (1.325,0.251) (1.35,0.236) (1.375,0.223) (1.4,0.209) (1.425,0.197) (1.45,0.185) (1.475,0.173) (1.5,0.162) (1.525,0.151) (1.55,0.141) (1.575,0.132) (1.6,0.123) (1.625,0.115) (1.65,0.107) (1.675,0.09911) (1.7,0.09204) (1.725,0.08541) (1.75,0.07918) (1.775,0.07335) (1.8,0.0679) (1.825,0.0628) (1.85,0.05804) (1.875,0.0536) (1.9,0.04947) (1.925,0.04562) (1.95,0.04205) (1.975,0.03873) (2,0.03565) (2.025,0.03279) (2.05,0.03014) (2.075,0.02769) (2.1,0.02543) (2.125,0.02334) (2.15,0.0214) (2.175,0.01962) (2.2,0.01798) (2.225,0.01646) (2.25,0.01507) (2.275,0.01378) (2.3,0.0126) (2.325,0.01152) (2.35,0.01052) (2.375,0.00961) (2.4,0.00877) (2.425,0.008) (2.45,0.0073) (2.475,0.00665) (2.5,0.00606) (2.525,0.00552) (2.55,0.00503) (2.575,0.00457) (2.6,0.00416) (2.625,0.00378) (2.65,0.00344) (2.675,0.00313) (2.7,0.00284) (2.725,0.00258) (2.75,0.00234) (2.775,0.00212) (2.8,0.00193) (2.825,0.00175) (2.85,0.00159) (2.875,0.00144) (2.9,0.0013) (2.925,0.00118) (2.95,0.00107) (2.975,0.00097) (3,0.00088)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~nuestro átomo de carbono\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~una carga nuclear, 2,82 (- -)}
+\caption{La nube del orbital 2p.}
+\end{figure}
+
+El número depende de lo que se ajusta. Con la densidad $R^2$ sola, que pesa más cerca del núcleo, sale 3,9. Nuestra nube es más apretada allí que la de una carga única.
+
+Con una carga única, las ondas que salen son ondas de Coulomb, y el artículo muestra sus cuadrados:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=0,xmax=196,ymin=0,ymax=1.05,xlabel={Energía cinética (eV)},ylabel={Cuadrado (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(4,0) (8,0.0008) (12,0.0138) (16,0.0454) (20,0.0701) (24,0.0675) (28,0.0436) (32,0.0164) (36,0.0011) (40,0.0043) (44,0.0259) (48,0.0615) (52,0.106) (56,0.154) (60,0.201) (64,0.245) (68,0.284) (72,0.317) (76,0.344) (80,0.364) (84,0.379) (88,0.389) (92,0.394) (96,0.396) (100,0.394) (104,0.389) (108,0.382) (112,0.374) (116,0.364) (120,0.353) (124,0.342) (128,0.33) (132,0.318) (136,0.306) (140,0.294) (144,0.282) (148,0.27) (152,0.258) (156,0.247) (160,0.236) (164,0.225) (168,0.215) (172,0.205) (176,0.196) (180,0.187) (184,0.179) (188,0.171) (192,0.163) (196,0.155)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(4,0) (8,0.0006) (12,0.0158) (16,0.0835) (20,0.221) (24,0.403) (28,0.589) (32,0.751) (36,0.873) (40,0.952) (44,0.992) (48,1) (52,0.984) (56,0.951) (60,0.906) (64,0.855) (68,0.8) (72,0.745) (76,0.69) (80,0.638) (84,0.588) (88,0.541) (92,0.497) (96,0.456) (100,0.419) (104,0.385) (108,0.353) (112,0.325) (116,0.298) (120,0.275) (124,0.253) (128,0.233) (132,0.215) (136,0.198) (140,0.183) (144,0.169) (148,0.157) (152,0.145) (156,0.135) (160,0.125) (164,0.116) (168,0.108) (172,0.1) (176,0.0936) (180,0.0872) (184,0.0814) (188,0.0761) (192,0.0711) (196,0.0666)};
+\addplot[only marks,mark=*,mark size=1pt,color=ink1] coordinates {(8,0.01458) (12,0.02083) (16,0.04896) (20,0.07396) (24,0.07917) (28,0.0625) (32,0.03438) (36,0.01667) (40,0.01563) (44,0.02604) (48,0.05938) (52,0.09792) (56,0.146) (60,0.194) (64,0.235) (68,0.278) (72,0.313) (76,0.341) (80,0.365) (84,0.381) (88,0.392) (92,0.398) (96,0.402) (100,0.402) (104,0.399) (108,0.394) (112,0.385) (116,0.377) (120,0.368) (124,0.356) (128,0.345) (132,0.333) (136,0.321) (140,0.309) (144,0.298) (148,0.284) (152,0.274) (156,0.263) (160,0.251) (164,0.242) (168,0.232) (172,0.222) (176,0.211) (180,0.203) (184,0.196) (188,0.186) (192,0.177) (196,0.171)};
+\addplot[only marks,mark=*,mark size=1pt,color=ink1] coordinates {(8,0.02083) (12,0.03125) (16,0.08125) (20,0.191) (24,0.359) (28,0.535) (32,0.705) (36,0.847) (40,0.928) (44,0.982) (48,1) (52,0.992) (56,0.967) (60,0.925) (64,0.879) (68,0.824) (72,0.771) (76,0.72) (80,0.666) (84,0.619) (88,0.569) (92,0.523) (96,0.484) (100,0.444) (104,0.417) (108,0.381) (112,0.347) (116,0.32) (120,0.297) (124,0.273) (128,0.254) (132,0.234) (136,0.218) (140,0.202) (144,0.188) (148,0.174) (152,0.163) (156,0.151) (160,0.141) (164,0.132) (168,0.124) (172,0.115) (176,0.108) (180,0.103) (184,0.09479) (188,0.09062) (192,0.08438) (196,0.07917)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~|g|\textsuperscript{2}\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~|f|\textsuperscript{2}\quad \textcolor{ink1}{$\bullet$}~puntos del artículo}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=0,xmax=196,ymin=0,ymax=1.05,xlabel={Energía cinética (eV)},ylabel={Cuadrado (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(4,0.0693) (8,0.0411) (12,0.0284) (16,0.0211) (20,0.0163) (24,0.013) (28,0.0106) (32,0.0087) (36,0.0073) (40,0.0062) (44,0.0053) (48,0.0046) (52,0.004) (56,0.0035) (60,0.0031) (64,0.0027) (68,0.0024) (72,0.0022) (76,0.0019) (80,0.0017) (84,0.0016) (88,0.0014) (92,0.0013) (96,0.0012) (100,0.0011) (104,0.001) (108,0.0009) (112,0.0008) (116,0.0008) (120,0.0007) (124,0.0007) (128,0.0006) (132,0.0006) (136,0.0005) (140,0.0005) (144,0.0005) (148,0.0004) (152,0.0004) (156,0.0004) (160,0.0003) (164,0.0003) (168,0.0003) (172,0.0003) (176,0.0003) (180,0.0003) (184,0.0002) (188,0.0002) (192,0.0002) (196,0.0002)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(4,1) (8,0.543) (12,0.349) (16,0.243) (20,0.177) (24,0.134) (28,0.104) (32,0.0827) (36,0.0668) (40,0.0547) (44,0.0453) (48,0.038) (52,0.0321) (56,0.0274) (60,0.0236) (64,0.0204) (68,0.0178) (72,0.0156) (76,0.0137) (80,0.0121) (84,0.0108) (88,0.0096) (92,0.0086) (96,0.0078) (100,0.007) (104,0.0063) (108,0.0057) (112,0.0052) (116,0.0048) (120,0.0044) (124,0.004) (128,0.0037) (132,0.0034) (136,0.0031) (140,0.0029) (144,0.0027) (148,0.0025) (152,0.0023) (156,0.0021) (160,0.002) (164,0.0019) (168,0.0017) (172,0.0016) (176,0.0015) (180,0.0014) (184,0.0013) (188,0.0013) (192,0.0012) (196,0.0011)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~|g|\textsuperscript{2}\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~|f|\textsuperscript{2}}\end{minipage}
+\caption{El electrón empujado, como impreso. El electrón atraído por el ion.}
+\end{figure}
+
+Los puntos del artículo caen sobre la curva de la izquierda, con una diferencia media de 0,02. Corresponde a un electrón \textbf{empujado} por el núcleo, que es el signo de la fórmula tal como está impresa. Con el electrón atraído por el ion, el caso físico, el mínimo de la onda $s$ desaparece, como se ve a la derecha. No logramos repetir la curva de fase de la Fig. 11(a) a partir de las fórmulas impresas. Puede ser una convención que no identificamos, y solo los autores pueden decirlo.
+
+En el programa hay cuatro opciones para esta onda: \texttt{atom} (el átomo resuelto aquí, el valor predeterminado), \texttt{hydrogen} (una sola carga), \texttt{plane} (onda plana) y \texttt{measured} (la tabla leída del artículo, solo para el carbono).
+
+\section{La herradura}
+
+Un corte 1,35 eV por debajo del cruce de las bandas es casi un círculo alrededor de K, con radio de 0,22 a 0,26 \AA{}\textsuperscript{$-$}\textsuperscript{1}. El detector no ve el círculo entero. De un lado, las ondas de los dos átomos se cancelan~\cite{shirley1995}, y queda una herradura:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-0.45,xmax=0.45,ymin=-0.45,ymax=0.45,xlabel={kx desde K (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.458,xmax=0.458,ymin=-0.458,ymax=0.458] {../paper-pictures/arpes-1.png};
+\addplot[color=ink0,line width=0.48pt,dashed] coordinates {(0.264,0) (0.262,-0.023) (0.255,-0.045) (0.246,-0.066) (0.234,-0.085) (0.22,-0.103) (0.205,-0.119) (0.19,-0.133) (0.175,-0.147) (0.159,-0.159) (0.143,-0.17) (0.127,-0.181) (0.11,-0.191) (0.093,-0.2) (0.076,-0.209) (0.058,-0.217) (0.04,-0.225) (0.02,-0.231) (0,-0.237) (-0.021,-0.242) (-0.043,-0.245) (-0.066,-0.246) (-0.089,-0.244) (-0.111,-0.238) (-0.132,-0.228) (-0.151,-0.215) (-0.167,-0.199) (-0.18,-0.18) (-0.191,-0.16) (-0.199,-0.139) (-0.205,-0.119) (-0.21,-0.098) (-0.214,-0.078) (-0.217,-0.058) (-0.219,-0.039) (-0.22,-0.019) (-0.22,0) (-0.22,0.019) (-0.219,0.039) (-0.217,0.058) (-0.214,0.078) (-0.21,0.098) (-0.205,0.119) (-0.199,0.139) (-0.191,0.16) (-0.18,0.18) (-0.167,0.199) (-0.151,0.215) (-0.132,0.228) (-0.111,0.238) (-0.089,0.244) (-0.066,0.246) (-0.043,0.245) (-0.021,0.242) (0,0.237) (0.02,0.231) (0.04,0.225) (0.058,0.217) (0.076,0.209) (0.093,0.2) (0.11,0.191) (0.127,0.181) (0.143,0.17) (0.159,0.159) (0.175,0.147) (0.19,0.133) (0.205,0.119) (0.22,0.103) (0.234,0.085) (0.246,0.066) (0.255,0.045) (0.262,0.023) (0.264,0)};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-0.45,xmax=0.45,ymin=-0.45,ymax=0.45,xlabel={kx desde K (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.458,xmax=0.458,ymin=-0.458,ymax=0.458] {../paper-pictures/arpes-2.png};
+\addplot[color=ink0,line width=0.48pt,dashed] coordinates {(0.264,0) (0.262,-0.023) (0.255,-0.045) (0.246,-0.066) (0.234,-0.085) (0.22,-0.103) (0.205,-0.119) (0.19,-0.133) (0.175,-0.147) (0.159,-0.159) (0.143,-0.17) (0.127,-0.181) (0.11,-0.191) (0.093,-0.2) (0.076,-0.209) (0.058,-0.217) (0.04,-0.225) (0.02,-0.231) (0,-0.237) (-0.021,-0.242) (-0.043,-0.245) (-0.066,-0.246) (-0.089,-0.244) (-0.111,-0.238) (-0.132,-0.228) (-0.151,-0.215) (-0.167,-0.199) (-0.18,-0.18) (-0.191,-0.16) (-0.199,-0.139) (-0.205,-0.119) (-0.21,-0.098) (-0.214,-0.078) (-0.217,-0.058) (-0.219,-0.039) (-0.22,-0.019) (-0.22,0) (-0.22,0.019) (-0.219,0.039) (-0.217,0.058) (-0.214,0.078) (-0.21,0.098) (-0.205,0.119) (-0.199,0.139) (-0.191,0.16) (-0.18,0.18) (-0.167,0.199) (-0.151,0.215) (-0.132,0.228) (-0.111,0.238) (-0.089,0.244) (-0.066,0.246) (-0.043,0.245) (-0.021,0.242) (0,0.237) (0.02,0.231) (0.04,0.225) (0.058,0.217) (0.076,0.209) (0.093,0.2) (0.11,0.191) (0.127,0.181) (0.143,0.17) (0.159,0.159) (0.175,0.147) (0.19,0.133) (0.205,0.119) (0.22,0.103) (0.234,0.085) (0.246,0.066) (0.255,0.045) (0.262,0.023) (0.264,0)};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Intensidad 1,35 eV bajo el cruce, con 30 eV de energía cinética (Fig. 1(b) del artículo). Luz en la normal. Luz a 45$^\circ$, hacia el detector.}
+\end{figure}
+
+La línea a trazos es el contorno de la banda. El artículo sigue la intensidad a lo largo de él, por el ángulo $\beta$, para cada energía. Primero la medida:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Medido, NI}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-3.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Medido, FWD}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-4.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Medido, BWD}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-5.png};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Intensidad alrededor del anillo, medida (leída por nosotros de la Fig. 1(c) del artículo). Medido, NI. Medido, FWD. Medido, BWD.}
+\end{figure}
+
+La cuenta con las ondas medidas:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize VelloTB, NI}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-6.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize VelloTB, FWD}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-7.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize VelloTB, BWD}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-8.png};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Lo mismo, calculado con las ondas medidas. VelloTB, NI. VelloTB, FWD. VelloTB, BWD.}
+\end{figure}
+
+Y solo con el átomo libre:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Átomo libre, NI}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-9.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Átomo libre, FWD}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-10.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Átomo libre, BWD}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-180,xmax=180,ymin=20,ymax=80,xlabel={$\beta$ ($^\circ$)},ylabel={Energía cinética (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-185,xmax=185,ymin=19.5,ymax=80.5] {../paper-pictures/arpes-11.png};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Lo mismo, calculado solo con el átomo libre. Átomo libre, NI. Átomo libre, FWD. Átomo libre, BWD.}
+\end{figure}
+
+En el caso BWD la diferencia salta a la vista: la franja oscura cerca de 43 eV viene del mínimo de la onda $s$, y el átomo libre no la tiene. Los números dicen lo mismo. Esta es la distancia media entre la forma calculada y la medida, con cada fila de energía de 0 a 1:
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+Onda del electrón & NI & FWD & BWD \\ \midrule
+medida & 0,21 & 0,23 & 0,12 \\
+medida, con los primeros vecinos & 0,14 & 0,21 & 0,15 \\
+átomo libre & 0,19 & 0,24 & 0,33 \\
+una carga nuclear, 2,8 & 0,19 & 0,24 & 0,24 \\
+onda plana & 0,19 & 0,24 & 0,23 \\
+\bottomrule\end{tabularx}\end{center}
+
+\begin{itemize}
+\item \textbf{BWD:} 0,12 con las ondas medidas, contra 0,33 con el átomo libre.
+\item \textbf{NI:} 0,21. Sumar la dispersión en los tres primeros vecinos lo mejora a 0,14.
+\item \textbf{Una salvedad:} con la luz en la normal, solo cuenta la onda $d$. El $|f|$ de la Fig. 5 da una franja brillante más estrecha en energía que la del mapa medido. Por eso, en NI la onda medida no supera a la del átomo.
+\end{itemize}
+
+\section{Luz circular}
+
+La luz circular suma las dos polarizaciones con un cuarto de vuelta de retraso. El dicroísmo compara las dos manos:
+
+\begin{equation}\label{eq:light}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \boldsymbol\epsilon_{\pm} = \frac{\boldsymbol\epsilon_p \pm i\,\boldsymbol\epsilon_s}{\sqrt2}, \qquad A_{CD} = \frac{I_{\text{izquierda}}-I_{\text{derecha}}}{I_{\text{izquierda}}+I_{\text{derecha}}}$}
+\end{equation}
+
+Cerca de K, la señal viene del encuentro de las ondas $s$ y $d$:
+
+\begin{equation}\label{eq:sine}
+I_{\text{izquierda}}-I_{\text{derecha}} \;\propto\; |g|\,|f|\,\sin\Delta\sigma
+\end{equation}
+
+Entonces el dicroísmo mide la fase, que la luz lineal no muestra. Con dos ondas iguales y fase de $\pm\pi/2$, las puntas de la zona quedan azules de un lado y naranjas del otro, y cambian de color con el signo de la fase:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-2.05,xmax=2.05,ymin=-2.05,ymax=2.05,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-12.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=1.456,ymax=1.951] {../paper-pictures/arpes-13.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-14.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-15.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-1.951,ymax=-1.456] {../paper-pictures/arpes-16.png};
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-17.png};
+\addplot[color=ink0,line width=0.42pt] coordinates {(-1.475,-0.851) (0,-1.703) (1.475,-0.851) (1.475,0.851) (0,1.703) (-1.475,0.851) (-1.475,-0.851)};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-2.05,xmax=2.05,ymin=-2.05,ymax=2.05,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-18.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=1.456,ymax=1.951] {../paper-pictures/arpes-19.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-20.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-21.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-1.951,ymax=-1.456] {../paper-pictures/arpes-22.png};
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-23.png};
+\addplot[color=ink0,line width=0.42pt] coordinates {(-1.475,-0.851) (0,-1.703) (1.475,-0.851) (1.475,0.851) (0,1.703) (-1.475,0.851) (-1.475,-0.851)};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Luz circular a la izquierda menos a la derecha, dos ondas iguales (Fig. 2 del artículo). Fase $-$$\pi$/2. Fase +$\pi$/2.}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=-1,xmax=1,ymin=-1,ymax=1,xlabel={Fase entre las ondas s y d ($\pi$)},ylabel={Dicroísmo en K},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(-1,0) (-0.958,-0.372) (-0.917,-0.62) (-0.875,-0.727) (-0.833,-0.739) (-0.792,-0.703) (-0.75,-0.649) (-0.708,-0.59) (-0.667,-0.532) (-0.625,-0.478) (-0.583,-0.428) (-0.542,-0.383) (-0.5,-0.342) (-0.458,-0.303) (-0.417,-0.268) (-0.375,-0.236) (-0.333,-0.205) (-0.292,-0.176) (-0.25,-0.148) (-0.208,-0.122) (-0.167,-0.0966) (-0.125,-0.0718) (-0.08333,-0.0476) (-0.04167,-0.0237) (0,0) (0.04167,0.0237) (0.08333,0.0476) (0.125,0.0718) (0.167,0.0966) (0.208,0.122) (0.25,0.148) (0.292,0.176) (0.333,0.205) (0.375,0.236) (0.417,0.268) (0.458,0.303) (0.5,0.342) (0.542,0.383) (0.583,0.428) (0.625,0.478) (0.667,0.532) (0.708,0.59) (0.75,0.649) (0.792,0.703) (0.833,0.739) (0.875,0.727) (0.917,0.62) (0.958,0.372) (1,0)};
+\end{axis}\end{tikzpicture}
+\caption{Dicroísmo circular en función de la fase.}
+\end{figure}
+
+\textbf{Con la energía, el color cambia tres veces.} El artículo lo ve en 32, 55 y 62 eV:
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=20,xmax=90,ymin=-1.1,ymax=1.1,xlabel={Energía cinética (eV)},ylabel={Dicroísmo en K},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(22,-0.571) (23,-0.477) (24,-0.366) (25,-0.255) (26,-0.203) (27,-0.158) (28,-0.116) (29,-0.08415) (30,-0.05021) (31,-0.02346) (32,0) (33,0.03911) (34,0.07383) (35,0.112) (36,0.143) (37,0.173) (38,0.241) (39,0.358) (40,0.529) (41,0.665) (42,0.78) (43,0) (44,0.89) (45,1) (46,0.884) (47,0.654) (48,0.368) (49,0.321) (50,0.267) (51,0.207) (52,0.145) (53,0.137) (54,0.07086) (55,0) (56,-0.346) (57,-0.708) (58,-0.766) (59,-0.561) (60,-0.363) (61,-0.178) (62,0) (63,0.02018) (64,0.03785) (65,0.05866) (66,0.07242) (67,0.08181) (68,0.104) (69,0.128) (70,0.15) (71,0.171) (72,0.182) (73,0.189) (74,0.203) (75,0.217) (76,0.231) (77,0.244) (78,0.253) (79,0.26) (80,0.24) (81,0.262) (82,0.285) (83,0.31) (84,0.33) (85,0.351) (86,0.386) (87,0.423) (88,0.438)};
+\addplot[color=ink2,line width=1.08pt,dashed] coordinates {(22,-0.34) (23,-0.303) (24,-0.27) (25,-0.239) (26,-0.211) (27,-0.185) (28,-0.162) (29,-0.141) (30,-0.123) (31,-0.106) (32,-0.0901) (33,-0.07602) (34,-0.06319) (35,-0.05146) (36,-0.04067) (37,-0.03081) (38,-0.02174) (39,-0.01345) (40,-0.00563) (41,0.00156) (42,0.00829) (43,0.01455) (44,0.02033) (45,0.02581) (46,0.03097) (47,0.03582) (48,0.04036) (49,0.04458) (50,0.04865) (51,0.0524) (52,0.056) (53,0.05944) (54,0.06272) (55,0.0657) (56,0.06867) (57,0.07148) (58,0.07414) (59,0.07665) (60,0.07915) (61,0.0815) (62,0.08369) (63,0.08572) (64,0.08775) (65,0.08979) (66,0.09166) (67,0.09338) (68,0.0951) (69,0.09682) (70,0.09839) (71,0.09995) (72,0.102) (73,0.103) (74,0.104) (75,0.106) (76,0.107) (77,0.108) (78,0.109) (79,0.11) (80,0.112) (81,0.113) (82,0.114) (83,0.115) (84,0.116) (85,0.117) (86,0.118) (87,0.118) (88,0.119)};
+\addplot[color=ink4,line width=1.08pt,dashed] coordinates {(22,-0.222) (23,-0.207) (24,-0.192) (25,-0.178) (26,-0.165) (27,-0.153) (28,-0.141) (29,-0.13) (30,-0.118) (31,-0.105) (32,-0.09104) (33,-0.07461) (34,-0.05616) (35,-0.03801) (36,-0.02518) (37,-0.02362) (38,-0.03707) (39,-0.06194) (40,-0.09025) (41,-0.117) (42,-0.142) (43,-0.166) (44,-0.189) (45,-0.209) (46,-0.226) (47,-0.24) (48,-0.249) (49,-0.253) (50,-0.252) (51,-0.246) (52,-0.234) (53,-0.218) (54,-0.196) (55,-0.17) (56,-0.141) (57,-0.109) (58,-0.07539) (59,-0.04192) (60,-0.00954) (61,0.02018) (62,0.04661) (63,0.06929) (64,0.08822) (65,0.104) (66,0.116) (67,0.125) (68,0.133) (69,0.139) (70,0.144) (71,0.149) (72,0.152) (73,0.156) (74,0.159) (75,0.162) (76,0.164) (77,0.165) (78,0.166) (79,0.165) (80,0.164) (81,0.162) (82,0.159) (83,0.155) (84,0.152) (85,0.149) (86,0.147) (87,0.145) (88,0.143)};
+\addplot[only marks,mark=*,mark size=2pt,color=ink3] coordinates {(35,0.96) (42,0.998) (45,1) (50,0.865) (55,0.218) (60,-0.879) (65,0.804) (75,1) (85,1)};
+\addplot[only marks,mark=*,mark size=2pt,color=ink1] coordinates {(30,-0.875) (31,-0.81) (32,-0.325) (33,-0.145) (34,0.17) (35,0.415) (37.5,0.875) (40,0.97) (45,0.995) (55,0.155) (75,0.875)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, ondas medidas ($\times$ 1,6)\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, átomo libre ($\times$ 1,6) (- -)\quad \textcolor{ink4}{\rule[0.5ex]{1.1em}{1.1pt}}~átomo libre y dispersión en la lámina ($\times$ 1,6) (- -)\quad \textcolor{ink3}{$\bullet$}~medido, grafeno con In\quad \textcolor{ink1}{$\bullet$}~medido, grafeno con H}
+\caption{Dicroísmo circular en función de la energía.}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Con las ondas medidas,} nuestros cambios caen en las tres energías, porque la fase vino de ellas. La prueba aquí es la forma de la curva entre los cambios. El valle estrecho en 43 eV es el mínimo de la onda $s$.
+\item \textbf{Con el átomo libre,} el primero sale en 41 eV y los otros no aparecen.
+\item \textbf{Con la dispersión en toda la lámina,} las veces que haga falta, el cambio va a 60 eV. El valor depende mucho del potencial elegido entre los átomos, así que no lo contamos como predicción.
+\item \textbf{La altura no es comparable.} Los valores del artículo llegan a $\pm$1 y el texto no explica la escala. Nuestro máximo es 0,64, y multiplicamos las curvas para que quepan en el mismo gráfico.
+\end{itemize}
+
+En 47 eV la fase está lejos de cero, y cada punta tiene un color. Cerca de 55 eV la fase es un múltiplo de $\pi$, y los colores cambian de naturaleza:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-2.05,xmax=2.05,ymin=-2.05,ymax=2.05,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-24.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=1.456,ymax=1.951] {../paper-pictures/arpes-25.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-26.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-27.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-1.951,ymax=-1.456] {../paper-pictures/arpes-28.png};
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-29.png};
+\addplot[color=ink0,line width=0.42pt] coordinates {(-1.475,-0.851) (0,-1.703) (1.475,-0.851) (1.475,0.851) (0,1.703) (-1.475,0.851) (-1.475,-0.851)};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-2.05,xmax=2.05,ymin=-2.05,ymax=2.05,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-30.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=1.456,ymax=1.951] {../paper-pictures/arpes-31.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-32.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-33.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-1.951,ymax=-1.456] {../paper-pictures/arpes-34.png};
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-35.png};
+\addplot[color=ink0,line width=0.42pt] coordinates {(-1.475,-0.851) (0,-1.703) (1.475,-0.851) (1.475,0.851) (0,1.703) (-1.475,0.851) (-1.475,-0.851)};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Luz circular a la izquierda menos a la derecha (Figs. 3(a) y 4(d) del artículo). Fotones de 47 eV. 0,5 eV bajo el cruce. Fase cero: solo los vecinos. 0,5 eV bajo el cruce, 55 eV de energía cinética.}
+\end{figure}
+
+Las bandas a lo largo de K–M–K$^\prime$ muestran el paso:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize 47 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-1.05,xmax=1.05,ymin=-0.85,ymax=0.35,xlabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={E desde el cruce (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-1.005,xmax=-0.698,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-36.png};
+\addplot graphics[xmin=0.698,xmax=1.005,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-37.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize 60 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-1.05,xmax=1.05,ymin=-0.85,ymax=0.35,xlabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={E desde el cruce (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-1.005,xmax=-0.698,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-38.png};
+\addplot graphics[xmin=0.698,xmax=1.005,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-39.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize 90 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-1.05,xmax=1.05,ymin=-0.85,ymax=0.35,xlabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={E desde el cruce (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-1.005,xmax=-0.698,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-40.png};
+\addplot graphics[xmin=0.698,xmax=1.005,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-41.png};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Bandas a lo largo de K–M–K$^\prime$, luz circular a la izquierda menos a la derecha, por energía del fotón (Fig. 3(c)). 47 eV. 60 eV. 90 eV.}
+\end{figure}
+
+\section{Cuando aparecen los vecinos}
+
+En 60 eV la señal de la fase casi desaparece. Lo que queda viene del electrón que choca con los átomos vecinos antes de salir, el efecto Daimon~\cite{daimon1993,boban2025}. En el programa, la onda que sale $\mathbf D_0$ encuentra a los otros átomos una vez, o las veces que haga falta~\cite{beeby1968}:
+
+\begin{equation}\label{eq:scatter}
+\mathbf D = \mathbf D_0\,(1+G\,t) \quad\text{o}\quad \mathbf D = \mathbf D_0\,(1-G\,t)^{-1}, \qquad t_\ell = i\,\sin\delta_\ell\,e^{i\delta_\ell}
+\end{equation}
+
+$G$ lleva la onda de un átomo a otro, y $t_\ell$ dice cómo la desvía cada átomo. El potencial entre los átomos junta las nubes de los vecinos~\cite{mattheiss1964}. Con fase cero y solo los primeros vecinos, cada punta queda con dos mitades de colores opuestos, y se invierten al cruzar el punto K en energía, como en las Figs. 3(c) y 4 del artículo:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize 0,3 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.60cm,xmin=-0.24,xmax=0.24,ymin=-0.24,ymax=0.24,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-0.247,ymax=0.247] {../paper-pictures/arpes-42.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize 0,1 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.60cm,xmin=-0.24,xmax=0.24,ymin=-0.24,ymax=0.24,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-0.247,ymax=0.247] {../paper-pictures/arpes-43.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize $-$0,1 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.60cm,xmin=-0.24,xmax=0.24,ymin=-0.24,ymax=0.24,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-0.247,ymax=0.247] {../paper-pictures/arpes-44.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize $-$0,3 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.60cm,xmin=-0.24,xmax=0.24,ymin=-0.24,ymax=0.24,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-0.247,ymax=0.247] {../paper-pictures/arpes-45.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize $-$0,5 eV}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.60cm,xmin=-0.24,xmax=0.24,ymin=-0.24,ymax=0.24,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-0.247,ymax=0.247] {../paper-pictures/arpes-46.png};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Los colores que vienen de los vecinos, de arriba abajo del cruce (Fig. 4(c)). 0,3 eV. 0,1 eV. $-$0,1 eV. $-$0,3 eV. $-$0,5 eV.}
+\end{figure}
+
+\begin{quote}\footnotesize En la IDE: \textbf{Estudio > Fotoemisión (ARPES) > Dispersión en los otros átomos}. Viene apagada.\end{quote}
+
+\section{Con la luz en el plano de K}
+
+Si la luz viene a lo largo de $\Gamma$–K, dos puntas quedan en su plano. Allí, por simetría, las dos manos dan casi lo mismo, y la punta pierde el color:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-2.05,xmax=2.05,ymin=-2.05,ymax=2.05,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-47.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=1.456,ymax=1.951] {../paper-pictures/arpes-48.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-49.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-50.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-1.951,ymax=-1.456] {../paper-pictures/arpes-51.png};
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-52.png};
+\addplot[color=ink0,line width=0.42pt] coordinates {(-1.475,-0.851) (0,-1.703) (1.475,-0.851) (1.475,0.851) (0,1.703) (-1.475,0.851) (-1.475,-0.851)};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=6.00cm,xmin=-2.05,xmax=2.05,ymin=-2.05,ymax=2.05,xlabel={kx (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={ky (\AA{}\textsuperscript{$-$}\textsuperscript{1})},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-53.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=1.456,ymax=1.951] {../paper-pictures/arpes-54.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=0.604,ymax=1.099] {../paper-pictures/arpes-55.png};
+\addplot graphics[xmin=-1.723,xmax=-1.228,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-56.png};
+\addplot graphics[xmin=-0.247,xmax=0.247,ymin=-1.951,ymax=-1.456] {../paper-pictures/arpes-57.png};
+\addplot graphics[xmin=1.228,xmax=1.723,ymin=-1.099,ymax=-0.604] {../paper-pictures/arpes-58.png};
+\addplot[color=ink0,line width=0.42pt] coordinates {(-1.475,-0.851) (0,-1.703) (1.475,-0.851) (1.475,0.851) (0,1.703) (-1.475,0.851) (-1.475,-0.851)};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Con la luz en el plano de dos puntas (Fig. 9(a,b)). Fase $-$$\pi$/2. Fase +$\pi$/2.}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Punta izquierda}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-0.15,xmax=0.15,ymin=-0.85,ymax=0.35,xlabel={k desde la punta (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={E desde el cruce (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.154,xmax=0.154,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-59.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize En el plano de la luz}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-0.15,xmax=0.15,ymin=-0.85,ymax=0.35,xlabel={k desde la punta (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={E desde el cruce (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.154,xmax=0.154,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-60.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Punta derecha}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-0.15,xmax=0.15,ymin=-0.85,ymax=0.35,xlabel={k desde la punta (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={E desde el cruce (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.154,xmax=0.154,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-61.png};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Bandas en tres puntas, fotones de 90 eV (Fig. 9(c–e)). Punta izquierda. En el plano de la luz. Punta derecha.}
+\end{figure}
+
+Es el patrón de la Fig. 9 del artículo, medido en el ALS con 90 eV.
+
+\section{El grafeno como patrón}
+
+Esta es la idea central del artículo. Si la sección eficaz del grafeno es conocida, medir el grafeno y otro material en el mismo aparato elimina el detector y el haz de la cuenta:
+
+\begin{equation}\label{eq:gauge}
+\left(\frac{d\sigma}{d\Omega}\right)_{X} = \frac{I_X}{I_{\text{Gr}}}\left(\frac{d\sigma}{d\Omega}\right)_{\text{Gr}}
+\end{equation}
+
+Calculamos la sección eficaz del grafeno en la geometría de la línea I05 de Diamond, con luz a 50$^\circ$ de la normal, sumada en un disco de 0,2 \AA{}\textsuperscript{$-$}\textsuperscript{1} alrededor de K. Después rehicimos la cuenta del artículo con sus intensidades:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Sección eficaz del grafeno}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=28,xmax=84,ymin=0,ymax=1.08,xlabel={Energía cinética (eV)},ylabel={Tamaño (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(29.7,0.992) (31.7,1) (33.7,0.994) (35.7,0.982) (37.7,0.888) (39.7,0.669) (41.7,0.303) (43.7,0.082) (45.7,0.277) (47.7,0.453) (49.7,0.458) (51.7,0.373) (53.7,0.258) (55.7,0.171) (57.7,0.117) (59.7,0.099) (61.7,0.063) (63.7,0.052) (65.7,0.049) (67.7,0.044) (69.7,0.038) (71.7,0.038) (73.7,0.037) (75.7,0.036) (77.7,0.035) (79.7,0.035) (81.7,0.03)};
+\addplot[color=ink2,line width=1.08pt,dashed] coordinates {(29.7,0.126) (31.7,0.179) (33.7,0.27) (35.7,0.377) (37.7,0.485) (39.7,0.587) (41.7,0.678) (43.7,0.758) (45.7,0.824) (47.7,0.878) (49.7,0.92) (51.7,0.952) (53.7,0.975) (55.7,0.99) (57.7,0.998) (59.7,1) (61.7,0.997) (63.7,0.99) (65.7,0.979) (67.7,0.966) (69.7,0.95) (71.7,0.933) (73.7,0.914) (75.7,0.894) (77.7,0.873) (79.7,0.851) (81.7,0.83)};
+\addplot[only marks,mark=*,mark size=1.6pt,color=ink1] coordinates {(29.7,0.924) (31.7,0.93) (33.7,0.92) (35.7,0.909) (37.7,0.823) (39.7,0.639) (41.7,0.315) (43.7,0.132) (45.7,0.32) (47.7,0.484) (49.7,0.496) (51.7,0.408) (53.7,0.307) (55.7,0.227) (57.7,0.164) (59.7,0.114) (61.7,0.0705) (63.7,0.0602) (65.7,0.0602) (67.7,0.0539) (69.7,0.0508) (71.7,0.0477) (73.7,0.0477) (75.7,0.0477) (77.7,0.0477) (79.7,0.0477) (81.7,0.0477)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, ondas medidas\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, átomo libre (- -)\quad \textcolor{ink1}{$\bullet$}~el artículo, Fig. 12(c)}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Haz y detector, $\chi$$\cdot$I}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=28,xmax=84,ymin=0,ymax=1.08,xlabel={Energía cinética (eV)},ylabel={Razón (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(29.7,0.489) (31.7,0.501) (33.7,0.391) (35.7,0.215) (37.7,0.186) (39.7,0.17) (41.7,0.275) (43.7,0.97) (45.7,0.437) (47.7,0.316) (49.7,0.276) (51.7,0.341) (53.7,0.392) (55.7,0.449) (57.7,0.448) (59.7,0.53) (61.7,0.71) (63.7,0.755) (65.7,0.676) (67.7,0.715) (69.7,0.857) (71.7,0.887) (73.7,1) (75.7,0.844) (77.7,0.789) (79.7,0.726) (81.7,0.681)};
+\addplot[only marks,mark=*,mark size=1.6pt,color=ink1] coordinates {(29.7,0.22) (31.7,0.269) (33.7,0.224) (35.7,0.08567) (37.7,0.05565) (39.7,0.04343) (41.7,0.184) (43.7,0.833) (45.7,0.283) (47.7,0.152) (49.7,0.103) (51.7,0.151) (53.7,0.179) (55.7,0.204) (57.7,0.2) (59.7,0.373) (61.7,0.664) (63.7,0.759) (65.7,0.647) (67.7,0.721) (69.7,0.967) (71.7,0.938) (73.7,1) (75.7,0.888) (77.7,0.761) (79.7,0.719) (81.7,0.684)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB\quad \textcolor{ink1}{$\bullet$}~el artículo, Fig. 12(d)}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Sección eficaz del indeneno}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=36,xmax=84,ymin=0,ymax=1.3,xlabel={Energía cinética (eV)},ylabel={Tamaño (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(35.7,1.827) (37.7,1.166) (39.7,0.603) (41.7,0.161) (43.7,0.153) (45.7,0.217) (47.7,0.471) (49.7,0.799) (51.7,1) (53.7,0.937) (55.7,0.669) (57.7,0.355) (59.7,0.126) (61.7,0.09758) (63.7,0.146) (65.7,0.241) (67.7,0.213) (69.7,0.239) (71.7,0.242) (73.7,0.215) (75.7,0.348) (77.7,0.401) (79.7,0.4) (81.7,0.399)};
+\addplot[only marks,mark=*,mark size=1.6pt,color=ink1] coordinates {(37.7,1.075) (39.7,0.76) (41.7,0.387) (43.7,0.26) (45.7,0.404) (47.7,0.604) (49.7,0.858) (51.7,1) (53.7,0.996) (55.7,0.83) (57.7,0.587) (59.7,0.319) (65.7,0.311) (67.7,0.288) (69.7,0.275) (71.7,0.288) (73.7,0.277) (75.7,0.338) (77.7,0.392) (79.7,0.391) (81.7,0.391)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB\quad \textcolor{ink1}{$\bullet$}~el artículo, Fig. 12(f)}\end{minipage}
+\caption{El grafeno como patrón (Fig. 12). Sección eficaz del grafeno. Haz y detector, $\chi$$\cdot$I. Sección eficaz del indeneno.}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Grafeno:} nuestra curva queda, en promedio, a 0,03 de la curva del artículo, en una escala de 0 a 1. Con el átomo libre la diferencia es 0,69.
+\item \textbf{Haz y detector:} el pico en 43,7 eV y la subida después de 60 eV salen en los dos. Los niveles difieren porque el cero de los ejes de las Figs. 12(a) y 12(b) no está impreso.
+\item \textbf{Indeneno:} la sección eficaz sale con el máximo cerca de 52 eV y el mínimo cerca de 62 eV, como en el artículo.
+\item \textbf{Una elección nuestra:} el artículo no dice de qué lado de K llega la luz. Uno de los lados da su curva y el otro no. Usamos el que la da.
+\end{itemize}
+
+Las bandas del grafeno en esa geometría, con luz lineal:
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=-0.15,xmax=0.15,ymin=-0.85,ymax=0.35,xlabel={k desde la punta (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={E desde el cruce (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.154,xmax=0.154,ymin=-0.862,ymax=0.362] {../paper-pictures/arpes-62.png};
+\end{axis}\end{tikzpicture}
+\caption{Bandas del grafeno en K, luz lineal. Fotones de 60 eV a 50$^\circ$ de la normal.}
+\end{figure}
+
+\textbf{Lo que no se calculó:} las bandas del indeneno, de la Fig. 6(a). El artículo no da un modelo para ellas, y no quisimos inventar uno.
+
+\section{Ruido y partes}
+
+El artículo limpia los mapas separando cada uno en partes, de la más fuerte a la más débil, con la descomposición en valores singulares:
+
+\begin{equation}\label{eq:svd}
+I(\varphi,k) = \sum_n s_n\,u_n(\varphi)\,v_n(k)
+\end{equation}
+
+Hicimos lo mismo con \textbf{nuestro} mapa y ruido generado en la computadora, en 41 giros de la muestra:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Simulado, con ruido}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-0.45,xmax=0.45,ymin=-20,ymax=20,xlabel={k desde K (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={Giro ($^\circ$)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.458,xmax=0.458,ymin=-20.5,ymax=20.5] {../paper-pictures/arpes-63.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Dos partes}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-0.45,xmax=0.45,ymin=-20,ymax=20,xlabel={k desde K (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={Giro ($^\circ$)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.458,xmax=0.458,ymin=-20.5,ymax=20.5] {../paper-pictures/arpes-64.png};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering{\footnotesize Ocho partes}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=3.6cm,height=3.30cm,xmin=-0.45,xmax=0.45,ymin=-20,ymax=20,xlabel={k desde K (\AA{}\textsuperscript{$-$}\textsuperscript{1})},ylabel={Giro ($^\circ$)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot graphics[xmin=-0.458,xmax=0.458,ymin=-20.5,ymax=20.5] {../paper-pictures/arpes-65.png};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{Un mapa separado en partes (Fig. 7(a)). Simulado, con ruido. Dos partes. Ocho partes.}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=0,xmax=42,ymin=60,ymax=101,xlabel={Partes},ylabel={Parecido (\%)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(1,74.64) (2,93.13) (3,97.57) (4,98.42) (5,98.74) (6,98.89) (7,99) (8,99.09) (9,99.16) (10,99.23) (11,99.3) (12,99.36) (13,99.41) (14,99.46) (15,99.51) (16,99.55) (17,99.6) (18,99.64) (19,99.68) (20,99.71) (21,99.74) (22,99.77) (23,99.8) (24,99.82) (25,99.84) (26,99.86) (27,99.88) (28,99.9) (29,99.91) (30,99.93) (31,99.94) (32,99.95) (33,99.96) (34,99.97) (35,99.98) (36,99.98) (37,99.99) (38,99.99) (39,100) (40,100) (41,100)};
+\addplot[only marks,mark=*,mark size=1.3pt,color=ink0] coordinates {(1,74.64) (2,93.13) (3,97.57) (4,98.42) (5,98.74) (6,98.89) (7,99) (8,99.09) (9,99.16) (10,99.23) (11,99.3) (12,99.36) (13,99.41) (14,99.46) (15,99.51) (16,99.55) (17,99.6) (18,99.64) (19,99.68) (20,99.71) (21,99.74) (22,99.77) (23,99.8) (24,99.82) (25,99.84) (26,99.86) (27,99.88) (28,99.9) (29,99.91) (30,99.93) (31,99.94) (32,99.95) (33,99.96) (34,99.97) (35,99.98) (36,99.98) (37,99.99) (38,99.99) (39,100) (40,100) (41,100)};
+\end{axis}\end{tikzpicture}
+\caption{Cuánto guardan las primeras partes.}
+\end{figure}
+
+En nuestro caso, dos partes ya guardan el 93\% de la imagen y ocho guardan el 99\%. En la medida hacen falta ocho para pasar del 90\%. Un mapa de verdad tiene más detalle que nuestro ruido.
+
+\section{El código}
+
+Un programa corto, con cada paso de esta página:
+
+\begin{footnotesize}\begin{verbatim}
+# arpes-short.velo - from the sheet of graphene to what the detector sees, step by step
+#   velo run --release papers/arpes-short.velo
+use tightbinding as tb
+use "./arpes-graphene.velo" { sheet, system, corners, turned, K }
+
+let sys = system()
+
+# 1. the carbon atom, from its six electrons alone
+let atom = tb.solve_atom(6)
+print("2p level of the free atom:", (atom.shells["2p"].e * tb.HARTREE).toFixed(3), "eV")
+
+# 2. the two waves that light makes from its 2p orbital: s (g) and d (f), and the phase between them
+for e in [20, 30, 40, 50, 60] {
+  let w = tb.photo_channels("C", "p", e, {wave: "atom"})
+  let [g, f] = [Math.abs(w.g).toFixed(2), Math.abs(w.f).toFixed(2)]
+  print(e, "eV: |g| =", g, " |f| =", f, " phase =", w.shift.toFixed(2)) }
+
+# 3. the horseshoe: electrons 1.35 eV below the crossing, linear light 45 degrees from the normal
+let light = {photon: 34.4, work: 4.4, incidence: 45.0, azimuth: 90.0, light: "p"}
+let camera = tb.camera(sys, light + {wave: "measured"})
+let at = turned(corners()[1])
+let shine = (x, y) => {
+  let [kx, ky] = at(x, y)
+  var sum = 0.0
+  for s in tb.seen(sys, camera, sys.levels, 0.0, kx, ky, ["p"], [-1.8, -0.9]) {
+    sum += s.i[0] * Math.exp(-0.5 * ((s.e + 1.35) / 0.12) ** 2) }
+  return sum }
+let rows = [0.3, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3].map(y =>
+  Array.from({length: 29}, (_, i) => shine(K - 0.35 + 0.025 * i, y)))
+let top = Math.max(...rows.flat())
+for row in rows { print(row.map(x => " .:-=+*#%@"[Math.floor(9.99 * Math.sqrt(x / top))]).join("")) }
+
+# 4. circular light: left minus right, at one corner of the zone
+for e in [28, 36, 47, 60] {
+  let hands = tb.camera(sys, {photon: e + 4.4, incidence: 65.0, azimuth: 0.0, wave: "measured"})
+  let k = corners()[1].map(x => x * 0.95)
+  let both = ["left", "right"]
+  let s = tb.seen(sys, hands, sys.levels, 0.0, k[0], k[1], both, [-1.5, -0.05])[0]
+  print(e, "eV:", ((s.i[0] - s.i[1]) / (s.i[0] + s.i[1])).toFixed(2)) }
+\end{verbatim}\end{footnotesize}
+
+\begin{quote}\footnotesize En la IDE, abra \textbf{Estudio}, active \textbf{Fotoemisión (ARPES)} y corra. El resultado trae las bandas como las ve el detector y un mapa en una energía. Fotón, luz, ángulos, onda y dispersión están en \textbf{Opciones}. Viene apagada, y sin ella nada cambia en los otros estudios. En el archivo del proyecto es \texttt{study.arpes}.\end{quote}
+
+El programa que hizo todos los números de la página es \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/arpes.velo}{papers/arpes.velo}.
+
+\section{Lo que esta comparación muestra y lo que no}
+
+\begin{itemize}
+\item \textbf{Muestra} que las bandas y la interferencia entre los átomos, junto con las ondas medidas, repiten los mapas y la curva de calibración del artículo.
+\item \textbf{Muestra} que el átomo resuelto aquí es exacto para un átomo: sus energías son iguales a las del NIST.
+\item \textbf{No muestra} que se pueda prescindir del experimento. El mínimo en 43 eV y los cambios en 55 y 62 eV no salen del átomo libre, y la dispersión en la lámina no los recupera con seguridad.
+\item \textbf{Nuestro grafeno está solo.} El de ellos está sobre carburo de silicio, con hidrógeno o indio debajo.
+\item \textbf{Los puntos medidos} se leyeron de imágenes, con un error de unos pocos por ciento de la altura de cada gráfico.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{schmitt2026} C. Schmitt, H. Kirschner, J. Erhardt, L. Gehrig, P. Keßler, K. Strauß, M. Spring, B. Liu, S. Enzner, A. Gottwald, V. Feyer, T. Kim, C. Cacho, C. Jozwiak, A. Bostwick, E. Rotenberg, L. Plucinski, F. S. Tautz, R. Claessen, S. Soubatch \& S. Moser. Turning graphene into an intensity gauge for Angle-Resolved Photoemission Spectroscopy. \emph{Phys. Rev. Research} \textbf{8}, 043081 (2026). \href{https://doi.org/10.1103/7ddz-xy1y}{doi:10.1103/7ddz-xy1y}
+\bibitem{goldberg1981} S. M. Goldberg, C. S. Fadley \& S. Kono. Photoionization cross-sections for atomic orbitals with random and fixed spatial orientation. \emph{J. Electron Spectrosc. Relat. Phenom.} \textbf{21}, 285 (1981). \href{https://doi.org/10.1016/0368-2048(81)85067-0}{doi:10.1016/0368-2048(81)85067-0}
+\bibitem{kern2023} C. S. Kern, A. Haags, L. Egger, X. Yang, H. Kirschner, S. Wolff, T. Seyller, A. Gottwald, M. Richter, U. De Giovannini, A. Rubio, M. G. Ramsey, F. C. Bocquet, S. Soubatch, F. S. Tautz, P. Puschnig \& S. Moser. Simple extension of the plane-wave final state in photoemission: Bringing understanding to the photon-energy dependence of two-dimensional materials. \emph{Phys. Rev. Research} \textbf{5}, 033075 (2023). \href{https://doi.org/10.1103/PhysRevResearch.5.033075}{doi:10.1103/PhysRevResearch.5.033075}
+\bibitem{vosko1980} S. H. Vosko, L. Wilk \& M. Nusair. Accurate spin-dependent electron liquid correlation energies for local spin density calculations: a critical analysis. \emph{Can. J. Phys.} \textbf{58}, 1200 (1980). \href{https://doi.org/10.1139/p80-159}{doi:10.1139/p80-159}
+\bibitem{kotochigova1997} S. Kotochigova, Z. H. Levine, E. L. Shirley, M. D. Stiles \& C. W. Clark. Local-density-functional calculations of the energy of atoms. \emph{Phys. Rev. A} \textbf{55}, 191 (1997). \href{https://doi.org/10.1103/PhysRevA.55.191}{doi:10.1103/PhysRevA.55.191}
+\bibitem{hara1967} S. Hara. The Scattering of Slow Electrons by Hydrogen Molecules. \emph{J. Phys. Soc. Jpn.} \textbf{22}, 710 (1967). \href{https://doi.org/10.1143/JPSJ.22.710}{doi:10.1143/JPSJ.22.710}
+\bibitem{cooper1962} J. W. Cooper. Photoionization from Outer Atomic Subshells. A Model Study. \emph{Phys. Rev.} \textbf{128}, 681 (1962). \href{https://doi.org/10.1103/PhysRev.128.681}{doi:10.1103/PhysRev.128.681}
+\bibitem{shirley1995} E. L. Shirley, L. J. Terminello, A. Santoni \& F. J. Himpsel. Brillouin-zone-selection effects in graphite photoelectron angular distributions. \emph{Phys. Rev. B} \textbf{51}, 13614 (1995). \href{https://doi.org/10.1103/PhysRevB.51.13614}{doi:10.1103/PhysRevB.51.13614}
+\bibitem{daimon1993} H. Daimon, T. Nakatani, S. Imada, S. Suga, Y. Kagoshima \& T. Miyahara. Strong Circular Dichroism in Photoelectron Diffraction from Nonchiral, Nonmagnetic Material—Direct Observation of Rotational Motion of Electrons. \emph{Jpn. J. Appl. Phys.} \textbf{32}, L1480 (1993). \href{https://doi.org/10.1143/JJAP.32.L1480}{doi:10.1143/JJAP.32.L1480}
+\bibitem{boban2025} H. Boban, M. Qahosh, X. Hou, T. Sobol, E. Beyer, M. Szczepanik, D. Baranowski, S. Mearini, V. Feyer, Y. Mokrousov, K. Jin, T. Wichmann, J. Martinez-Castro, M. Ternes, F. S. Tautz, F. Lüpke, C. M. Schneider, J. Henk \& L. Plucinski. Scattering makes a difference in circular dichroic angle-resolved photoemission. \emph{Phys. Rev. B} \textbf{111}, 115127 (2025). \href{https://doi.org/10.1103/PhysRevB.111.115127}{doi:10.1103/PhysRevB.111.115127}
+\bibitem{beeby1968} J. L. Beeby. The diffraction of low-energy electrons by crystals. \emph{J. Phys. C} \textbf{1}, 82 (1968).
+\bibitem{mattheiss1964} L. F. Mattheiss. Energy Bands for Solid Argon. \emph{Phys. Rev.} \textbf{133}, A1399 (1964). \href{https://doi.org/10.1103/PhysRev.133.A1399}{doi:10.1103/PhysRev.133.A1399}
+\end{thebibliography}
+\end{document}

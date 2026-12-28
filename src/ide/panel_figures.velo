@@ -411,7 +411,7 @@ fn frame_key() = [fig.what, fig.from, fig.to, fig.steps, S.results_of.length, JS
 fn values_() = Array.from({length: fig.steps}, (_, i) => Number((fig.from + (fig.to - fig.from) * i / (fig.steps - 1)).toFixed(8)))
 async fn calculate() {
   let x = values_()
-  let quiet = {bands: {on: false}, dos: {on: false}, masses: {on: false}, map: {on: false}, optics: {on: false}, topology: {on: false}, transport: {on: false}, energy: {on: false}, relax: {on: false}, eos: {on: false}, elastic: {on: false}, phonons: {on: false}, sweep: {on: false}, charges: {on: true}}
+  let quiet = {bands: {on: false}, dos: {on: false}, masses: {on: false}, map: {on: false}, arpes: {on: false}, optics: {on: false}, topology: {on: false}, transport: {on: false}, energy: {on: false}, relax: {on: false}, eos: {on: false}, elastic: {on: false}, phonons: {on: false}, sweep: {on: false}, charges: {on: true}}
   let configs = x.map(v => { let c = swept(S.config, fig.what, v)
     c.study = (c.study ?? {}) + quiet + {states: ((c.study ?? {}).states ?? {}) + {on: true}}
     return c })

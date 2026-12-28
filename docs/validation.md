@@ -61,3 +61,16 @@ The last value does not agree. The straight line of the paper's own Fig. 10 give
 | Magnetic energy of 5-Z, 8-Z, 13-Z (meV) | -34.0, -5.5, -22.8 | -33.4, 2.2, -4.4 | 5-Z only |
 
 The energies of the even zigzag ribbons and the magnetism of 6-Z, 8-Z and 15-Z do not agree.
+
+`papers/arpes.velo` repeats the graphene part of a photoemission experiment by C. Schmitt et al. ([Phys. Rev. Research 8, 043081 (2026)](https://doi.org/10.1103/7ddz-xy1y), CC BY 4.0). [The page](https://iagolirapasssos.github.io/vello-tb/arpes/) has every figure. The points of the paper were read by us from its graphs.
+
+| Photoemission | Reference | VelloTB | Uses their data |
+|---|---|---|---|
+| Total energy of the carbon atom (hartree), [NIST](https://doi.org/10.1103/PhysRevA.55.191) | -37.425749 | -37.425749 | no |
+| Waves of a hydrogen-like orbital, ratio d/s at 50 eV (exact integral) | 2.8590 | 2.8612 | no |
+| Circular dichroism changes sign at (eV), free atom | 32, 55, 62 | 41 | no |
+| The same, with the measured waves | 32, 55, 62 | 32, 55, 62 | yes, the phase |
+| Cross section of graphene at the beamline I05, mean difference on a scale from 0 to 1 | | 0.03 | yes, the waves |
+| The same, free atom | | 0.69 | no |
+
+The minimum of the s wave near 43 eV does not come from a free atom, nor from scattering in the sheet as it is done here. For quantitative work with graphene use `wave: measured`.

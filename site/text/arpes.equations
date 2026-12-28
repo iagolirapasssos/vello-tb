@@ -1,0 +1,44 @@
+[energy]
+E_{\text{kin}} = h\nu - W - |E|, \qquad k_f = \frac{\sqrt{2mE_{\text{kin}}}}{\hbar}, \qquad \mathbf k_{f\parallel} = \mathbf k + \mathbf G
+
+[measured]
+I \propto \chi(k_f)\;I_{\text{ph}}(h\nu)\;\frac{d\sigma}{d\Omega}
+
+[secular]
+H(\mathbf k)\,\mathbf c = E\,\mathbf c, \qquad H(\mathbf k) = \begin{pmatrix} 0 & -t\,h(\mathbf k) \\ -t\,h^*(\mathbf k) & 0 \end{pmatrix}, \qquad h(\mathbf k) = \sum_{j=1}^{3} e^{i\mathbf k\cdot\mathbf n_j}
+
+[intensity]
+\frac{d\sigma}{d\Omega} \propto \left|\;\sum_a c_a(\mathbf k)\,e^{-i\mathbf k_f\cdot\mathbf r_a}\;\boldsymbol\epsilon\cdot\mathbf M_a(\mathbf k_f)\right|^2
+
+[dipole]
+\mathbf M_a(\mathbf k_f) = \sum_{\ell=\ell_0\pm1} (-i)^{\ell}\,e^{i\delta_\ell}\,R_\ell(E)\sum_m Y_{\ell m}(\hat{\mathbf k}_f)\,\langle Y_{\ell m}|\,\hat{\mathbf r}\,|Y_{\ell_0m_0}\rangle
+
+[radial]
+R_{\ell_0+1} = \frac{4\pi}{k}\int_0^\infty w_{\ell_0+1}\left(\frac{du}{dr}-\frac{\ell_0+1}{r}u\right)dr, \qquad R_{\ell_0-1} = \frac{4\pi}{k}\int_0^\infty w_{\ell_0-1}\left(\frac{du}{dr}+\frac{\ell_0}{r}u\right)dr
+
+[atom]
+\left[-\frac12\frac{d^2}{dr^2}+\frac{\ell(\ell+1)}{2r^2}-\frac{Z}{r}+\int\frac{n(\mathbf r')}{|\mathbf r-\mathbf r'|}\,d^3r'+V_{xc}(n)\right]u = \varepsilon\,u
+
+[wave]
+-\frac12 w_\ell''+\left[V(r)+\frac{\ell(\ell+1)}{2r^2}\right]w_\ell = E\,w_\ell, \qquad w_\ell(r)\to\sin\!\left(kr-\tfrac{\ell\pi}{2}+\delta_\ell\right)
+
+[exchange]
+V_x = -\frac{2k_F}{\pi}\left[\frac12+\frac{1-\eta^2}{4\eta}\ln\left|\frac{1+\eta}{1-\eta}\right|\right], \qquad k_F=(3\pi^2n)^{1/3}, \qquad \eta = \frac{\sqrt{2E+k_F^2}}{k_F}
+
+[cloud]
+\rho(r) \propto Z^5\,r^2\,e^{-Zr/a_0}
+
+[light]
+\boldsymbol\epsilon_{\pm} = \frac{\boldsymbol\epsilon_p \pm i\,\boldsymbol\epsilon_s}{\sqrt2}, \qquad A_{CD} = \frac{I_{\text{left}}-I_{\text{right}}}{I_{\text{left}}+I_{\text{right}}}
+
+[sine]
+I_{\text{left}}-I_{\text{right}} \;\propto\; |g|\,|f|\,\sin\Delta\sigma
+
+[scatter]
+\mathbf D = \mathbf D_0\,(1+G\,t) \quad\text{or}\quad \mathbf D = \mathbf D_0\,(1-G\,t)^{-1}, \qquad t_\ell = i\,\sin\delta_\ell\,e^{i\delta_\ell}
+
+[gauge]
+\left(\frac{d\sigma}{d\Omega}\right)_{X} = \frac{I_X}{I_{\text{Gr}}}\left(\frac{d\sigma}{d\Omega}\right)_{\text{Gr}}
+
+[svd]
+I(\varphi,k) = \sum_n s_n\,u_n(\varphi)\,v_n(k)

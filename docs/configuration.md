@@ -105,6 +105,34 @@ In a program, `tb.read_values(text)` gives the same model and `tb.write_values(m
 - `study.fan`: `{on: false, at: gamma, from: 0, to: auto, points: 61}`. The levels at one point of the zone (`gamma`, `valley` for a carbon nanotube, or `[k1, k2, k3]`) while the magnetic field goes from `from` to `to`, in tesla.
 - `study.kp`: `{on: false, order: 2, waves: auto}`. For one carbon nanotube, one cell long: the bands of the k·p theory of [Ajiki and Ando (1996)](https://doi.org/10.1143/JPSJ.65.505), to first or second order, over the tight-binding ones.
 
+## Photoemission (ARPES)
+
+`study.arpes`, for sheets in the xy plane, off by default. It gives the bands along the path and a map at one energy, with the intensity that a detector would see. With every key at its usual value:
+
+```yaml
+study:
+  arpes:
+    on: false
+    photon: 50         # eV
+    work: 4.4          # work function, eV
+    light: p           # p, s, left, right, dichroism (left minus right), or a vector [x, y, z]
+    incidence: 65      # degrees from the normal
+    azimuth: 0         # degrees from x, the side the light goes to
+    wave: atom         # atom, measured (carbon in graphene), hydrogen, plane
+    charge: 2.8        # for wave: hydrogen
+    scatter: none      # none, near (first neighbours, once), layer (all of them, any number of times)
+    inner: 0           # inner potential, eV
+    escape: 6          # escape length, angstrom
+    width: 0.08        # resolution, eV
+    temperature: 300   # K
+    energy: auto       # of the map, from the Fermi level; auto is 1 eV below the filled bands
+    center: auto       # G, K, M... or [k1, k2, k3]; auto is the top of the filled bands
+    span: auto         # side of the map, 1/angstrom
+    points: 61         # on each side of the map
+```
+
+`atom` solves each atom with density functional theory and takes the wave that leaves from its potential. `measured` uses the sizes and phases that C. Schmitt et al. found for graphene ([Phys. Rev. Research 8, 043081](https://doi.org/10.1103/7ddz-xy1y)). [The article](https://iagolirapasssos.github.io/vello-tb/arpes/) explains each part and compares it with the experiment.
+
 ## Sheets with two kinds of carbon
 
 `{kind: crystal, prototype: penta}` is penta-graphene, with `a: 3.64`, `u: 0.1302` (where the outer atoms are) and `height: 0.6`. `elements: [C1, C2]` lets a model treat the two kinds of carbon apart.

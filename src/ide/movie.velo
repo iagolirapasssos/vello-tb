@@ -216,7 +216,7 @@ pub async fn gif_of(shots, samples, w: int, h: int, fps: float, on_part) {
 }
 
 # ---------- PNG ----------
-let CRC = Array.from({length: 256}, (_, n) => { var c = n
+pub let CRC = Array.from({length: 256}, (_, n) => { var c = n
   for _ in 0..8 { c = (c & 1) == 1 ? -306674912 ^ ((c >> 1) & 0x7FFFFFFF) : (c >> 1) & 0x7FFFFFFF }
   return c })
 # writes the dots per inch into a PNG file, so that a paper prints it at its size
