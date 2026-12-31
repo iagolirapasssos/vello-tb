@@ -1,0 +1,16 @@
+[ks]
+\left[-\frac{\hbar^2}{2m}\nabla^2+V_\mathrm{ps}+V_\mathrm{H}[n]+V_\mathrm{xc}[n]\right]\psi_{n\mathbf k}=E_{n\mathbf k}\,\psi_{n\mathbf k},\qquad n(\mathbf r)=\sum_{n\mathbf k}f_{n\mathbf k}\,|\psi_{n\mathbf k}(\mathbf r)|^2
+[tb]
+H=\sum_{\langle ij\rangle}t(d_{ij})\left(|i\rangle\langle j|+|j\rangle\langle i|\right)
+[hop]
+t(d)=t_0\,e^{-\beta\left(d/d_0-1\right)},\qquad t_0=-2.7\ \mathrm{eV},\quad \beta=3.37,\quad d_0=1.42\ \text{Å}
+[order]
+p^{(n)}_{ij}=2\,\mathrm{Re}\left(c^{*}_{ni}\,c_{nj}\,e^{ikR_{ij}}\right)
+[rule]
+\frac{dE_n}{d\varepsilon}=\sum_{\langle ij\rangle}p^{(n)}_{ij}\;\frac{dt}{dd}\bigg|_{d_{ij}}\frac{dd_{ij}}{d\varepsilon},\qquad \frac{dt}{dd}=-\frac{\beta}{d_0}\,t(d)>0
+[gap]
+\frac{dE_g}{d\varepsilon}=\sum_{\langle ij\rangle}\left(p^{(c)}_{ij}-p^{(v)}_{ij}\right)\frac{dt}{dd}\bigg|_{d_{ij}}\frac{dd_{ij}}{d\varepsilon}
+[energy]
+E(\varepsilon)=E_0+\frac{1}{2}\,Y_\mathrm{1D}\,L\,(\varepsilon-\varepsilon_0)^2+\frac{1}{6}\,\gamma\,(\varepsilon-\varepsilon_0)^3
+[mass]
+\frac{1}{m^*}=\pm\frac{1}{\hbar^2}\frac{d^2E}{dk^2}

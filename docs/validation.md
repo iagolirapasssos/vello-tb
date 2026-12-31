@@ -139,3 +139,7 @@ The minimum of the s wave near 43 eV does not come from a free atom, nor from sc
 | Height of the first step of the light, MoS2 (e²/h) | 0.39 | 2.22 (theory of a massive Dirac cone: 1.57) | no |
 | Bands of MoS2, Wannier model with 11 orbitals, distance to DFT (meV), [Ghosh et al. (2025)](https://doi.org/10.1103/PhysRevB.111.125203) | 40 | 33 | yes |
 | Shift current of the same model against our DFT, likeness from -1 to 1 | | 0.5 | in part |
+
+## Original study: strain in ribbons of opened C60
+
+`papers/strain/*.yaml` are the 20 inputs of [our article](https://iagolirapasssos.github.io/vello-tb/strain/), each with tight binding and DFT on the same atoms. `papers/strain-read.velo` puts the results together and `papers/strain-rule.velo` compares the slopes of 16 levels with a sum over bond orders. Six of the cases were repeated with GPAW: the gaps differ by 0.007 eV at most. The lattice constant of graphene is 2.490, 2.469 and 2.472 Å with 680, 850 and 1000 eV, so lengths of carbon need about 850 eV (the automatic cutoff is 820 eV).

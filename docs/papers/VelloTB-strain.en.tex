@@ -1,0 +1,931 @@
+% Made by scripts/papers.velo from site/text. Change it there.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,mathptmx,microtype,graphicx,booktabs,tabularx,pgfplots}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[colorlinks,linkcolor=ink0,citecolor=ink0,urlcolor=ink0]{hyperref}
+\pgfplotsset{compat=1.17}
+\definecolor{ink0}{HTML}{1B7F6E}
+\definecolor{ink1}{HTML}{C4561D}
+\definecolor{ink2}{HTML}{2F6FB3}
+\definecolor{ink3}{HTML}{8A5BB5}
+\definecolor{ink4}{HTML}{B8860B}
+\definecolor{ink5}{HTML}{B03A5B}
+\definecolor{ink6}{HTML}{4C4C4C}
+\setlength{\emergencystretch}{3em}
+\title{Strain in semiconducting nanoribbons of opened C\textsubscript{6}\textsubscript{0}: a bond-order rule checked with DFT}
+\author{Francisco Iago Lira Passos\\\small VelloTB $\cdot$ \url{https://iagolirapasssos.github.io/vello-tb/}}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We calculate how strain along the axis changes the bands of three semiconducting nanoribbons made of pieces of opened C\textsubscript{6}\textsubscript{0} (l-AB, l-BB and o-AA), with the 7-AGNR as a control. The same structures, relaxed with DFT, were studied with DFT-PBE and with a tight-binding model of one orbital per carbon, with no fitted parameter. The change of each level next to the gap comes out of a short sum: the bond order of the state in each bond, times how much that bond grows. In DFT, the gap of l-AB grows 40 meV and the one of l-BB grows 61 meV for each 1\% of stretching, and the one of o-AA only 10 meV. The rule gets the direction of 15 of the 16 levels right and, with a single factor of 1.13, the size with a typical error of 9 meV for each 1\%. The gap of l-AB and l-BB is ruled by the long bonds that join the molecules: they are the ones that stretch most.
+\end{abstract}
+\emph{Manuscript not yet reviewed by other researchers.}
+
+\section{Introduction}
+
+A sheet of graphene has no gap. Cut into nanoribbons it gains one, which depends on the width and the edges~\cite{son2006}, and today these ribbons are made atom by atom on metals~\cite{cai2010}. Rings that are not hexagons open more options. Ribbons with squares and octagons~\cite{liu2017} and ribbons with pentagons at the edges~\cite{xu2021} have already been made.
+
+In 2017 we proposed another family: ribbons and sheets built with the two molecules that are left when a C\textsubscript{6}\textsubscript{0} opens~\cite{lira2017}. They have pentagons and hexagons and, depending on how they are joined, they are semiconductors with gaps from 0 to 1.5 eV. Later, the nanotubes made of the sheets of this family were studied too, also in an electric field~\cite{silva2019}.
+
+What happens when these ribbons are stretched is not known. The question is practical, because a ribbon on a substrate is almost never at its natural length. For armchair graphene ribbons the answer is known: the gap goes up and down in a zigzag with strain~\cite{sun2008,lu2010,li2010}, and the effective mass follows the gap~\cite{tayo2014}. In conjugated polymers stretching also opens or closes the gap, and the nodes of the frontier orbitals explain the direction~\cite{bhattacharjee2024}.
+
+The work closest to ours is from 2026 and deals with the 4–5–6–8 ribbon, which has rings of four, five, six and eight sides~\cite{gomes2026}. Its gap grows with stretching, and a tight binding whose hopping falls with distance follows the DFT. There, every point is calculated. Here we look for a rule that gives the direction and the size of the change from the ribbon without strain.
+
+We searched journals and arXiv, up to December 2026, for works on the opened C\textsubscript{6}\textsubscript{0} family. We found the two cited above, and neither deals with strain in the ribbons. That is the part we study here, with two questions:
+
+\begin{itemize}
+\item How do the gap, the band edges and the masses of these ribbons change with strain?
+\item Can the change be predicted from the orbitals of the ribbon without strain alone, without repeating the calculation?
+\end{itemize}
+
+\section{Methods}
+
+\subsection{The ribbons}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize 7-AGNR, C14H4}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=3.09cm,xmin=-1,xmax=20.89189,ymin=-5.64499111111111,ymax=5.64499111111111,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.32pt] coordinates {(0.00869,2.472) (0.74,3.682) (nan,nan) (0.00869,2.472) (0.712,1.239) (nan,nan) (0.74,3.682) (2.108,3.682) (nan,nan) (0.74,3.682) (0.221,4.645) (nan,nan) (2.108,3.682) (2.84,2.472) (nan,nan) (2.108,3.682) (2.628,4.645) (nan,nan) (0,-0.00097) (0.712,1.239) (nan,nan) (0,-0.00097) (0.712,-1.239) (nan,nan) (0.712,1.239) (2.137,1.239) (nan,nan) (2.137,1.239) (2.84,2.472) (nan,nan) (2.137,1.239) (2.849,-0.00097) (nan,nan) (0.00872,-2.47) (0.712,-1.239) (nan,nan) (0.00872,-2.47) (0.74,-3.683) (nan,nan) (0.712,-1.239) (2.136,-1.239) (nan,nan) (2.136,-1.239) (2.849,-0.00097) (nan,nan) (2.136,-1.239) (2.84,-2.47) (nan,nan) (0.74,-3.683) (2.108,-3.683) (nan,nan) (0.74,-3.683) (0.219,-4.645) (nan,nan) (2.108,-3.683) (2.84,-2.47) (nan,nan) (2.108,-3.683) (2.629,-4.645)};
+\addplot[color=ink6,line width=1.32pt] coordinates {(2.84,2.472) (4.27,2.472) (nan,nan) (2.849,-0.00097) (4.261,-0.00097) (nan,nan) (2.84,-2.47) (4.27,-2.47) (nan,nan) (4.27,2.472) (5.001,3.682) (nan,nan) (4.27,2.472) (4.973,1.239) (nan,nan) (5.001,3.682) (6.369,3.682) (nan,nan) (5.001,3.682) (4.482,4.645) (nan,nan) (6.369,3.682) (7.101,2.472) (nan,nan) (6.369,3.682) (6.889,4.645) (nan,nan) (4.261,-0.00097) (4.973,1.239) (nan,nan) (4.261,-0.00097) (4.973,-1.239) (nan,nan) (4.973,1.239) (6.397,1.239) (nan,nan) (6.397,1.239) (7.101,2.472) (nan,nan) (6.397,1.239) (7.109,-0.00097) (nan,nan) (7.101,2.472) (8.53,2.472) (nan,nan) (4.27,-2.47) (4.973,-1.239) (nan,nan) (4.27,-2.47) (5.001,-3.683) (nan,nan) (4.973,-1.239) (6.397,-1.239) (nan,nan) (6.397,-1.239) (7.109,-0.00097) (nan,nan) (6.397,-1.239) (7.101,-2.47) (nan,nan) (7.109,-0.00097) (8.522,-0.00097) (nan,nan) (5.001,-3.683) (6.369,-3.683) (nan,nan) (5.001,-3.683) (4.48,-4.645) (nan,nan) (6.369,-3.683) (7.101,-2.47) (nan,nan) (6.369,-3.683) (6.89,-4.645) (nan,nan) (7.101,-2.47) (8.53,-2.47) (nan,nan) (8.53,2.472) (9.262,3.682) (nan,nan) (8.53,2.472) (9.234,1.239) (nan,nan) (9.262,3.682) (10.63,3.682) (nan,nan) (9.262,3.682) (8.742,4.645) (nan,nan) (10.63,3.682) (11.361,2.472) (nan,nan) (10.63,3.682) (11.149,4.645) (nan,nan) (8.522,-0.00097) (9.234,1.239) (nan,nan) (8.522,-0.00097) (9.234,-1.239) (nan,nan) (9.234,1.239) (10.658,1.239) (nan,nan) (10.658,1.239) (11.361,2.472) (nan,nan) (10.658,1.239) (11.37,-0.00097) (nan,nan) (11.361,2.472) (12.791,2.472) (nan,nan) (8.53,-2.47) (9.234,-1.239) (nan,nan) (8.53,-2.47) (9.262,-3.683) (nan,nan) (9.234,-1.239) (10.658,-1.239) (nan,nan) (10.658,-1.239) (11.37,-0.00097) (nan,nan) (10.658,-1.239) (11.361,-2.47) (nan,nan) (11.37,-0.00097) (12.783,-0.00097) (nan,nan) (9.262,-3.683) (10.63,-3.683) (nan,nan) (9.262,-3.683) (8.741,-4.645) (nan,nan) (10.63,-3.683) (11.361,-2.47) (nan,nan) (10.63,-3.683) (11.151,-4.645) (nan,nan) (11.361,-2.47) (12.791,-2.47) (nan,nan) (12.791,2.472) (13.523,3.682) (nan,nan) (12.791,2.472) (13.494,1.239) (nan,nan) (13.523,3.682) (14.891,3.682) (nan,nan) (13.523,3.682) (13.003,4.645) (nan,nan) (14.891,3.682) (15.622,2.472) (nan,nan) (14.891,3.682) (15.41,4.645) (nan,nan) (12.783,-0.00097) (13.494,1.239) (nan,nan) (12.783,-0.00097) (13.495,-1.239) (nan,nan) (13.494,1.239) (14.919,1.239) (nan,nan) (14.919,1.239) (15.622,2.472) (nan,nan) (14.919,1.239) (15.631,-0.00097) (nan,nan) (15.622,2.472) (17.052,2.472) (nan,nan) (12.791,-2.47) (13.495,-1.239) (nan,nan) (12.791,-2.47) (13.523,-3.683) (nan,nan) (13.495,-1.239) (14.919,-1.239) (nan,nan) (14.919,-1.239) (15.631,-0.00097) (nan,nan) (14.919,-1.239) (15.622,-2.47) (nan,nan) (15.631,-0.00097) (17.043,-0.00097) (nan,nan) (13.523,-3.683) (14.891,-3.683) (nan,nan) (13.523,-3.683) (13.002,-4.645) (nan,nan) (14.891,-3.683) (15.622,-2.47) (nan,nan) (14.891,-3.683) (15.412,-4.645) (nan,nan) (15.622,-2.47) (17.052,-2.47) (nan,nan) (17.052,2.472) (17.784,3.682) (nan,nan) (17.052,2.472) (17.755,1.239) (nan,nan) (17.784,3.682) (19.152,3.682) (nan,nan) (17.784,3.682) (17.264,4.645) (nan,nan) (19.152,3.682) (19.883,2.472) (nan,nan) (19.152,3.682) (19.671,4.645) (nan,nan) (17.043,-0.00097) (17.755,1.239) (nan,nan) (17.043,-0.00097) (17.755,-1.239) (nan,nan) (17.755,1.239) (19.18,1.239) (nan,nan) (19.18,1.239) (19.883,2.472) (nan,nan) (19.18,1.239) (19.892,-0.00097) (nan,nan) (17.052,-2.47) (17.755,-1.239) (nan,nan) (17.052,-2.47) (17.783,-3.683) (nan,nan) (17.755,-1.239) (19.18,-1.239) (nan,nan) (19.18,-1.239) (19.892,-0.00097) (nan,nan) (19.18,-1.239) (19.883,-2.47) (nan,nan) (17.783,-3.683) (19.152,-3.683) (nan,nan) (17.783,-3.683) (17.262,-4.645) (nan,nan) (19.152,-3.683) (19.883,-2.47) (nan,nan) (19.152,-3.683) (19.673,-4.645)};
+\addplot[only marks,mark=*,mark size=1.6pt,color=ink6] coordinates {(0.00869,2.472) (0.74,3.682) (2.108,3.682) (0,-0.00097) (0.712,1.239) (2.137,1.239) (2.84,2.472) (0.00872,-2.47) (0.712,-1.239) (2.136,-1.239) (2.849,-0.00097) (0.74,-3.683) (2.108,-3.683) (2.84,-2.47) (4.27,2.472) (5.001,3.682) (6.369,3.682) (4.261,-0.00097) (4.973,1.239) (6.397,1.239) (7.101,2.472) (4.27,-2.47) (4.973,-1.239) (6.397,-1.239) (7.109,-0.00097) (5.001,-3.683) (6.369,-3.683) (7.101,-2.47) (8.53,2.472) (9.262,3.682) (10.63,3.682) (8.522,-0.00097) (9.234,1.239) (10.658,1.239) (11.361,2.472) (8.53,-2.47) (9.234,-1.239) (10.658,-1.239) (11.37,-0.00097) (9.262,-3.683) (10.63,-3.683) (11.361,-2.47) (12.791,2.472) (13.523,3.682) (14.891,3.682) (12.783,-0.00097) (13.494,1.239) (14.919,1.239) (15.622,2.472) (12.791,-2.47) (13.495,-1.239) (14.919,-1.239) (15.631,-0.00097) (13.523,-3.683) (14.891,-3.683) (15.622,-2.47) (17.052,2.472) (17.784,3.682) (19.152,3.682) (17.043,-0.00097) (17.755,1.239) (19.18,1.239) (19.883,2.472) (17.052,-2.47) (17.755,-1.239) (19.18,-1.239) (19.892,-0.00097) (17.783,-3.683) (19.152,-3.683) (19.883,-2.47)};
+\addplot[only marks,mark=*,mark size=0.9pt,color=ink2] coordinates {(0.221,4.645) (2.628,4.645) (0.219,-4.645) (2.629,-4.645) (4.482,4.645) (6.889,4.645) (4.48,-4.645) (6.89,-4.645) (8.742,4.645) (11.149,4.645) (8.741,-4.645) (11.151,-4.645) (13.003,4.645) (15.41,4.645) (13.002,-4.645) (15.412,-4.645) (17.264,4.645) (19.671,4.645) (17.262,-4.645) (19.673,-4.645)};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-AB, C20H8}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=2.43cm,xmin=-1,xmax=20.582416,ymin=-4.36385142857143,ymax=4.36385142857143,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.32pt] coordinates {(2.417,0.719) (2.417,-0.722) (nan,nan) (2.417,0.719) (3.648,1.422) (nan,nan) (2.417,0.719) (1.187,1.422) (nan,nan) (2.417,-0.722) (3.648,-1.424) (nan,nan) (2.417,-0.722) (1.186,-1.424) (nan,nan) (3.648,1.422) (4.834,0.729) (nan,nan) (3.648,1.422) (3.632,2.521) (nan,nan) (4.834,0.729) (4.834,-0.73) (nan,nan) (4.834,0.729) (6.227,1.193) (nan,nan) (3.648,-1.424) (4.834,-0.73) (nan,nan) (3.648,-1.424) (3.634,-2.523) (nan,nan) (4.834,-0.73) (6.228,-1.192) (nan,nan) (1.187,1.422) (0.0005,0.729) (nan,nan) (1.187,1.422) (1.202,2.521) (nan,nan) (0.0005,0.729) (0,-0.73) (nan,nan) (1.186,-1.424) (0,-0.73) (nan,nan) (1.186,-1.424) (1.2,-2.523) (nan,nan) (6.98,0.00154) (8.342,0.00153) (nan,nan) (6.98,0.00154) (6.227,1.193) (nan,nan) (6.98,0.00154) (6.228,-1.192) (nan,nan) (8.342,0.00153) (9.095,1.193) (nan,nan) (8.342,0.00153) (9.094,-1.192) (nan,nan) (6.227,1.193) (6.945,2.393) (nan,nan) (6.945,2.393) (8.377,2.393) (nan,nan) (6.945,2.393) (6.43,3.364) (nan,nan) (9.095,1.193) (8.377,2.393) (nan,nan) (8.377,2.393) (8.893,3.364) (nan,nan) (6.228,-1.192) (6.945,-2.392) (nan,nan) (6.945,-2.392) (8.377,-2.392) (nan,nan) (6.945,-2.392) (6.428,-3.361) (nan,nan) (9.094,-1.192) (8.377,-2.392) (nan,nan) (8.377,-2.392) (8.894,-3.361)};
+\addplot[color=ink6,line width=1.32pt] coordinates {(9.095,1.193) (10.488,0.729) (nan,nan) (9.094,-1.192) (10.488,-0.73) (nan,nan) (12.905,0.719) (12.905,-0.722) (nan,nan) (12.905,0.719) (14.135,1.422) (nan,nan) (12.905,0.719) (11.674,1.422) (nan,nan) (12.905,-0.722) (14.136,-1.424) (nan,nan) (12.905,-0.722) (11.674,-1.424) (nan,nan) (14.135,1.422) (15.321,0.729) (nan,nan) (14.135,1.422) (14.12,2.521) (nan,nan) (15.321,0.729) (15.322,-0.73) (nan,nan) (15.321,0.729) (16.715,1.193) (nan,nan) (14.136,-1.424) (15.322,-0.73) (nan,nan) (14.136,-1.424) (14.121,-2.523) (nan,nan) (15.322,-0.73) (16.716,-1.192) (nan,nan) (11.674,1.422) (10.488,0.729) (nan,nan) (11.674,1.422) (11.689,2.521) (nan,nan) (10.488,0.729) (10.488,-0.73) (nan,nan) (11.674,-1.424) (10.488,-0.73) (nan,nan) (11.674,-1.424) (11.688,-2.523) (nan,nan) (17.467,0.00154) (18.83,0.00153) (nan,nan) (17.467,0.00154) (16.715,1.193) (nan,nan) (17.467,0.00154) (16.716,-1.192) (nan,nan) (18.83,0.00153) (19.582,1.193) (nan,nan) (18.83,0.00153) (19.582,-1.192) (nan,nan) (16.715,1.193) (17.433,2.393) (nan,nan) (17.433,2.393) (18.865,2.393) (nan,nan) (17.433,2.393) (16.917,3.364) (nan,nan) (19.582,1.193) (18.865,2.393) (nan,nan) (18.865,2.393) (19.38,3.364) (nan,nan) (16.716,-1.192) (17.433,-2.392) (nan,nan) (17.433,-2.392) (18.865,-2.392) (nan,nan) (17.433,-2.392) (16.916,-3.361) (nan,nan) (19.582,-1.192) (18.865,-2.392) (nan,nan) (18.865,-2.392) (19.382,-3.361)};
+\addplot[only marks,mark=*,mark size=1.6pt,color=ink6] coordinates {(2.417,0.719) (2.417,-0.722) (3.648,1.422) (4.834,0.729) (3.648,-1.424) (4.834,-0.73) (1.187,1.422) (0.0005,0.729) (1.186,-1.424) (0,-0.73) (6.98,0.00154) (8.342,0.00153) (6.227,1.193) (6.945,2.393) (9.095,1.193) (8.377,2.393) (6.228,-1.192) (6.945,-2.392) (9.094,-1.192) (8.377,-2.392) (12.905,0.719) (12.905,-0.722) (14.135,1.422) (15.321,0.729) (14.136,-1.424) (15.322,-0.73) (11.674,1.422) (10.488,0.729) (11.674,-1.424) (10.488,-0.73) (17.467,0.00154) (18.83,0.00153) (16.715,1.193) (17.433,2.393) (19.582,1.193) (18.865,2.393) (16.716,-1.192) (17.433,-2.392) (19.582,-1.192) (18.865,-2.392)};
+\addplot[only marks,mark=*,mark size=0.9pt,color=ink2] coordinates {(3.632,2.521) (3.634,-2.523) (1.202,2.521) (1.2,-2.523) (6.43,3.364) (8.893,3.364) (6.428,-3.361) (8.894,-3.361) (14.12,2.521) (14.121,-2.523) (11.689,2.521) (11.688,-2.523) (16.917,3.364) (19.38,3.364) (16.916,-3.361) (19.382,-3.361)};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-BB, C30H12}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=1.76cm,xmin=-1,xmax=29.117696,ymin=-4.4211380952381,ymax=4.4211380952381,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.32pt] coordinates {(0.661,0.00481) (2.06,0.00105) (nan,nan) (0.661,0.00481) (0.00009,1.277) (nan,nan) (0.661,0.00481) (0,-1.268) (nan,nan) (2.06,0.00105) (2.859,1.172) (nan,nan) (2.06,0.00105) (2.856,-1.176) (nan,nan) (0.00009,1.277) (0.801,2.437) (nan,nan) (0.801,2.437) (2.208,2.404) (nan,nan) (0.801,2.437) (0.313,3.42) (nan,nan) (2.859,1.172) (2.208,2.404) (nan,nan) (2.859,1.172) (4.247,0.721) (nan,nan) (2.208,2.404) (2.767,3.35) (nan,nan) (0,-1.268) (0.797,-2.43) (nan,nan) (0.797,-2.43) (2.204,-2.406) (nan,nan) (0.797,-2.43) (0.303,-3.41) (nan,nan) (2.856,-1.176) (2.204,-2.406) (nan,nan) (2.856,-1.176) (4.246,-0.728) (nan,nan) (2.204,-2.406) (2.761,-3.353) (nan,nan) (6.669,0.718) (6.668,-0.728) (nan,nan) (6.669,0.718) (7.899,1.42) (nan,nan) (6.669,0.718) (5.437,1.417) (nan,nan) (6.668,-0.728) (7.901,-1.428) (nan,nan) (6.668,-0.728) (5.435,-1.427) (nan,nan) (7.899,1.42) (9.086,0.722) (nan,nan) (7.899,1.42) (7.883,2.519) (nan,nan) (9.086,0.722) (9.087,-0.728) (nan,nan) (9.086,0.722) (10.473,1.173) (nan,nan) (7.901,-1.428) (9.087,-0.728) (nan,nan) (7.901,-1.428) (7.888,-2.527) (nan,nan) (9.087,-0.728) (10.476,-1.174) (nan,nan) (5.437,1.417) (4.247,0.721) (nan,nan) (5.437,1.417) (5.451,2.517) (nan,nan) (4.247,0.721) (4.246,-0.728) (nan,nan) (5.435,-1.427) (4.246,-0.728) (nan,nan) (5.435,-1.427) (5.448,-2.526) (nan,nan) (11.271,0.00172) (12.67,0.00499) (nan,nan) (11.271,0.00172) (10.473,1.173) (nan,nan) (11.271,0.00172) (10.476,-1.174) (nan,nan) (12.67,0.00499) (13.329,1.278) (nan,nan) (12.67,0.00499) (13.33,-1.268) (nan,nan) (10.473,1.173) (11.121,2.405) (nan,nan) (11.121,2.405) (12.528,2.438) (nan,nan) (11.121,2.405) (10.56,3.35) (nan,nan) (13.329,1.278) (12.528,2.438) (nan,nan) (12.528,2.438) (13.016,3.421) (nan,nan) (10.476,-1.174) (11.126,-2.405) (nan,nan) (11.126,-2.405) (12.533,-2.43) (nan,nan) (11.126,-2.405) (10.567,-3.351) (nan,nan) (13.33,-1.268) (12.533,-2.43) (nan,nan) (12.533,-2.43) (13.026,-3.41)};
+\addplot[color=ink6,line width=1.32pt] coordinates {(13.329,1.278) (14.788,1.277) (nan,nan) (13.33,-1.268) (14.788,-1.268) (nan,nan) (15.448,0.00481) (16.848,0.00105) (nan,nan) (15.448,0.00481) (14.788,1.277) (nan,nan) (15.448,0.00481) (14.788,-1.268) (nan,nan) (16.848,0.00105) (17.646,1.172) (nan,nan) (16.848,0.00105) (17.644,-1.176) (nan,nan) (14.788,1.277) (15.589,2.437) (nan,nan) (15.589,2.437) (16.996,2.404) (nan,nan) (15.589,2.437) (15.1,3.42) (nan,nan) (17.646,1.172) (16.996,2.404) (nan,nan) (17.646,1.172) (19.035,0.721) (nan,nan) (16.996,2.404) (17.555,3.35) (nan,nan) (14.788,-1.268) (15.585,-2.43) (nan,nan) (15.585,-2.43) (16.992,-2.406) (nan,nan) (15.585,-2.43) (15.09,-3.41) (nan,nan) (17.644,-1.176) (16.992,-2.406) (nan,nan) (17.644,-1.176) (19.033,-0.728) (nan,nan) (16.992,-2.406) (17.548,-3.353) (nan,nan) (21.456,0.718) (21.456,-0.728) (nan,nan) (21.456,0.718) (22.687,1.42) (nan,nan) (21.456,0.718) (20.224,1.417) (nan,nan) (21.456,-0.728) (22.689,-1.428) (nan,nan) (21.456,-0.728) (20.222,-1.427) (nan,nan) (22.687,1.42) (23.873,0.722) (nan,nan) (22.687,1.42) (22.671,2.519) (nan,nan) (23.873,0.722) (23.875,-0.728) (nan,nan) (23.873,0.722) (25.261,1.173) (nan,nan) (22.689,-1.428) (23.875,-0.728) (nan,nan) (22.689,-1.428) (22.675,-2.527) (nan,nan) (23.875,-0.728) (25.264,-1.174) (nan,nan) (20.224,1.417) (19.035,0.721) (nan,nan) (20.224,1.417) (20.239,2.517) (nan,nan) (19.035,0.721) (19.033,-0.728) (nan,nan) (20.222,-1.427) (19.033,-0.728) (nan,nan) (20.222,-1.427) (20.235,-2.526) (nan,nan) (26.059,0.00172) (27.458,0.00499) (nan,nan) (26.059,0.00172) (25.261,1.173) (nan,nan) (26.059,0.00172) (25.264,-1.174) (nan,nan) (27.458,0.00499) (28.117,1.278) (nan,nan) (27.458,0.00499) (28.118,-1.268) (nan,nan) (25.261,1.173) (25.908,2.405) (nan,nan) (25.908,2.405) (27.316,2.438) (nan,nan) (25.908,2.405) (25.348,3.35) (nan,nan) (28.117,1.278) (27.316,2.438) (nan,nan) (27.316,2.438) (27.804,3.421) (nan,nan) (25.264,-1.174) (25.913,-2.405) (nan,nan) (25.913,-2.405) (27.321,-2.43) (nan,nan) (25.913,-2.405) (25.355,-3.351) (nan,nan) (28.118,-1.268) (27.321,-2.43) (nan,nan) (27.321,-2.43) (27.814,-3.41)};
+\addplot[only marks,mark=*,mark size=1.6pt,color=ink6] coordinates {(0.661,0.00481) (2.06,0.00105) (0.00009,1.277) (0.801,2.437) (2.859,1.172) (2.208,2.404) (0,-1.268) (0.797,-2.43) (2.856,-1.176) (2.204,-2.406) (6.669,0.718) (6.668,-0.728) (7.899,1.42) (9.086,0.722) (7.901,-1.428) (9.087,-0.728) (5.437,1.417) (4.247,0.721) (5.435,-1.427) (4.246,-0.728) (11.271,0.00172) (12.67,0.00499) (10.473,1.173) (11.121,2.405) (13.329,1.278) (12.528,2.438) (10.476,-1.174) (11.126,-2.405) (13.33,-1.268) (12.533,-2.43) (15.448,0.00481) (16.848,0.00105) (14.788,1.277) (15.589,2.437) (17.646,1.172) (16.996,2.404) (14.788,-1.268) (15.585,-2.43) (17.644,-1.176) (16.992,-2.406) (21.456,0.718) (21.456,-0.728) (22.687,1.42) (23.873,0.722) (22.689,-1.428) (23.875,-0.728) (20.224,1.417) (19.035,0.721) (20.222,-1.427) (19.033,-0.728) (26.059,0.00172) (27.458,0.00499) (25.261,1.173) (25.908,2.405) (28.117,1.278) (27.316,2.438) (25.264,-1.174) (25.913,-2.405) (28.118,-1.268) (27.321,-2.43)};
+\addplot[only marks,mark=*,mark size=0.9pt,color=ink2] coordinates {(0.313,3.42) (2.767,3.35) (0.303,-3.41) (2.761,-3.353) (7.883,2.519) (7.888,-2.527) (5.451,2.517) (5.448,-2.526) (10.56,3.35) (13.016,3.421) (10.567,-3.351) (13.026,-3.41) (15.1,3.42) (17.555,3.35) (15.09,-3.41) (17.548,-3.353) (22.671,2.519) (22.675,-2.527) (20.239,2.517) (20.235,-2.526) (25.348,3.35) (27.804,3.421) (25.355,-3.351) (27.814,-3.41)};
+\end{axis}\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize o-AA, C30H8}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=2.50cm,xmin=-1,xmax=37.201386,ymin=-7.94978631578947,ymax=7.94978631578947,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.32pt] coordinates {(3.801,4.277) (2.817,3.265) (nan,nan) (3.801,4.277) (5.151,3.861) (nan,nan) (3.801,4.277) (3.372,5.627) (nan,nan) (2.817,3.265) (3.09,1.867) (nan,nan) (2.817,3.265) (1.424,3.534) (nan,nan) (5.151,3.861) (5.466,2.517) (nan,nan) (5.151,3.861) (5.925,4.626) (nan,nan) (5.466,2.517) (4.424,1.475) (nan,nan) (5.466,2.517) (6.786,1.867) (nan,nan) (3.09,1.867) (4.424,1.475) (nan,nan) (4.424,1.475) (5.106,0.169) (nan,nan) (3.372,5.627) (2.016,5.905) (nan,nan) (3.372,5.627) (4.115,6.436) (nan,nan) (2.016,5.905) (1.044,4.876) (nan,nan) (2.016,5.905) (1.673,6.947) (nan,nan) (1.424,3.534) (1.044,4.876) (nan,nan) (1.044,4.876) (0,5.188) (nan,nan) (6.489,0.483) (7.469,-0.48) (nan,nan) (6.489,0.483) (6.786,1.867) (nan,nan) (6.489,0.483) (5.106,0.169) (nan,nan) (7.469,-0.48) (8.853,-0.169) (nan,nan) (7.469,-0.48) (7.171,-1.863) (nan,nan) (6.786,1.867) (8.146,2.231) (nan,nan) (8.146,2.231) (9.194,1.186) (nan,nan) (8.853,-0.169) (9.194,1.186) (nan,nan) (8.853,-0.169) (9.535,-1.475) (nan,nan) (5.106,0.169) (4.764,-1.187) (nan,nan) (4.764,-1.187) (5.812,-2.231) (nan,nan) (7.171,-1.863) (5.812,-2.231) (nan,nan) (7.171,-1.863) (8.49,-2.513) (nan,nan) (11.142,-3.267) (10.153,-4.273) (nan,nan) (11.142,-3.267) (12.535,-3.539) (nan,nan) (11.142,-3.267) (10.869,-1.868) (nan,nan) (10.153,-4.273) (10.578,-5.624) (nan,nan) (10.153,-4.273) (8.803,-3.857) (nan,nan) (12.535,-3.539) (12.911,-4.882) (nan,nan) (12.911,-4.882) (11.934,-5.905) (nan,nan) (12.911,-4.882) (13.954,-5.2) (nan,nan) (10.578,-5.624) (11.934,-5.905) (nan,nan) (10.578,-5.624) (9.835,-6.432) (nan,nan) (11.934,-5.905) (12.272,-6.95) (nan,nan) (10.869,-1.868) (9.535,-1.475) (nan,nan) (9.535,-1.475) (8.49,-2.513) (nan,nan) (8.803,-3.857) (8.49,-2.513) (nan,nan) (8.803,-3.857) (8.028,-4.621)};
+\addplot[color=ink6,line width=1.32pt] coordinates {(8.146,2.231) (8.84,3.534) (nan,nan) (9.194,1.186) (10.506,1.867) (nan,nan) (12.535,-3.539) (13.228,-2.231) (nan,nan) (10.869,-1.868) (12.18,-1.187) (nan,nan) (11.217,4.277) (10.232,3.265) (nan,nan) (11.217,4.277) (12.567,3.861) (nan,nan) (11.217,4.277) (10.788,5.627) (nan,nan) (10.232,3.265) (10.506,1.867) (nan,nan) (10.232,3.265) (8.84,3.534) (nan,nan) (12.567,3.861) (12.882,2.517) (nan,nan) (12.567,3.861) (13.341,4.626) (nan,nan) (12.882,2.517) (11.84,1.475) (nan,nan) (12.882,2.517) (14.202,1.867) (nan,nan) (10.506,1.867) (11.84,1.475) (nan,nan) (11.84,1.475) (12.522,0.169) (nan,nan) (10.788,5.627) (9.432,5.905) (nan,nan) (10.788,5.627) (11.531,6.436) (nan,nan) (9.432,5.905) (8.46,4.876) (nan,nan) (9.432,5.905) (9.089,6.947) (nan,nan) (8.84,3.534) (8.46,4.876) (nan,nan) (8.46,4.876) (7.416,5.188) (nan,nan) (13.905,0.483) (14.885,-0.48) (nan,nan) (13.905,0.483) (14.202,1.867) (nan,nan) (13.905,0.483) (12.522,0.169) (nan,nan) (14.885,-0.48) (16.269,-0.169) (nan,nan) (14.885,-0.48) (14.587,-1.863) (nan,nan) (14.202,1.867) (15.562,2.231) (nan,nan) (15.562,2.231) (16.61,1.186) (nan,nan) (15.562,2.231) (16.256,3.534) (nan,nan) (16.269,-0.169) (16.61,1.186) (nan,nan) (16.269,-0.169) (16.951,-1.475) (nan,nan) (16.61,1.186) (17.922,1.867) (nan,nan) (12.522,0.169) (12.18,-1.187) (nan,nan) (12.18,-1.187) (13.228,-2.231) (nan,nan) (14.587,-1.863) (13.228,-2.231) (nan,nan) (14.587,-1.863) (15.906,-2.513) (nan,nan) (18.558,-3.267) (17.569,-4.273) (nan,nan) (18.558,-3.267) (19.951,-3.539) (nan,nan) (18.558,-3.267) (18.285,-1.868) (nan,nan) (17.569,-4.273) (17.994,-5.624) (nan,nan) (17.569,-4.273) (16.219,-3.857) (nan,nan) (19.951,-3.539) (20.327,-4.882) (nan,nan) (19.951,-3.539) (20.644,-2.231) (nan,nan) (20.327,-4.882) (19.35,-5.905) (nan,nan) (20.327,-4.882) (21.37,-5.2) (nan,nan) (17.994,-5.624) (19.35,-5.905) (nan,nan) (17.994,-5.624) (17.251,-6.432) (nan,nan) (19.35,-5.905) (19.688,-6.95) (nan,nan) (18.285,-1.868) (16.951,-1.475) (nan,nan) (18.285,-1.868) (19.596,-1.187) (nan,nan) (16.951,-1.475) (15.906,-2.513) (nan,nan) (16.219,-3.857) (15.906,-2.513) (nan,nan) (16.219,-3.857) (15.444,-4.621) (nan,nan) (18.633,4.277) (17.648,3.265) (nan,nan) (18.633,4.277) (19.983,3.861) (nan,nan) (18.633,4.277) (18.204,5.627) (nan,nan) (17.648,3.265) (17.922,1.867) (nan,nan) (17.648,3.265) (16.256,3.534) (nan,nan) (19.983,3.861) (20.298,2.517) (nan,nan) (19.983,3.861) (20.757,4.626) (nan,nan) (20.298,2.517) (19.256,1.475) (nan,nan) (20.298,2.517) (21.618,1.867) (nan,nan) (17.922,1.867) (19.256,1.475) (nan,nan) (19.256,1.475) (19.938,0.169) (nan,nan) (18.204,5.627) (16.848,5.905) (nan,nan) (18.204,5.627) (18.947,6.436) (nan,nan) (16.848,5.905) (15.876,4.876) (nan,nan) (16.848,5.905) (16.505,6.947) (nan,nan) (16.256,3.534) (15.876,4.876) (nan,nan) (15.876,4.876) (14.832,5.188) (nan,nan) (21.321,0.483) (22.301,-0.48) (nan,nan) (21.321,0.483) (21.618,1.867) (nan,nan) (21.321,0.483) (19.938,0.169) (nan,nan) (22.301,-0.48) (23.685,-0.169) (nan,nan) (22.301,-0.48) (22.003,-1.863) (nan,nan) (21.618,1.867) (22.978,2.231) (nan,nan) (22.978,2.231) (24.026,1.186) (nan,nan) (22.978,2.231) (23.672,3.534) (nan,nan) (23.685,-0.169) (24.026,1.186) (nan,nan) (23.685,-0.169) (24.367,-1.475) (nan,nan) (24.026,1.186) (25.338,1.867) (nan,nan) (19.938,0.169) (19.596,-1.187) (nan,nan) (19.596,-1.187) (20.644,-2.231) (nan,nan) (22.003,-1.863) (20.644,-2.231) (nan,nan) (22.003,-1.863) (23.322,-2.513) (nan,nan) (25.974,-3.267) (24.985,-4.273) (nan,nan) (25.974,-3.267) (27.367,-3.539) (nan,nan) (25.974,-3.267) (25.701,-1.868) (nan,nan) (24.985,-4.273) (25.41,-5.624) (nan,nan) (24.985,-4.273) (23.635,-3.857) (nan,nan) (27.367,-3.539) (27.743,-4.882) (nan,nan) (27.367,-3.539) (28.06,-2.231) (nan,nan) (27.743,-4.882) (26.766,-5.905) (nan,nan) (27.743,-4.882) (28.785,-5.2) (nan,nan) (25.41,-5.624) (26.766,-5.905) (nan,nan) (25.41,-5.624) (24.667,-6.432) (nan,nan) (26.766,-5.905) (27.104,-6.95) (nan,nan) (25.701,-1.868) (24.367,-1.475) (nan,nan) (25.701,-1.868) (27.012,-1.187) (nan,nan) (24.367,-1.475) (23.322,-2.513) (nan,nan) (23.635,-3.857) (23.322,-2.513) (nan,nan) (23.635,-3.857) (22.86,-4.621) (nan,nan) (26.048,4.277) (25.064,3.265) (nan,nan) (26.048,4.277) (27.399,3.861) (nan,nan) (26.048,4.277) (25.62,5.627) (nan,nan) (25.064,3.265) (25.338,1.867) (nan,nan) (25.064,3.265) (23.672,3.534) (nan,nan) (27.399,3.861) (27.714,2.517) (nan,nan) (27.399,3.861) (28.173,4.626) (nan,nan) (27.714,2.517) (26.672,1.475) (nan,nan) (27.714,2.517) (29.034,1.867) (nan,nan) (25.338,1.867) (26.672,1.475) (nan,nan) (26.672,1.475) (27.354,0.169) (nan,nan) (25.62,5.627) (24.264,5.905) (nan,nan) (25.62,5.627) (26.362,6.436) (nan,nan) (24.264,5.905) (23.292,4.876) (nan,nan) (24.264,5.905) (23.921,6.947) (nan,nan) (23.672,3.534) (23.292,4.876) (nan,nan) (23.292,4.876) (22.248,5.188) (nan,nan) (28.737,0.483) (29.717,-0.48) (nan,nan) (28.737,0.483) (29.034,1.867) (nan,nan) (28.737,0.483) (27.354,0.169) (nan,nan) (29.717,-0.48) (31.101,-0.169) (nan,nan) (29.717,-0.48) (29.419,-1.863) (nan,nan) (29.034,1.867) (30.394,2.231) (nan,nan) (30.394,2.231) (31.442,1.186) (nan,nan) (31.101,-0.169) (31.442,1.186) (nan,nan) (31.101,-0.169) (31.783,-1.475) (nan,nan) (27.354,0.169) (27.012,-1.187) (nan,nan) (27.012,-1.187) (28.06,-2.231) (nan,nan) (29.419,-1.863) (28.06,-2.231) (nan,nan) (29.419,-1.863) (30.738,-2.513) (nan,nan) (33.39,-3.267) (32.401,-4.273) (nan,nan) (33.39,-3.267) (34.783,-3.539) (nan,nan) (33.39,-3.267) (33.117,-1.868) (nan,nan) (32.401,-4.273) (32.826,-5.624) (nan,nan) (32.401,-4.273) (31.051,-3.857) (nan,nan) (34.783,-3.539) (35.159,-4.882) (nan,nan) (35.159,-4.882) (34.182,-5.905) (nan,nan) (35.159,-4.882) (36.201,-5.2) (nan,nan) (32.826,-5.624) (34.182,-5.905) (nan,nan) (32.826,-5.624) (32.083,-6.432) (nan,nan) (34.182,-5.905) (34.52,-6.95) (nan,nan) (33.117,-1.868) (31.783,-1.475) (nan,nan) (31.783,-1.475) (30.738,-2.513) (nan,nan) (31.051,-3.857) (30.738,-2.513) (nan,nan) (31.051,-3.857) (30.276,-4.621)};
+\addplot[only marks,mark=*,mark size=1.6pt,color=ink6] coordinates {(3.801,4.277) (2.817,3.265) (5.151,3.861) (5.466,2.517) (3.09,1.867) (4.424,1.475) (3.372,5.627) (2.016,5.905) (1.424,3.534) (1.044,4.876) (6.489,0.483) (7.469,-0.48) (6.786,1.867) (8.146,2.231) (8.853,-0.169) (9.194,1.186) (5.106,0.169) (4.764,-1.187) (7.171,-1.863) (5.812,-2.231) (11.142,-3.267) (10.153,-4.273) (12.535,-3.539) (12.911,-4.882) (10.578,-5.624) (11.934,-5.905) (10.869,-1.868) (9.535,-1.475) (8.803,-3.857) (8.49,-2.513) (11.217,4.277) (10.232,3.265) (12.567,3.861) (12.882,2.517) (10.506,1.867) (11.84,1.475) (10.788,5.627) (9.432,5.905) (8.84,3.534) (8.46,4.876) (13.905,0.483) (14.885,-0.48) (14.202,1.867) (15.562,2.231) (16.269,-0.169) (16.61,1.186) (12.522,0.169) (12.18,-1.187) (14.587,-1.863) (13.228,-2.231) (18.558,-3.267) (17.569,-4.273) (19.951,-3.539) (20.327,-4.882) (17.994,-5.624) (19.35,-5.905) (18.285,-1.868) (16.951,-1.475) (16.219,-3.857) (15.906,-2.513) (18.633,4.277) (17.648,3.265) (19.983,3.861) (20.298,2.517) (17.922,1.867) (19.256,1.475) (18.204,5.627) (16.848,5.905) (16.256,3.534) (15.876,4.876) (21.321,0.483) (22.301,-0.48) (21.618,1.867) (22.978,2.231) (23.685,-0.169) (24.026,1.186) (19.938,0.169) (19.596,-1.187) (22.003,-1.863) (20.644,-2.231) (25.974,-3.267) (24.985,-4.273) (27.367,-3.539) (27.743,-4.882) (25.41,-5.624) (26.766,-5.905) (25.701,-1.868) (24.367,-1.475) (23.635,-3.857) (23.322,-2.513) (26.048,4.277) (25.064,3.265) (27.399,3.861) (27.714,2.517) (25.338,1.867) (26.672,1.475) (25.62,5.627) (24.264,5.905) (23.672,3.534) (23.292,4.876) (28.737,0.483) (29.717,-0.48) (29.034,1.867) (30.394,2.231) (31.101,-0.169) (31.442,1.186) (27.354,0.169) (27.012,-1.187) (29.419,-1.863) (28.06,-2.231) (33.39,-3.267) (32.401,-4.273) (34.783,-3.539) (35.159,-4.882) (32.826,-5.624) (34.182,-5.905) (33.117,-1.868) (31.783,-1.475) (31.051,-3.857) (30.738,-2.513)};
+\addplot[only marks,mark=*,mark size=0.9pt,color=ink2] coordinates {(5.925,4.626) (4.115,6.436) (1.673,6.947) (0,5.188) (13.954,-5.2) (9.835,-6.432) (12.272,-6.95) (8.028,-4.621) (13.341,4.626) (11.531,6.436) (9.089,6.947) (7.416,5.188) (21.37,-5.2) (17.251,-6.432) (19.688,-6.95) (15.444,-4.621) (20.757,4.626) (18.947,6.436) (16.505,6.947) (14.832,5.188) (28.785,-5.2) (24.667,-6.432) (27.104,-6.95) (22.86,-4.621) (28.173,4.626) (26.362,6.436) (23.921,6.947) (22.248,5.188) (36.201,-5.2) (32.083,-6.432) (34.52,-6.95) (30.276,-4.621)};
+\end{axis}\end{tikzpicture}\end{minipage}
+\caption{The four ribbons, relaxed by the DFT. One unit cell is in colour. Hydrogen is at the edges.}
+\end{figure}
+
+The three opened C\textsubscript{6}\textsubscript{0} ribbons are made of naphthalene units joined by pentagons and hexagons. The names are the ones of the 2017 paper. The edges carry hydrogen. The 7-AGNR is the control, because its answer is already known. The strain $\varepsilon$ changes the period along the axis, from $-$4\% to +4\% around the starting period, in five points. At each point the atoms were relaxed with the period fixed. In the two larger ribbons, l-BB and o-AA, the relaxation under strain started from the atoms already relaxed, stretched.
+
+\subsection{DFT}
+
+We solve the Kohn-Sham equations~\cite{hohenberg1964,kohn1965}
+
+\begin{equation}\label{eq:ks}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \left[-\frac{\hbar^2}{2m}\nabla^2+V_\mathrm{ps}+V_\mathrm{H}[n]+V_\mathrm{xc}[n]\right]\psi_{n\mathbf k}=E_{n\mathbf k}\,\psi_{n\mathbf k},\qquad n(\mathbf r)=\sum_{n\mathbf k}f_{n\mathbf k}\,|\psi_{n\mathbf k}(\mathbf r)|^2$}
+\end{equation}
+
+with the PBE functional~\cite{perdew1996}, the norm-conserving pseudopotentials of Goedecker, Teter and Hutter~\cite{goedecker1996,hartwigsen1998,krack2005} and plane waves up to 850 eV. The program is the DFT module of VelloTB, written in VelloScript after the open code \textbf{eminus}~\cite{eminus2025}, \href{https://github.com/wangenau/eminus}{github.com/wangenau/eminus}, with ideas of \textbf{DFTK}~\cite{dftk2021}, \href{https://github.com/JuliaMolSim/DFTK.jl}{github.com/JuliaMolSim/DFTK.jl}. It repeats 22 reference energies published with eminus. There are 8 \AA{} of empty space around each ribbon, and the forces left are below 0.02 eV/\AA{}.
+
+\subsection{Tight binding}
+
+Each carbon comes in with one $p_z$ orbital, and only first neighbours talk to each other:
+
+\begin{equation}\label{eq:tb}
+H=\sum_{\langle ij\rangle}t(d_{ij})\left(|i\rangle\langle j|+|j\rangle\langle i|\right)
+\end{equation}
+
+\begin{equation}\label{eq:hop}
+t(d)=t_0\,e^{-\beta\left(d/d_0-1\right)},\qquad t_0=-2.7\ \mathrm{eV},\quad \beta=3.37,\quad d_0=1.42\ \text{Å}
+\end{equation}
+
+The law of the distance and its exponent are the ones of Pereira, Castro Neto and Peres~\cite{pereira2009}. \textbf{No number was fitted to the ribbons.}
+
+\subsection{The same settings in the two methods}
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xlp{0.27\textwidth}@{}}\toprule
+Setting & Tight binding & DFT \\ \midrule
+Atoms & the ones relaxed by the DFT & relaxed here, forces below 0.02 eV/\AA{} \\
+Period and strain & the same & the same \\
+k-points & the same & 8 (7-AGNR), 4 (l-AB, o-AA) and 2 (l-BB) along the axis, moved by half a step \\
+Smearing & the same & Fermi-Dirac, 25 meV \\
+Electrons & one $\pi$ electron per carbon & 4 per carbon, 1 per hydrogen \\
+Functions & one $p_z$ orbital per carbon & up to 98436 plane waves per state \\
+Fitted numbers & none & none \\
+\bottomrule\end{tabularx}\end{center}
+
+\section{The rule}
+
+If the ribbon stretches a little, each bond changes its length and, with it, its hopping. To first order the energy of state $n$ changes by the mean value of the change of the Hamiltonian, which is the Hellmann-Feynman theorem~\cite{feynman1939}. In tight binding this becomes a sum over the bonds:
+
+\begin{equation}\label{eq:rule}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \frac{dE_n}{d\varepsilon}=\sum_{\langle ij\rangle}p^{(n)}_{ij}\;\frac{dt}{dd}\bigg|_{d_{ij}}\frac{dd_{ij}}{d\varepsilon},\qquad \frac{dt}{dd}=-\frac{\beta}{d_0}\,t(d)>0$}
+\end{equation}
+
+with the bond order of that state, in the sense of Coulson~\cite{coulson1939},
+
+\begin{equation}\label{eq:order}
+p^{(n)}_{ij}=2\,\mathrm{Re}\left(c^{*}_{ni}\,c_{nj}\,e^{ikR_{ij}}\right)
+\end{equation}
+
+It reads directly:
+
+\begin{itemize}
+\item $dt/dd$ is positive, because the hopping is negative and weakens with distance.
+\item In a \textbf{bonding} bond of the state ($p>0$), stretching \textbf{raises} the energy.
+\item In an \textbf{antibonding} bond ($p<0$), stretching \textbf{lowers} the energy.
+\item A bond whose length does not change does not count.
+\end{itemize}
+
+The gap changes by the difference between the two states:
+
+\begin{equation}\label{eq:gap}
+\frac{dE_g}{d\varepsilon}=\sum_{\langle ij\rangle}\left(p^{(c)}_{ij}-p^{(v)}_{ij}\right)\frac{dt}{dd}\bigg|_{d_{ij}}\frac{dd_{ij}}{d\varepsilon}
+\end{equation}
+
+The $p_{ij}$ come from a single calculation, on the ribbon without strain. The $dd_{ij}/d\varepsilon$ are the ones of the DFT, because the atoms do not follow the cell to the letter (section 4.5).
+
+\section{Results}
+
+\subsection{At rest}
+
+The total energy at each point gives the stiffness and the period at rest of each ribbon. We fitted the five points with
+
+\begin{equation}\label{eq:energy}
+E(\varepsilon)=E_0+\frac{1}{2}\,Y_\mathrm{1D}\,L\,(\varepsilon-\varepsilon_0)^2+\frac{1}{6}\,\gamma\,(\varepsilon-\varepsilon_0)^3
+\end{equation}
+
+Here $L$ is the period, $\varepsilon_0$ is the strain of lowest energy and $Y_\mathrm{1D}$ is the stiffness: the force, in nanonewtons, that would double the length if the ribbon were a perfect spring.
+
+\begin{center}\small\setlength{\tabcolsep}{3.5pt}\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xlllll@{}}\toprule
+Ribbon & Atoms & Period at rest (\AA{}) & Stiffness (nN) & DFT gap (eV) & TB gap (eV) \\ \midrule
+7-AGNR & 18 & 4.303 & 267 & 1.67 & 1.55 \\
+l-AB & 28 & 10.559 & 156 & 1.27 & 1.64 \\
+l-BB & 42 & 14.834 & 153 & 0.81 & 1.16 \\
+o-AA & 38 & 7.434 & 222 & 0.74 & 1.14 \\
+\bottomrule\end{tabularx}\end{center}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize 7-AGNR}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=0,xmax=0.7373,ymin=-3,ymax=3,xlabel={},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small},xtick={0,0.737},xticklabels={$\Gamma$,X},xmajorgrids]
+\addplot[color=ink0,line width=1.08pt] coordinates {(0,-7.664) (0.0369,-7.659) (0.0737,-7.642) (0.111,-7.615) (0.147,-7.578) (0.184,-7.529) (0.221,-7.471) (0.258,-7.402) (0.295,-7.322) (0.332,-7.232) (0.369,-7.133) (0.406,-7.024) (0.442,-6.905) (0.479,-6.777) (0.516,-6.64) (0.553,-6.494) (0.59,-6.34) (0.627,-6.179) (0.664,-6.009) (0.701,-5.834) (0.737,-5.672) (nan,nan) (0,-6.603) (0.0369,-6.598) (0.0737,-6.584) (0.111,-6.559) (0.147,-6.525) (0.184,-6.481) (0.221,-6.427) (0.258,-6.364) (0.295,-6.291) (0.332,-6.209) (0.369,-6.118) (0.406,-6.018) (0.442,-5.909) (0.479,-5.791) (0.516,-5.666) (0.553,-5.532) (0.59,-5.391) (0.627,-5.244) (0.664,-5.265) (0.701,-5.459) (0.737,-5.627) (nan,nan) (0,-4.911) (0.0369,-4.908) (0.0737,-4.897) (0.111,-4.879) (0.147,-4.853) (0.184,-4.821) (0.221,-4.781) (0.258,-4.735) (0.295,-4.681) (0.332,-4.622) (0.369,-4.556) (0.406,-4.484) (0.442,-4.411) (0.479,-4.359) (0.516,-4.465) (0.553,-4.661) (0.59,-4.864) (0.627,-5.066) (0.664,-5.093) (0.701,-4.945) (0.737,-4.855) (nan,nan) (0,-2.86) (0.0369,-2.86) (0.0737,-2.86) (0.111,-2.86) (0.147,-2.861) (0.184,-2.862) (0.221,-2.863) (0.258,-2.994) (0.295,-3.183) (0.332,-3.38) (0.369,-3.583) (0.406,-3.79) (0.442,-3.994) (0.479,-4.172) (0.516,-4.186) (0.553,-4.103) (0.59,-4.005) (0.627,-4.17) (0.664,-4.354) (0.701,-4.521) (0.737,-4.617) (nan,nan) (0,-2.241) (0.0369,-2.259) (0.0737,-2.313) (0.111,-2.4) (0.147,-2.516) (0.184,-2.657) (0.221,-2.817) (0.258,-2.865) (0.295,-2.869) (0.332,-2.877) (0.369,-2.902) (0.406,-2.997) (0.442,-3.177) (0.479,-3.378) (0.516,-3.581) (0.553,-3.782) (0.59,-3.979) (0.627,-3.901) (0.664,-3.796) (0.701,-3.701) (0.737,-3.653) (nan,nan) (0,-1.101) (0.0369,-1.13) (0.0737,-1.213) (0.111,-1.339) (0.147,-1.496) (0.184,-1.675) (0.221,-1.869) (0.258,-2.071) (0.295,-2.278) (0.332,-2.483) (0.369,-2.673) (0.406,-2.792) (0.442,-2.826) (0.479,-2.837) (0.516,-2.841) (0.553,-2.843) (0.59,-2.929) (0.627,-3.069) (0.664,-3.2) (0.701,-3.31) (0.737,-3.363) (nan,nan) (0,-0.777) (0.0369,-0.799) (0.0737,-0.864) (0.111,-0.962) (0.147,-1.083) (0.184,-1.22) (0.221,-1.368) (0.258,-1.523) (0.295,-1.681) (0.332,-1.841) (0.369,-2.002) (0.406,-2.163) (0.442,-2.322) (0.479,-2.479) (0.516,-2.633) (0.553,-2.783) (0.59,-2.845) (0.627,-2.846) (0.664,-2.846) (0.701,-2.847) (0.737,-2.847) (nan,nan) (0,0.777) (0.0369,0.799) (0.0737,0.864) (0.111,0.962) (0.147,1.083) (0.184,1.22) (0.221,1.368) (0.258,1.523) (0.295,1.681) (0.332,1.841) (0.369,2.002) (0.406,2.163) (0.442,2.322) (0.479,2.479) (0.516,2.633) (0.553,2.783) (0.59,2.845) (0.627,2.846) (0.664,2.846) (0.701,2.847) (0.737,2.847) (nan,nan) (0,1.101) (0.0369,1.13) (0.0737,1.213) (0.111,1.339) (0.147,1.496) (0.184,1.675) (0.221,1.869) (0.258,2.071) (0.295,2.278) (0.332,2.483) (0.369,2.673) (0.406,2.792) (0.442,2.826) (0.479,2.837) (0.516,2.841) (0.553,2.843) (0.59,2.929) (0.627,3.069) (0.664,3.2) (0.701,3.31) (0.737,3.363) (nan,nan) (0,2.241) (0.0369,2.259) (0.0737,2.313) (0.111,2.4) (0.147,2.516) (0.184,2.657) (0.221,2.817) (0.258,2.865) (0.295,2.869) (0.332,2.877) (0.369,2.902) (0.406,2.997) (0.442,3.177) (0.479,3.378) (0.516,3.581) (0.553,3.782) (0.59,3.979) (0.627,3.901) (0.664,3.796) (0.701,3.701) (0.737,3.653) (nan,nan) (0,2.86) (0.0369,2.86) (0.0737,2.86) (0.111,2.86) (0.147,2.861) (0.184,2.862) (0.221,2.863) (0.258,2.994) (0.295,3.183) (0.332,3.38) (0.369,3.583) (0.406,3.79) (0.442,3.994) (0.479,4.172) (0.516,4.186) (0.553,4.103) (0.59,4.005) (0.627,4.17) (0.664,4.354) (0.701,4.521) (0.737,4.617) (nan,nan) (0,4.911) (0.0369,4.908) (0.0737,4.897) (0.111,4.879) (0.147,4.853) (0.184,4.821) (0.221,4.781) (0.258,4.735) (0.295,4.681) (0.332,4.622) (0.369,4.556) (0.406,4.484) (0.442,4.411) (0.479,4.359) (0.516,4.465) (0.553,4.661) (0.59,4.864) (0.627,5.066) (0.664,5.093) (0.701,4.945) (0.737,4.855) (nan,nan) (0,6.603) (0.0369,6.598) (0.0737,6.584) (0.111,6.559) (0.147,6.525) (0.184,6.481) (0.221,6.427) (0.258,6.364) (0.295,6.291) (0.332,6.209) (0.369,6.118) (0.406,6.018) (0.442,5.909) (0.479,5.791) (0.516,5.666) (0.553,5.532) (0.59,5.391) (0.627,5.244) (0.664,5.265) (0.701,5.459) (0.737,5.627) (nan,nan) (0,7.664) (0.0369,7.659) (0.0737,7.642) (0.111,7.615) (0.147,7.578) (0.184,7.529) (0.221,7.471) (0.258,7.402) (0.295,7.322) (0.332,7.232) (0.369,7.133) (0.406,7.024) (0.442,6.905) (0.479,6.777) (0.516,6.64) (0.553,6.494) (0.59,6.34) (0.627,6.179) (0.664,6.009) (0.701,5.834) (0.737,5.672)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-10.008) (0.0461,-9.963) (0.0922,-9.839) (0.138,-9.655) (0.184,-9.432) (0.23,-9.214) (0.277,-9.336) (0.323,-9.22) (0.369,-8.994) (0.415,-8.748) (0.461,-8.501) (0.507,-8.327) (0.553,-8.358) (0.599,-8.479) (0.645,-8.306) (0.691,-7.989) (0.737,-7.798)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-8.47) (0.0461,-8.48) (0.0922,-8.607) (0.138,-8.761) (0.184,-8.934) (0.23,-9.087) (0.277,-8.892) (0.323,-8.616) (0.369,-8.334) (0.415,-8.055) (0.461,-7.836) (0.507,-7.895) (0.553,-7.73) (0.599,-7.457) (0.645,-7.254) (0.691,-7.361) (0.737,-7.495)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-8.396) (0.0461,-8.432) (0.0922,-8.323) (0.138,-8.183) (0.184,-8.124) (0.23,-8.06) (0.277,-7.986) (0.323,-7.902) (0.369,-7.808) (0.415,-7.701) (0.461,-7.788) (0.507,-7.564) (0.553,-7.406) (0.599,-7.292) (0.645,-7.163) (0.691,-6.871) (0.737,-6.678)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-8.359) (0.0461,-8.299) (0.0922,-8.239) (0.138,-8.163) (0.184,-7.972) (0.23,-7.764) (0.277,-7.55) (0.323,-7.385) (0.369,-7.514) (0.415,-7.683) (0.461,-7.573) (0.507,-7.405) (0.553,-7.182) (0.599,-6.952) (0.645,-6.766) (0.691,-6.708) (0.737,-6.603)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.277) (0.0461,-7.269) (0.0922,-7.248) (0.138,-7.215) (0.184,-7.167) (0.23,-7.105) (0.277,-7.161) (0.323,-7.271) (0.369,-7.104) (0.415,-6.907) (0.461,-6.723) (0.507,-6.557) (0.553,-6.416) (0.599,-6.526) (0.645,-6.638) (0.691,-6.541) (0.737,-6.583)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.94) (0.0461,-6.937) (0.0922,-6.932) (0.138,-6.932) (0.184,-6.957) (0.23,-7.033) (0.277,-7.029) (0.323,-6.94) (0.369,-6.838) (0.415,-6.721) (0.461,-6.592) (0.507,-6.45) (0.553,-6.335) (0.599,-6.311) (0.645,-6.269) (0.691,-6.364) (0.737,-6.473)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.606) (0.0461,-6.582) (0.0922,-6.513) (0.138,-6.483) (0.184,-6.562) (0.23,-6.597) (0.277,-6.58) (0.323,-6.528) (0.369,-6.456) (0.415,-6.369) (0.461,-6.27) (0.507,-6.162) (0.553,-6.294) (0.599,-6.127) (0.645,-5.945) (0.691,-6.061) (0.737,-6.133)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.322) (0.0461,-6.335) (0.0922,-6.398) (0.138,-6.413) (0.184,-6.295) (0.23,-6.174) (0.277,-6.081) (0.323,-5.995) (0.369,-5.896) (0.415,-5.863) (0.461,-5.953) (0.507,-6.133) (0.553,-6.046) (0.599,-5.926) (0.645,-5.92) (0.691,-5.984) (0.737,-6.03)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.312) (0.0461,-6.315) (0.0922,-6.295) (0.138,-6.262) (0.184,-6.215) (0.23,-6.155) (0.277,-6.059) (0.323,-5.959) (0.369,-5.885) (0.415,-5.784) (0.461,-5.687) (0.507,-5.715) (0.553,-5.755) (0.599,-5.821) (0.645,-5.877) (0.691,-5.973) (0.737,-6.003)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.855) (0.0461,-4.848) (0.0922,-4.821) (0.138,-4.789) (0.184,-4.783) (0.23,-4.927) (0.277,-5.09) (0.323,-5.264) (0.369,-5.443) (0.415,-5.604) (0.461,-5.659) (0.507,-5.522) (0.553,-5.466) (0.599,-5.673) (0.645,-5.831) (0.691,-5.753) (0.737,-5.62)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.802) (0.0461,-4.795) (0.0922,-4.777) (0.138,-4.747) (0.184,-4.761) (0.23,-4.75) (0.277,-4.762) (0.323,-4.801) (0.369,-4.872) (0.415,-4.975) (0.461,-5.11) (0.507,-5.275) (0.553,-5.372) (0.599,-5.607) (0.645,-5.793) (0.691,-5.68) (0.737,-5.567)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.492) (0.0461,-4.513) (0.0922,-4.57) (0.138,-4.662) (0.184,-4.706) (0.23,-4.652) (0.277,-4.587) (0.323,-4.512) (0.369,-4.426) (0.415,-4.575) (0.461,-4.824) (0.507,-5.085) (0.553,-5.351) (0.599,-5.211) (0.645,-5.105) (0.691,-5.332) (0.737,-5.528)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.521) (0.0461,-3.532) (0.0922,-3.564) (0.138,-3.62) (0.184,-3.704) (0.23,-3.82) (0.277,-3.966) (0.323,-4.141) (0.369,-4.346) (0.415,-4.332) (0.461,-4.402) (0.507,-4.574) (0.553,-4.746) (0.599,-4.915) (0.645,-5.076) (0.691,-5.216) (0.737,-5.284)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.344) (0.0461,-3.359) (0.0922,-3.398) (0.138,-3.463) (0.184,-3.55) (0.23,-3.658) (0.277,-3.784) (0.323,-3.923) (0.369,-4.074) (0.415,-4.235) (0.461,-4.247) (0.507,-4.378) (0.553,-4.625) (0.599,-4.869) (0.645,-5.04) (0.691,-4.865) (0.737,-4.743)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.872) (0.0461,-2.869) (0.0922,-2.86) (0.138,-2.845) (0.184,-2.826) (0.23,-2.802) (0.277,-3.003) (0.323,-3.274) (0.369,-3.548) (0.415,-3.817) (0.461,-4.062) (0.507,-4.074) (0.553,-3.956) (0.599,-3.979) (0.645,-4.205) (0.691,-4.414) (0.737,-4.546)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-1.939) (0.0461,-1.98) (0.0922,-2.097) (0.138,-2.274) (0.184,-2.494) (0.23,-2.741) (0.277,-2.775) (0.323,-2.754) (0.369,-2.787) (0.415,-2.992) (0.461,-3.245) (0.507,-3.497) (0.553,-3.743) (0.599,-3.822) (0.645,-3.681) (0.691,-3.543) (0.737,-3.462)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-0.908) (0.0461,-0.967) (0.0922,-1.125) (0.138,-1.343) (0.184,-1.594) (0.23,-1.86) (0.277,-2.131) (0.323,-2.396) (0.369,-2.602) (0.415,-2.63) (0.461,-2.605) (0.507,-2.575) (0.553,-2.599) (0.599,-2.783) (0.645,-2.96) (0.691,-3.12) (0.737,-3.208)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-0.836) (0.0461,-0.858) (0.0922,-0.923) (0.138,-1.025) (0.184,-1.154) (0.23,-1.304) (0.277,-1.471) (0.323,-1.649) (0.369,-1.835) (0.415,-2.025) (0.461,-2.217) (0.507,-2.409) (0.553,-2.546) (0.599,-2.52) (0.645,-2.501) (0.691,-2.488) (0.737,-2.484)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,0.836) (0.0461,0.853) (0.0922,0.901) (0.138,0.976) (0.184,1.07) (0.23,1.18) (0.277,1.3) (0.323,1.431) (0.369,1.57) (0.415,1.716) (0.461,1.87) (0.507,2.032) (0.553,1.972) (0.599,1.9) (0.645,1.846) (0.691,1.813) (0.737,1.802)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,0.847) (0.0461,0.907) (0.0922,1.069) (0.138,1.294) (0.184,1.556) (0.23,1.836) (0.277,2.125) (0.323,2.407) (0.369,2.392) (0.415,2.275) (0.461,2.163) (0.507,2.061) (0.553,2.201) (0.599,2.376) (0.645,2.556) (0.691,2.737) (0.737,2.865)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,1.57) (0.0461,1.618) (0.0922,1.757) (0.138,1.97) (0.184,2.239) (0.23,2.55) (0.277,2.643) (0.323,2.536) (0.369,2.726) (0.415,3.018) (0.461,3.31) (0.507,3.6) (0.553,3.783) (0.599,3.573) (0.645,3.367) (0.691,3.17) (0.737,3.037)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,2.739) (0.0461,2.745) (0.0922,2.768) (0.138,2.807) (0.184,2.856) (0.23,2.756) (0.277,2.889) (0.323,3.117) (0.369,3.233) (0.415,3.364) (0.461,3.51) (0.507,3.673) (0.553,3.847) (0.599,4.036) (0.645,4.239) (0.691,4.452) (0.737,4.619)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.059) (0.0461,3.046) (0.0922,3.005) (0.138,2.941) (0.184,2.861) (0.23,2.933) (0.277,3.017) (0.323,3.25) (0.369,3.622) (0.415,3.794) (0.461,3.938) (0.507,3.994) (0.553,3.889) (0.599,4.173) (0.645,4.454) (0.691,4.729) (0.737,4.779)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.173) (0.0461,3.18) (0.0922,3.204) (0.138,3.242) (0.184,3.296) (0.23,3.366) (0.277,3.45) (0.323,3.55) (0.369,3.664) (0.415,3.884) (0.461,4.034) (0.507,4.097) (0.553,4.268) (0.599,4.453) (0.645,4.649) (0.691,4.851) (0.737,4.941)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.25) (0.0461,3.252) (0.0922,3.276) (0.138,3.315) (0.184,3.37) (0.23,3.456) (0.277,3.531) (0.323,3.632) (0.369,3.75) (0.415,4.001) (0.461,4.196) (0.507,4.208) (0.553,4.383) (0.599,4.578) (0.645,4.789) (0.691,4.951) (0.737,4.993)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.141) (0.0461,4.116) (0.0922,4.135) (0.138,4.173) (0.184,4.227) (0.23,4.364) (0.277,4.39) (0.323,4.484) (0.369,4.598) (0.415,4.422) (0.461,4.407) (0.507,4.793) (0.553,5.176) (0.599,5.4) (0.645,5.226) (0.691,5.032) (0.737,5.098)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.936) (0.0461,4.872) (0.0922,4.881) (0.138,4.918) (0.184,4.972) (0.23,5.111) (0.277,4.973) (0.323,4.803) (0.369,4.619) (0.415,4.729) (0.461,4.877) (0.507,5.057) (0.553,5.218) (0.599,5.506) (0.645,5.521) (0.691,5.307) (0.737,5.206)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.068) (0.0461,5.055) (0.0922,5.073) (0.138,5.111) (0.184,5.126) (0.23,5.147) (0.277,5.147) (0.323,5.234) (0.369,5.343) (0.415,5.469) (0.461,5.606) (0.507,5.934) (0.553,5.784) (0.599,5.552) (0.645,5.573) (0.691,5.356) (0.737,5.259)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.646) (0.0461,5.497) (0.0922,5.307) (0.138,5.174) (0.184,5.166) (0.23,5.26) (0.277,5.329) (0.323,5.425) (0.369,5.539) (0.415,5.668) (0.461,5.809) (0.507,6.202) (0.553,6.088) (0.599,5.834) (0.645,5.731) (0.691,5.529) (0.737,5.272)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.647) (0.0461,5.51) (0.0922,5.399) (0.138,5.406) (0.184,5.426) (0.23,5.609) (0.277,5.509) (0.323,5.535) (0.369,5.639) (0.415,5.782) (0.461,5.946) (0.507,6.349) (0.553,6.136) (0.599,5.908) (0.645,5.814) (0.691,5.88) (0.737,6.109)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.904) (0.0461,5.631) (0.0922,5.586) (0.138,5.513) (0.184,5.461) (0.23,5.959) (0.277,5.796) (0.323,5.817) (0.369,5.92) (0.415,6.056) (0.461,6.188) (0.507,6.433) (0.553,6.185) (0.599,6.119) (0.645,5.923) (0.691,6.283) (0.737,6.624)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.124) (0.0461,5.988) (0.0922,5.93) (0.138,5.937) (0.184,5.982) (0.23,6.157) (0.277,6.18) (0.323,6.252) (0.369,6.347) (0.415,6.461) (0.461,6.531) (0.507,6.545) (0.553,6.198) (0.599,6.208) (0.645,6.377) (0.691,6.579) (0.737,6.713)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~Tight binding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-AB}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=0,xmax=0.2995,ymin=-3,ymax=3,xlabel={},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small},xtick={0,0.3},xticklabels={$\Gamma$,X},xmajorgrids]
+\addplot[color=ink0,line width=1.08pt] coordinates {(0,-7.131) (0.015,-7.131) (0.03,-7.128) (0.0449,-7.125) (0.0599,-7.12) (0.0749,-7.113) (0.0899,-7.105) (0.105,-7.096) (0.12,-7.085) (0.135,-7.074) (0.15,-7.061) (0.165,-7.047) (0.18,-7.033) (0.195,-7.019) (0.21,-7.005) (0.225,-6.991) (0.24,-6.978) (0.255,-6.967) (0.27,-6.958) (0.285,-6.953) (0.299,-6.951) (nan,nan) (0,-5.66) (0.015,-5.703) (0.03,-5.762) (0.0449,-5.822) (0.0599,-5.881) (0.0749,-5.938) (0.0899,-5.994) (0.105,-6.048) (0.12,-6.099) (0.135,-6.149) (0.15,-6.197) (0.165,-6.242) (0.18,-6.284) (0.195,-6.324) (0.21,-6.36) (0.225,-6.392) (0.24,-6.42) (0.255,-6.443) (0.27,-6.46) (0.285,-6.47) (0.299,-6.474) (nan,nan) (0,-5.605) (0.015,-5.562) (0.03,-5.498) (0.0449,-5.431) (0.0599,-5.361) (0.0749,-5.291) (0.0899,-5.219) (0.105,-5.146) (0.12,-5.072) (0.135,-4.997) (0.15,-4.92) (0.165,-4.843) (0.18,-4.765) (0.195,-4.686) (0.21,-4.607) (0.225,-4.584) (0.24,-4.578) (0.255,-4.572) (0.27,-4.568) (0.285,-4.565) (0.299,-4.564) (nan,nan) (0,-4.67) (0.015,-4.67) (0.03,-4.668) (0.0449,-4.666) (0.0599,-4.662) (0.0749,-4.658) (0.0899,-4.653) (0.105,-4.647) (0.12,-4.64) (0.135,-4.632) (0.15,-4.625) (0.165,-4.616) (0.18,-4.608) (0.195,-4.6) (0.21,-4.592) (0.225,-4.527) (0.24,-4.448) (0.255,-4.37) (0.27,-4.295) (0.285,-4.232) (0.299,-4.203) (nan,nan) (0,-3.386) (0.015,-3.395) (0.03,-3.417) (0.0449,-3.45) (0.0599,-3.487) (0.0749,-3.526) (0.0899,-3.566) (0.105,-3.606) (0.12,-3.645) (0.135,-3.683) (0.15,-3.719) (0.165,-3.753) (0.18,-3.784) (0.195,-3.813) (0.21,-3.839) (0.225,-3.862) (0.24,-3.881) (0.255,-3.896) (0.27,-3.907) (0.285,-3.952) (0.299,-3.982) (nan,nan) (0,-3.061) (0.015,-3.051) (0.03,-3.024) (0.0449,-2.984) (0.0599,-2.937) (0.0749,-2.885) (0.0899,-2.859) (0.105,-2.945) (0.12,-3.031) (0.135,-3.119) (0.15,-3.206) (0.165,-3.294) (0.18,-3.382) (0.195,-3.469) (0.21,-3.556) (0.225,-3.642) (0.24,-3.727) (0.255,-3.809) (0.27,-3.887) (0.285,-3.914) (0.299,-3.916) (nan,nan) (0,-2.574) (0.015,-2.577) (0.03,-2.592) (0.0449,-2.631) (0.0599,-2.697) (0.0749,-2.775) (0.0899,-2.829) (0.105,-2.771) (0.12,-2.71) (0.135,-2.647) (0.15,-2.583) (0.165,-2.543) (0.18,-2.543) (0.195,-2.544) (0.21,-2.544) (0.225,-2.544) (0.24,-2.544) (0.255,-2.544) (0.27,-2.544) (0.285,-2.544) (0.299,-2.544) (nan,nan) (0,-2.333) (0.015,-2.395) (0.03,-2.462) (0.0449,-2.507) (0.0599,-2.527) (0.0749,-2.535) (0.0899,-2.538) (0.105,-2.54) (0.12,-2.542) (0.135,-2.542) (0.15,-2.543) (0.165,-2.518) (0.18,-2.452) (0.195,-2.384) (0.21,-2.316) (0.225,-2.247) (0.24,-2.177) (0.255,-2.107) (0.27,-2.036) (0.285,-1.965) (0.299,-1.895) (nan,nan) (0,-2.299) (0.015,-2.235) (0.03,-2.157) (0.0449,-2.079) (0.0599,-2.003) (0.0749,-1.928) (0.0899,-1.856) (0.105,-1.786) (0.12,-1.718) (0.135,-1.655) (0.15,-1.594) (0.165,-1.538) (0.18,-1.486) (0.195,-1.439) (0.21,-1.467) (0.225,-1.537) (0.24,-1.607) (0.255,-1.678) (0.27,-1.75) (0.285,-1.821) (0.299,-1.891) (nan,nan) (0,-0.822) (0.015,-0.827) (0.03,-0.841) (0.0449,-0.864) (0.0599,-0.894) (0.0749,-0.932) (0.0899,-0.977) (0.105,-1.027) (0.12,-1.081) (0.135,-1.139) (0.15,-1.2) (0.165,-1.264) (0.18,-1.33) (0.195,-1.398) (0.21,-1.397) (0.225,-1.361) (0.24,-1.331) (0.255,-1.307) (0.27,-1.29) (0.285,-1.28) (0.299,-1.276) (nan,nan) (0,0.822) (0.015,0.827) (0.03,0.84) (0.0449,0.862) (0.0599,0.892) (0.0749,0.928) (0.0899,0.97) (0.105,1.016) (0.12,1.066) (0.135,1.119) (0.15,1.173) (0.165,1.228) (0.18,1.283) (0.195,1.336) (0.21,1.387) (0.225,1.434) (0.24,1.475) (0.255,1.51) (0.27,1.536) (0.285,1.552) (0.299,1.558) (nan,nan) (0,2.315) (0.015,2.311) (0.03,2.3) (0.0449,2.283) (0.0599,2.259) (0.0749,2.231) (0.0899,2.199) (0.105,2.164) (0.12,2.127) (0.135,2.09) (0.15,2.053) (0.165,2.017) (0.18,1.982) (0.195,1.95) (0.21,1.921) (0.225,1.895) (0.24,1.873) (0.255,1.855) (0.27,1.842) (0.285,1.835) (0.299,1.832) (nan,nan) (0,3.022) (0.015,3.022) (0.03,3.022) (0.0449,3.022) (0.0599,3.021) (0.0749,3.02) (0.0899,3.02) (0.105,3.019) (0.12,3.019) (0.135,3.018) (0.15,3.018) (0.165,3.018) (0.18,3.017) (0.195,3.016) (0.21,2.959) (0.225,2.908) (0.24,2.862) (0.255,2.825) (0.27,2.797) (0.285,2.78) (0.299,2.773) (nan,nan) (0,3.42) (0.015,3.424) (0.03,3.435) (0.0449,3.454) (0.0599,3.479) (0.0749,3.51) (0.0899,3.489) (0.105,3.417) (0.12,3.346) (0.135,3.276) (0.15,3.208) (0.165,3.141) (0.18,3.077) (0.195,3.017) (0.21,3.017) (0.225,3.017) (0.24,3.017) (0.255,3.017) (0.27,3.016) (0.285,3.016) (0.299,3.016) (nan,nan) (0,3.869) (0.015,3.835) (0.03,3.772) (0.0449,3.703) (0.0599,3.632) (0.0749,3.56) (0.0899,3.544) (0.105,3.582) (0.12,3.621) (0.135,3.663) (0.15,3.704) (0.165,3.746) (0.18,3.787) (0.195,3.826) (0.21,3.863) (0.225,3.897) (0.24,3.926) (0.255,3.951) (0.27,3.969) (0.285,3.981) (0.299,3.985) (nan,nan) (0,3.987) (0.015,4.021) (0.03,4.082) (0.0449,4.148) (0.0599,4.215) (0.0749,4.282) (0.0899,4.347) (0.105,4.412) (0.12,4.475) (0.135,4.537) (0.15,4.596) (0.165,4.654) (0.18,4.708) (0.195,4.728) (0.21,4.707) (0.225,4.687) (0.24,4.669) (0.255,4.654) (0.27,4.642) (0.285,4.635) (0.299,4.632) (nan,nan) (0,4.896) (0.015,4.895) (0.03,4.892) (0.0449,4.886) (0.0599,4.878) (0.0749,4.868) (0.0899,4.856) (0.105,4.841) (0.12,4.825) (0.135,4.808) (0.15,4.789) (0.165,4.769) (0.18,4.748) (0.195,4.76) (0.21,4.808) (0.225,4.851) (0.24,4.888) (0.255,4.92) (0.27,4.943) (0.285,4.958) (0.299,4.963) (nan,nan) (0,6.037) (0.015,6.035) (0.03,6.029) (0.0449,6.021) (0.0599,6.009) (0.0749,5.994) (0.0899,5.976) (0.105,5.955) (0.12,5.933) (0.135,5.908) (0.15,5.882) (0.165,5.854) (0.18,5.826) (0.195,5.798) (0.21,5.771) (0.225,5.744) (0.24,5.72) (0.255,5.7) (0.27,5.684) (0.285,5.674) (0.299,5.67)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.746) (0.0187,-7.767) (0.0374,-7.819) (0.0562,-7.886) (0.0749,-7.958) (0.0936,-8.032) (0.112,-8.106) (0.131,-8.177) (0.15,-8.245) (0.169,-8.222) (0.187,-8.188) (0.206,-8.147) (0.225,-8.088) (0.243,-7.999) (0.262,-7.89) (0.281,-7.776) (0.299,-7.698)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.396) (0.0187,-7.375) (0.0374,-7.322) (0.0562,-7.255) (0.0749,-7.202) (0.0936,-7.186) (0.112,-7.164) (0.131,-7.139) (0.15,-7.109) (0.169,-7.076) (0.187,-7.041) (0.206,-7.054) (0.225,-7.157) (0.243,-7.271) (0.262,-7.388) (0.281,-7.504) (0.299,-7.582)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.232) (0.0187,-7.23) (0.0374,-7.225) (0.0562,-7.216) (0.0749,-7.182) (0.0936,-7.107) (0.112,-7.035) (0.131,-6.976) (0.15,-6.964) (0.169,-6.958) (0.187,-6.954) (0.206,-6.978) (0.225,-6.945) (0.243,-6.942) (0.262,-6.939) (0.281,-6.938) (0.299,-6.937)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.983) (0.0187,-6.983) (0.0374,-6.982) (0.0562,-6.98) (0.0749,-6.977) (0.0936,-6.974) (0.112,-6.969) (0.131,-6.957) (0.15,-6.903) (0.169,-6.85) (0.187,-6.928) (0.206,-6.949) (0.225,-6.939) (0.243,-6.889) (0.262,-6.834) (0.281,-6.775) (0.299,-6.717)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.604) (0.0187,-6.603) (0.0374,-6.6) (0.0562,-6.595) (0.0749,-6.589) (0.0936,-6.581) (0.112,-6.572) (0.131,-6.648) (0.15,-6.737) (0.169,-6.831) (0.187,-6.806) (0.206,-6.772) (0.225,-6.747) (0.243,-6.729) (0.262,-6.718) (0.281,-6.712) (0.299,-6.71)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.326) (0.0187,-6.326) (0.0374,-6.327) (0.0562,-6.355) (0.0749,-6.418) (0.0936,-6.489) (0.112,-6.565) (0.131,-6.561) (0.15,-6.549) (0.169,-6.536) (0.187,-6.522) (0.206,-6.508) (0.225,-6.495) (0.243,-6.505) (0.262,-6.577) (0.281,-6.646) (0.299,-6.707)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.246) (0.0187,-6.262) (0.0374,-6.301) (0.0562,-6.327) (0.0749,-6.326) (0.0936,-6.324) (0.112,-6.318) (0.131,-6.309) (0.15,-6.295) (0.169,-6.276) (0.187,-6.275) (0.206,-6.353) (0.225,-6.43) (0.243,-6.483) (0.262,-6.473) (0.281,-6.467) (0.299,-6.465)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.221) (0.0187,-6.22) (0.0374,-6.217) (0.0562,-6.214) (0.0749,-6.21) (0.0936,-6.204) (0.112,-6.198) (0.131,-6.191) (0.15,-6.184) (0.169,-6.197) (0.187,-6.253) (0.206,-6.231) (0.225,-6.215) (0.243,-6.205) (0.262,-6.199) (0.281,-6.197) (0.299,-6.196)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.034) (0.0187,-6.024) (0.0374,-6.001) (0.0562,-5.976) (0.0749,-5.961) (0.0936,-5.965) (0.112,-5.997) (0.131,-6.053) (0.15,-6.122) (0.169,-6.173) (0.187,-6.159) (0.206,-6.135) (0.225,-6.1) (0.243,-6.055) (0.262,-6.034) (0.281,-6.046) (0.299,-6.051)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.583) (0.0187,-5.592) (0.0374,-5.615) (0.0562,-5.65) (0.0749,-5.687) (0.0936,-5.715) (0.112,-5.723) (0.131,-5.776) (0.15,-5.826) (0.169,-5.872) (0.187,-5.914) (0.206,-5.952) (0.225,-5.986) (0.243,-6.013) (0.262,-6.006) (0.281,-5.963) (0.299,-5.944)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.371) (0.0187,-5.421) (0.0374,-5.486) (0.0562,-5.549) (0.0749,-5.609) (0.0936,-5.668) (0.112,-5.723) (0.131,-5.715) (0.15,-5.698) (0.169,-5.679) (0.187,-5.66) (0.206,-5.642) (0.225,-5.627) (0.243,-5.619) (0.262,-5.676) (0.281,-5.723) (0.299,-5.744)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.329) (0.0187,-5.277) (0.0374,-5.205) (0.0562,-5.131) (0.0749,-5.111) (0.0936,-5.159) (0.112,-5.21) (0.131,-5.263) (0.15,-5.319) (0.169,-5.377) (0.187,-5.436) (0.206,-5.497) (0.225,-5.558) (0.243,-5.615) (0.262,-5.606) (0.281,-5.6) (0.299,-5.599)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.996) (0.0187,-5.006) (0.0374,-5.032) (0.0562,-5.068) (0.0749,-5.054) (0.0936,-4.976) (0.112,-4.895) (0.131,-4.813) (0.15,-4.729) (0.169,-4.656) (0.187,-4.662) (0.206,-4.667) (0.225,-4.671) (0.243,-4.675) (0.262,-4.677) (0.281,-4.679) (0.299,-4.68)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.74) (0.0187,-4.732) (0.0374,-4.71) (0.0562,-4.68) (0.0749,-4.645) (0.0936,-4.624) (0.112,-4.633) (0.131,-4.642) (0.15,-4.649) (0.169,-4.643) (0.187,-4.556) (0.206,-4.469) (0.225,-4.381) (0.243,-4.355) (0.262,-4.347) (0.281,-4.345) (0.299,-4.345)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.553) (0.0187,-4.566) (0.0374,-4.585) (0.0562,-4.6) (0.0749,-4.613) (0.0936,-4.609) (0.112,-4.572) (0.131,-4.535) (0.15,-4.5) (0.169,-4.465) (0.187,-4.433) (0.206,-4.403) (0.225,-4.377) (0.243,-4.349) (0.262,-4.338) (0.281,-4.328) (0.299,-4.324)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.508) (0.0187,-4.488) (0.0374,-4.45) (0.0562,-4.404) (0.0749,-4.387) (0.0936,-4.384) (0.112,-4.38) (0.131,-4.375) (0.15,-4.371) (0.169,-4.366) (0.187,-4.361) (0.206,-4.357) (0.225,-4.353) (0.243,-4.295) (0.262,-4.215) (0.281,-4.15) (0.299,-4.122)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.393) (0.0187,-4.393) (0.0374,-4.392) (0.0562,-4.39) (0.0749,-4.353) (0.0936,-4.299) (0.112,-4.244) (0.131,-4.19) (0.15,-4.138) (0.169,-4.088) (0.187,-4.042) (0.206,-3.999) (0.225,-3.962) (0.243,-3.929) (0.262,-3.902) (0.281,-3.88) (0.299,-3.87)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.788) (0.0187,-3.788) (0.0374,-3.788) (0.0562,-3.787) (0.0749,-3.787) (0.0936,-3.786) (0.112,-3.786) (0.131,-3.787) (0.15,-3.788) (0.169,-3.789) (0.187,-3.792) (0.206,-3.796) (0.225,-3.801) (0.243,-3.808) (0.262,-3.818) (0.281,-3.828) (0.299,-3.834)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.562) (0.0187,-3.563) (0.0374,-3.568) (0.0562,-3.576) (0.0749,-3.587) (0.0936,-3.601) (0.112,-3.617) (0.131,-3.635) (0.15,-3.654) (0.169,-3.675) (0.187,-3.695) (0.206,-3.716) (0.225,-3.734) (0.243,-3.75) (0.262,-3.763) (0.281,-3.771) (0.299,-3.792)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.157) (0.0187,-3.164) (0.0374,-3.183) (0.0562,-3.211) (0.0749,-3.243) (0.0936,-3.277) (0.112,-3.312) (0.131,-3.345) (0.15,-3.377) (0.169,-3.406) (0.187,-3.433) (0.206,-3.456) (0.225,-3.508) (0.243,-3.605) (0.262,-3.693) (0.281,-3.762) (0.299,-3.774)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.736) (0.0187,-2.727) (0.0374,-2.701) (0.0562,-2.662) (0.0749,-2.67) (0.0936,-2.772) (0.112,-2.877) (0.131,-2.984) (0.15,-3.091) (0.169,-3.198) (0.187,-3.304) (0.206,-3.407) (0.225,-3.476) (0.243,-3.491) (0.262,-3.502) (0.281,-3.509) (0.299,-3.511)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.425) (0.0187,-2.444) (0.0374,-2.497) (0.0562,-2.576) (0.0749,-2.613) (0.0936,-2.557) (0.112,-2.495) (0.131,-2.43) (0.15,-2.362) (0.169,-2.291) (0.187,-2.244) (0.206,-2.245) (0.225,-2.245) (0.243,-2.246) (0.262,-2.246) (0.281,-2.246) (0.299,-2.246)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.153) (0.0187,-2.171) (0.0374,-2.2) (0.0562,-2.219) (0.0749,-2.229) (0.0936,-2.235) (0.112,-2.239) (0.131,-2.241) (0.15,-2.243) (0.169,-2.244) (0.187,-2.217) (0.206,-2.141) (0.225,-2.063) (0.243,-1.984) (0.262,-1.903) (0.281,-1.822) (0.299,-1.758)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-1.946) (0.0187,-1.91) (0.0374,-1.83) (0.0562,-1.734) (0.0749,-1.633) (0.0936,-1.53) (0.112,-1.428) (0.131,-1.328) (0.15,-1.233) (0.169,-1.143) (0.187,-1.22) (0.206,-1.306) (0.225,-1.392) (0.243,-1.478) (0.262,-1.563) (0.281,-1.647) (0.299,-1.712)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-0.633) (0.0187,-0.642) (0.0374,-0.668) (0.0562,-0.709) (0.0749,-0.763) (0.0936,-0.826) (0.112,-0.897) (0.131,-0.973) (0.15,-1.053) (0.169,-1.135) (0.187,-1.058) (0.206,-0.982) (0.225,-0.917) (0.243,-0.864) (0.262,-0.824) (0.281,-0.799) (0.299,-0.791)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,0.633) (0.0187,0.642) (0.0374,0.669) (0.0562,0.711) (0.0749,0.766) (0.0936,0.831) (0.112,0.902) (0.131,0.978) (0.15,1.057) (0.169,1.135) (0.187,1.212) (0.206,1.286) (0.225,1.353) (0.243,1.41) (0.262,1.455) (0.281,1.484) (0.299,1.493)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,2.003) (0.0187,1.999) (0.0374,1.99) (0.0562,1.973) (0.0749,1.95) (0.0936,1.919) (0.112,1.882) (0.131,1.84) (0.15,1.792) (0.169,1.742) (0.187,1.691) (0.206,1.642) (0.225,1.597) (0.243,1.558) (0.262,1.529) (0.281,1.511) (0.299,1.505)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.069) (0.0187,3.035) (0.0374,2.976) (0.0562,2.913) (0.0749,2.853) (0.0936,2.797) (0.112,2.746) (0.131,2.701) (0.15,2.663) (0.169,2.631) (0.187,2.605) (0.206,2.585) (0.225,2.568) (0.243,2.557) (0.262,2.549) (0.281,2.544) (0.299,2.543)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.176) (0.0187,3.182) (0.0374,3.186) (0.0562,3.191) (0.0749,3.199) (0.0936,3.21) (0.112,3.222) (0.131,3.237) (0.15,3.254) (0.169,3.164) (0.187,3.076) (0.206,2.994) (0.225,2.92) (0.243,2.857) (0.262,2.809) (0.281,2.779) (0.299,2.768)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.181) (0.0187,3.208) (0.0374,3.267) (0.0562,3.327) (0.0749,3.386) (0.0936,3.442) (0.112,3.452) (0.131,3.353) (0.15,3.257) (0.169,3.273) (0.187,3.295) (0.206,3.32) (0.225,3.345) (0.243,3.373) (0.262,3.404) (0.281,3.436) (0.299,3.461)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.576) (0.0187,3.576) (0.0374,3.579) (0.0562,3.585) (0.0749,3.593) (0.0936,3.554) (0.112,3.493) (0.131,3.539) (0.15,3.581) (0.169,3.618) (0.187,3.649) (0.206,3.676) (0.225,3.679) (0.243,3.595) (0.262,3.552) (0.281,3.513) (0.299,3.486)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.898) (0.0187,3.889) (0.0374,3.858) (0.0562,3.757) (0.0749,3.656) (0.0936,3.707) (0.112,3.632) (0.131,3.633) (0.15,3.648) (0.169,3.667) (0.187,3.688) (0.206,3.802) (0.225,3.697) (0.243,3.715) (0.262,3.728) (0.281,3.734) (0.299,3.737)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.02) (0.0187,3.955) (0.0374,3.889) (0.0562,3.892) (0.0749,3.899) (0.0936,3.928) (0.112,3.92) (0.131,3.889) (0.15,3.836) (0.169,3.784) (0.187,3.733) (0.206,3.849) (0.225,3.747) (0.243,3.76) (0.262,3.784) (0.281,3.804) (0.299,3.811)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.125) (0.0187,4.185) (0.0374,4.216) (0.0562,4.146) (0.0749,4.083) (0.0936,4.177) (0.112,4.003) (0.131,3.961) (0.15,3.97) (0.169,3.988) (0.187,4.01) (0.206,4.065) (0.225,4.066) (0.243,4.023) (0.262,3.988) (0.281,3.962) (0.299,3.951)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.489) (0.0187,4.319) (0.0374,4.276) (0.0562,4.366) (0.0749,4.458) (0.0936,4.556) (0.112,4.387) (0.131,4.311) (0.15,4.256) (0.169,4.203) (0.187,4.154) (0.206,4.217) (0.225,4.077) (0.243,4.088) (0.262,4.113) (0.281,4.134) (0.299,4.143)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.608) (0.0187,4.508) (0.0374,4.535) (0.0562,4.547) (0.0749,4.484) (0.0936,4.589) (0.112,4.654) (0.131,4.703) (0.15,4.636) (0.169,4.574) (0.187,4.519) (0.206,4.634) (0.225,4.465) (0.243,4.375) (0.262,4.335) (0.281,4.306) (0.299,4.294)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.759) (0.0187,4.687) (0.0374,4.611) (0.0562,4.603) (0.0749,4.681) (0.0936,4.811) (0.112,4.791) (0.131,4.728) (0.15,4.804) (0.169,4.87) (0.187,4.889) (0.206,4.913) (0.225,4.927) (0.243,4.937) (0.262,4.946) (0.281,4.95) (0.299,4.951)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.83) (0.0187,4.752) (0.0374,4.757) (0.0562,4.765) (0.0749,4.777) (0.0936,4.949) (0.112,4.811) (0.131,4.832) (0.15,4.85) (0.169,4.873) (0.187,4.935) (0.206,5.078) (0.225,5.064) (0.243,5.085) (0.262,5.116) (0.281,5.133) (0.299,5.138)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.89) (0.0187,4.842) (0.0374,4.895) (0.0562,4.964) (0.0749,4.894) (0.0936,4.994) (0.112,4.891) (0.131,4.933) (0.15,5.009) (0.169,5.09) (0.187,5.167) (0.206,5.341) (0.225,5.315) (0.243,5.327) (0.262,5.345) (0.281,5.356) (0.299,5.36)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.23) (0.0187,5.121) (0.0374,5.04) (0.0562,4.965) (0.0749,5.038) (0.0936,5.25) (0.112,5.217) (0.131,5.275) (0.15,5.343) (0.169,5.367) (0.187,5.378) (0.206,5.654) (0.225,5.573) (0.243,5.453) (0.262,5.444) (0.281,5.445) (0.299,5.445)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.328) (0.0187,5.312) (0.0374,5.305) (0.0562,5.293) (0.0749,5.295) (0.0936,5.354) (0.112,5.345) (0.131,5.348) (0.15,5.358) (0.169,5.372) (0.187,5.379) (0.206,5.775) (0.225,5.61) (0.243,5.496) (0.262,5.471) (0.281,5.471) (0.299,5.469)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.347) (0.0187,5.323) (0.0374,5.317) (0.0562,5.321) (0.0749,5.325) (0.0936,5.715) (0.112,5.729) (0.131,5.506) (0.15,5.419) (0.169,5.447) (0.187,5.52) (0.206,5.858) (0.225,5.728) (0.243,5.731) (0.262,5.767) (0.281,5.771) (0.299,5.76)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.467) (0.0187,5.341) (0.0374,5.378) (0.0562,5.456) (0.0749,5.539) (0.0936,6.048) (0.112,5.78) (0.131,5.76) (0.15,5.687) (0.169,5.663) (0.187,5.66) (0.206,6.129) (0.225,5.932) (0.243,5.774) (0.262,5.795) (0.281,5.801) (0.299,5.78)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.91) (0.0187,5.757) (0.0374,5.659) (0.0562,5.608) (0.0749,5.585) (0.0936,6.195) (0.112,5.898) (0.131,5.819) (0.15,5.876) (0.169,5.821) (0.187,5.76) (0.206,6.149) (0.225,6.004) (0.243,5.858) (0.262,5.833) (0.281,5.829) (0.299,5.888)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.29) (0.0187,6.117) (0.0374,5.986) (0.0562,5.832) (0.0749,5.79) (0.0936,6.582) (0.112,6.246) (0.131,6.086) (0.15,6.011) (0.169,6.029) (0.187,5.966) (0.206,6.289) (0.225,6.101) (0.243,5.901) (0.262,5.867) (0.281,5.933) (0.299,5.929)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.562) (0.0187,6.464) (0.0374,6.085) (0.0562,6.051) (0.0749,6.036) (0.0936,6.87) (0.112,6.42) (0.131,6.247) (0.15,6.13) (0.169,6.037) (0.187,6.042) (0.206,6.333) (0.225,6.201) (0.243,6.054) (0.262,6.019) (0.281,5.993) (0.299,5.984)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.911) (0.0187,6.494) (0.0374,6.443) (0.0562,6.374) (0.0749,6.249) (0.0936,6.96) (0.112,6.719) (0.131,6.47) (0.15,6.268) (0.169,6.154) (0.187,6.088) (0.206,6.419) (0.225,6.27) (0.243,6.213) (0.262,6.099) (0.281,6.006) (0.299,5.989)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~Tight binding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-BB}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=0,xmax=0.2124,ymin=-3,ymax=3,xlabel={},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small},xtick={0,0.212},xticklabels={$\Gamma$,X},xmajorgrids]
+\addplot[color=ink0,line width=1.08pt] coordinates {(0,-7.118) (0.0106,-7.117) (0.0212,-7.116) (0.0319,-7.114) (0.0425,-7.111) (0.0531,-7.108) (0.0637,-7.103) (0.0744,-7.098) (0.085,-7.092) (0.0956,-7.086) (0.106,-7.079) (0.117,-7.071) (0.128,-7.063) (0.138,-7.054) (0.149,-7.045) (0.159,-7.036) (0.17,-7.027) (0.181,-7.019) (0.191,-7.012) (0.202,-7.008) (0.212,-7.006) (nan,nan) (0,-6.551) (0.0106,-6.554) (0.0212,-6.562) (0.0319,-6.575) (0.0425,-6.591) (0.0531,-6.609) (0.0637,-6.63) (0.0744,-6.651) (0.085,-6.673) (0.0956,-6.694) (0.106,-6.716) (0.117,-6.737) (0.128,-6.758) (0.138,-6.777) (0.149,-6.796) (0.159,-6.813) (0.17,-6.829) (0.181,-6.842) (0.191,-6.852) (0.202,-6.859) (0.212,-6.862) (nan,nan) (0,-6.195) (0.0106,-6.192) (0.0212,-6.181) (0.0319,-6.164) (0.0425,-6.142) (0.0531,-6.116) (0.0637,-6.087) (0.0744,-6.056) (0.085,-6.022) (0.0956,-5.986) (0.106,-5.949) (0.117,-5.911) (0.128,-5.871) (0.138,-5.83) (0.149,-5.789) (0.159,-5.747) (0.17,-5.704) (0.181,-5.662) (0.191,-5.62) (0.202,-5.584) (0.212,-5.566) (nan,nan) (0,-5.038) (0.0106,-5.038) (0.0212,-5.037) (0.0319,-5.037) (0.0425,-5.036) (0.0531,-5.035) (0.0637,-5.034) (0.0744,-5.032) (0.085,-5.03) (0.0956,-5.029) (0.106,-5.027) (0.117,-5.056) (0.128,-5.108) (0.138,-5.16) (0.149,-5.211) (0.159,-5.261) (0.17,-5.31) (0.181,-5.358) (0.191,-5.403) (0.202,-5.441) (0.212,-5.46) (nan,nan) (0,-4.483) (0.0106,-4.512) (0.0212,-4.564) (0.0319,-4.618) (0.0425,-4.674) (0.0531,-4.729) (0.0637,-4.785) (0.0744,-4.84) (0.085,-4.894) (0.0956,-4.949) (0.106,-5.002) (0.117,-5.025) (0.128,-5.024) (0.138,-5.022) (0.149,-5.02) (0.159,-5.019) (0.17,-5.018) (0.181,-5.017) (0.191,-5.016) (0.202,-5.016) (0.212,-5.015) (nan,nan) (0,-4.422) (0.0106,-4.423) (0.0212,-4.426) (0.0319,-4.43) (0.0425,-4.436) (0.0531,-4.443) (0.0637,-4.451) (0.0744,-4.459) (0.085,-4.468) (0.0956,-4.477) (0.106,-4.486) (0.117,-4.495) (0.128,-4.503) (0.138,-4.511) (0.149,-4.518) (0.159,-4.524) (0.17,-4.529) (0.181,-4.533) (0.191,-4.536) (0.202,-4.538) (0.212,-4.538) (nan,nan) (0,-4.397) (0.0106,-4.367) (0.0212,-4.315) (0.0319,-4.259) (0.0425,-4.2) (0.0531,-4.142) (0.0637,-4.082) (0.0744,-4.023) (0.085,-3.963) (0.0956,-3.903) (0.106,-3.843) (0.117,-3.783) (0.128,-3.723) (0.138,-3.663) (0.149,-3.628) (0.159,-3.601) (0.17,-3.574) (0.181,-3.55) (0.191,-3.529) (0.202,-3.515) (0.212,-3.51) (nan,nan) (0,-3.883) (0.0106,-3.881) (0.0212,-3.876) (0.0319,-3.868) (0.0425,-3.856) (0.0531,-3.842) (0.0637,-3.825) (0.0744,-3.806) (0.085,-3.784) (0.0956,-3.761) (0.106,-3.736) (0.117,-3.711) (0.128,-3.684) (0.138,-3.656) (0.149,-3.604) (0.159,-3.546) (0.17,-3.489) (0.181,-3.435) (0.191,-3.387) (0.202,-3.35) (0.212,-3.335) (nan,nan) (0,-2.617) (0.0106,-2.617) (0.0212,-2.617) (0.0319,-2.633) (0.0425,-2.673) (0.0531,-2.715) (0.0637,-2.758) (0.0744,-2.802) (0.085,-2.845) (0.0956,-2.889) (0.106,-2.932) (0.117,-2.974) (0.128,-3.015) (0.138,-3.055) (0.149,-3.094) (0.159,-3.13) (0.17,-3.164) (0.181,-3.194) (0.191,-3.219) (0.202,-3.235) (0.212,-3.241) (nan,nan) (0,-2.614) (0.0106,-2.614) (0.0212,-2.614) (0.0319,-2.616) (0.0425,-2.616) (0.0531,-2.616) (0.0637,-2.617) (0.0744,-2.617) (0.085,-2.617) (0.0956,-2.617) (0.106,-2.618) (0.117,-2.651) (0.128,-2.708) (0.138,-2.765) (0.149,-2.823) (0.159,-2.88) (0.17,-2.936) (0.181,-2.989) (0.191,-3.036) (0.202,-3.073) (0.212,-3.087) (nan,nan) (0,-2.561) (0.0106,-2.571) (0.0212,-2.597) (0.0319,-2.614) (0.0425,-2.614) (0.0531,-2.614) (0.0637,-2.614) (0.0744,-2.614) (0.085,-2.614) (0.0956,-2.614) (0.106,-2.615) (0.117,-2.616) (0.128,-2.616) (0.138,-2.616) (0.149,-2.616) (0.159,-2.616) (0.17,-2.616) (0.181,-2.616) (0.191,-2.616) (0.202,-2.616) (0.212,-2.616) (nan,nan) (0,-2.329) (0.0106,-2.319) (0.0212,-2.291) (0.0319,-2.254) (0.0425,-2.265) (0.0531,-2.316) (0.0637,-2.369) (0.0744,-2.423) (0.085,-2.478) (0.0956,-2.534) (0.106,-2.589) (0.117,-2.612) (0.128,-2.613) (0.138,-2.613) (0.149,-2.613) (0.159,-2.614) (0.17,-2.614) (0.181,-2.614) (0.191,-2.614) (0.202,-2.614) (0.212,-2.614) (nan,nan) (0,-2.132) (0.0106,-2.144) (0.0212,-2.176) (0.0319,-2.218) (0.0425,-2.212) (0.0531,-2.166) (0.0637,-2.118) (0.0744,-2.07) (0.085,-2.02) (0.0956,-1.97) (0.106,-1.92) (0.117,-1.87) (0.128,-1.82) (0.138,-1.77) (0.149,-1.722) (0.159,-1.675) (0.17,-1.631) (0.181,-1.59) (0.191,-1.556) (0.202,-1.532) (0.212,-1.524) (nan,nan) (0,-1.929) (0.0106,-1.918) (0.0212,-1.89) (0.0319,-1.855) (0.0425,-1.816) (0.0531,-1.777) (0.0637,-1.739) (0.0744,-1.702) (0.085,-1.666) (0.0956,-1.633) (0.106,-1.601) (0.117,-1.572) (0.128,-1.545) (0.138,-1.522) (0.149,-1.5) (0.159,-1.482) (0.17,-1.468) (0.181,-1.456) (0.191,-1.448) (0.202,-1.442) (0.212,-1.441) (nan,nan) (0,-0.579) (0.0106,-0.582) (0.0212,-0.591) (0.0319,-0.607) (0.0425,-0.627) (0.0531,-0.653) (0.0637,-0.682) (0.0744,-0.716) (0.085,-0.752) (0.0956,-0.791) (0.106,-0.832) (0.117,-0.875) (0.128,-0.919) (0.138,-0.963) (0.149,-1.008) (0.159,-1.052) (0.17,-1.094) (0.181,-1.132) (0.191,-1.165) (0.202,-1.188) (0.212,-1.196) (nan,nan) (0,0.579) (0.0106,0.582) (0.0212,0.59) (0.0319,0.604) (0.0425,0.623) (0.0531,0.646) (0.0637,0.673) (0.0744,0.702) (0.085,0.734) (0.0956,0.767) (0.106,0.802) (0.117,0.836) (0.128,0.87) (0.138,0.903) (0.149,0.935) (0.159,0.963) (0.17,0.988) (0.181,1.009) (0.191,1.024) (0.202,1.034) (0.212,1.037) (nan,nan) (0,2.025) (0.0106,2.023) (0.0212,2.018) (0.0319,2.01) (0.0425,1.999) (0.0531,1.986) (0.0637,1.971) (0.0744,1.955) (0.085,1.938) (0.0956,1.921) (0.106,1.903) (0.117,1.887) (0.128,1.871) (0.138,1.856) (0.149,1.843) (0.159,1.831) (0.17,1.821) (0.181,1.814) (0.191,1.808) (0.202,1.804) (0.212,1.803) (nan,nan) (0,2.505) (0.0106,2.501) (0.0212,2.489) (0.0319,2.469) (0.0425,2.443) (0.0531,2.412) (0.0637,2.378) (0.0744,2.341) (0.085,2.303) (0.0956,2.263) (0.106,2.224) (0.117,2.184) (0.128,2.146) (0.138,2.11) (0.149,2.076) (0.159,2.045) (0.17,2.019) (0.181,1.997) (0.191,1.98) (0.202,1.97) (0.212,1.966) (nan,nan) (0,2.92) (0.0106,2.923) (0.0212,2.93) (0.0319,2.942) (0.0425,2.958) (0.0531,2.974) (0.0637,2.982) (0.0744,2.984) (0.085,2.985) (0.0956,2.985) (0.106,2.985) (0.117,2.986) (0.128,2.986) (0.138,2.986) (0.149,2.986) (0.159,2.986) (0.17,2.986) (0.181,2.986) (0.191,2.986) (0.202,2.986) (0.212,2.986) (nan,nan) (0,2.986) (0.0106,2.986) (0.0212,2.987) (0.0319,2.987) (0.0425,2.987) (0.0531,2.987) (0.0637,2.988) (0.0744,2.988) (0.085,2.988) (0.0956,2.988) (0.106,2.988) (0.117,2.989) (0.128,2.989) (0.138,2.989) (0.149,2.989) (0.159,2.989) (0.17,2.989) (0.181,2.989) (0.191,2.989) (0.202,2.989) (0.212,2.989) (nan,nan) (0,2.99) (0.0106,2.99) (0.0212,2.99) (0.0319,2.99) (0.0425,2.991) (0.0531,2.995) (0.0637,3.01) (0.0744,3.035) (0.085,3.064) (0.0956,3.095) (0.106,3.129) (0.117,3.163) (0.128,3.199) (0.138,3.235) (0.149,3.271) (0.159,3.306) (0.17,3.34) (0.181,3.371) (0.191,3.397) (0.202,3.415) (0.212,3.422) (nan,nan) (0,3.19) (0.0106,3.195) (0.0212,3.208) (0.0319,3.228) (0.0425,3.255) (0.0531,3.288) (0.0637,3.324) (0.0744,3.364) (0.085,3.405) (0.0956,3.449) (0.106,3.495) (0.117,3.541) (0.128,3.588) (0.138,3.636) (0.149,3.683) (0.159,3.732) (0.17,3.752) (0.181,3.724) (0.191,3.699) (0.202,3.682) (0.212,3.676) (nan,nan) (0,4.106) (0.0106,4.104) (0.0212,4.098) (0.0319,4.089) (0.0425,4.076) (0.0531,4.06) (0.0637,4.041) (0.0744,4.019) (0.085,3.995) (0.0956,3.968) (0.106,3.94) (0.117,3.91) (0.128,3.88) (0.138,3.848) (0.149,3.816) (0.159,3.784) (0.17,3.78) (0.181,3.827) (0.191,3.874) (0.202,3.918) (0.212,3.943) (nan,nan) (0,4.777) (0.0106,4.768) (0.0212,4.746) (0.0319,4.717) (0.0425,4.682) (0.0531,4.645) (0.0637,4.606) (0.0744,4.566) (0.085,4.525) (0.0956,4.483) (0.106,4.44) (0.117,4.396) (0.128,4.352) (0.138,4.307) (0.149,4.261) (0.159,4.215) (0.17,4.169) (0.181,4.123) (0.191,4.078) (0.202,4.035) (0.212,4.009) (nan,nan) (0,4.908) (0.0106,4.909) (0.0212,4.911) (0.0319,4.915) (0.0425,4.921) (0.0531,4.928) (0.0637,4.936) (0.0744,4.944) (0.085,4.953) (0.0956,4.963) (0.106,4.972) (0.117,4.981) (0.128,4.989) (0.138,4.997) (0.149,5.004) (0.159,5.01) (0.17,5.016) (0.181,5.02) (0.191,5.023) (0.202,5.025) (0.212,5.025) (nan,nan) (0,4.943) (0.0106,4.95) (0.0212,4.969) (0.0319,4.995) (0.0425,5.023) (0.0531,5.052) (0.0637,5.08) (0.0744,5.109) (0.085,5.136) (0.0956,5.162) (0.106,5.188) (0.117,5.211) (0.128,5.233) (0.138,5.252) (0.149,5.27) (0.159,5.285) (0.17,5.298) (0.181,5.309) (0.191,5.316) (0.202,5.321) (0.212,5.322) (nan,nan) (0,5.981) (0.0106,5.98) (0.0212,5.979) (0.0319,5.977) (0.0425,5.974) (0.0531,5.971) (0.0637,5.967) (0.0744,5.962) (0.085,5.957) (0.0956,5.951) (0.106,5.945) (0.117,5.939) (0.128,5.933) (0.138,5.926) (0.149,5.921) (0.159,5.915) (0.17,5.911) (0.181,5.907) (0.191,5.904) (0.202,5.902) (0.212,5.902)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.79) (0.0133,-7.789) (0.0266,-7.787) (0.0398,-7.782) (0.0531,-7.775) (0.0664,-7.774) (0.0797,-7.854) (0.0929,-7.933) (0.106,-8.009) (0.119,-8.081) (0.133,-8.147) (0.146,-8.205) (0.159,-8.191) (0.173,-8.173) (0.186,-8.161) (0.199,-8.153) (0.212,-8.151)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.561) (0.0133,-7.565) (0.0266,-7.584) (0.0398,-7.629) (0.0531,-7.697) (0.0664,-7.765) (0.0797,-7.753) (0.0929,-7.737) (0.106,-7.717) (0.119,-7.693) (0.133,-7.664) (0.146,-7.632) (0.159,-7.596) (0.173,-7.559) (0.186,-7.523) (0.199,-7.495) (0.212,-7.484)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.342) (0.0133,-7.379) (0.0266,-7.434) (0.0398,-7.467) (0.0531,-7.474) (0.0664,-7.47) (0.0797,-7.46) (0.0929,-7.446) (0.106,-7.429) (0.119,-7.411) (0.133,-7.392) (0.146,-7.373) (0.159,-7.354) (0.173,-7.338) (0.186,-7.324) (0.199,-7.314) (0.212,-7.311)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.214) (0.0133,-7.171) (0.0266,-7.095) (0.0398,-7.06) (0.0531,-7.06) (0.0664,-7.06) (0.0797,-7.061) (0.0929,-7.063) (0.106,-7.068) (0.119,-7.075) (0.133,-7.089) (0.146,-7.111) (0.159,-7.14) (0.173,-7.175) (0.186,-7.21) (0.199,-7.238) (0.212,-7.25)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.061) (0.0133,-7.061) (0.0266,-7.06) (0.0398,-7.011) (0.0531,-6.929) (0.0664,-6.853) (0.0797,-6.814) (0.0929,-6.826) (0.106,-6.851) (0.119,-6.882) (0.133,-6.912) (0.146,-6.937) (0.159,-6.957) (0.173,-6.979) (0.186,-6.997) (0.199,-7.008) (0.212,-7.012)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.679) (0.0133,-6.683) (0.0266,-6.693) (0.0398,-6.708) (0.0531,-6.726) (0.0664,-6.747) (0.0797,-6.777) (0.0929,-6.811) (0.106,-6.845) (0.119,-6.876) (0.133,-6.904) (0.146,-6.931) (0.159,-6.953) (0.173,-6.965) (0.186,-6.971) (0.199,-6.974) (0.212,-6.975)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.66) (0.0133,-6.664) (0.0266,-6.676) (0.0398,-6.694) (0.0531,-6.718) (0.0664,-6.738) (0.0797,-6.719) (0.0929,-6.653) (0.106,-6.628) (0.119,-6.621) (0.133,-6.614) (0.146,-6.607) (0.159,-6.601) (0.173,-6.595) (0.186,-6.59) (0.199,-6.587) (0.212,-6.586)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.655) (0.0133,-6.654) (0.0266,-6.653) (0.0398,-6.651) (0.0531,-6.647) (0.0664,-6.644) (0.0797,-6.639) (0.0929,-6.633) (0.106,-6.577) (0.119,-6.503) (0.133,-6.487) (0.146,-6.487) (0.159,-6.489) (0.173,-6.49) (0.186,-6.492) (0.199,-6.493) (0.212,-6.493)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.527) (0.0133,-6.525) (0.0266,-6.521) (0.0398,-6.514) (0.0531,-6.507) (0.0664,-6.501) (0.0797,-6.495) (0.0929,-6.491) (0.106,-6.488) (0.119,-6.486) (0.133,-6.432) (0.146,-6.371) (0.159,-6.369) (0.173,-6.381) (0.186,-6.391) (0.199,-6.397) (0.212,-6.399)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.428) (0.0133,-6.425) (0.0266,-6.418) (0.0398,-6.406) (0.0531,-6.392) (0.0664,-6.377) (0.0797,-6.361) (0.0929,-6.344) (0.106,-6.327) (0.119,-6.318) (0.133,-6.336) (0.146,-6.353) (0.159,-6.326) (0.173,-6.3) (0.186,-6.285) (0.199,-6.283) (0.212,-6.283)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.173) (0.0133,-6.176) (0.0266,-6.186) (0.0398,-6.2) (0.0531,-6.218) (0.0664,-6.237) (0.0797,-6.257) (0.0929,-6.278) (0.106,-6.298) (0.119,-6.31) (0.133,-6.292) (0.146,-6.271) (0.159,-6.273) (0.173,-6.278) (0.186,-6.28) (0.199,-6.278) (0.212,-6.275)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.073) (0.0133,-6.078) (0.0266,-6.094) (0.0398,-6.115) (0.0531,-6.14) (0.0664,-6.165) (0.0797,-6.189) (0.0929,-6.211) (0.106,-6.229) (0.119,-6.245) (0.133,-6.257) (0.146,-6.265) (0.159,-6.241) (0.173,-6.202) (0.186,-6.165) (0.199,-6.136) (0.212,-6.125)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.028) (0.0133,-6.027) (0.0266,-6.027) (0.0398,-6.028) (0.0531,-6.029) (0.0664,-6.03) (0.0797,-6.031) (0.0929,-6.032) (0.106,-6.034) (0.119,-6.035) (0.133,-6.037) (0.146,-6.038) (0.159,-6.04) (0.173,-6.042) (0.186,-6.044) (0.199,-6.049) (0.212,-6.053)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.873) (0.0133,-5.875) (0.0266,-5.881) (0.0398,-5.891) (0.0531,-5.902) (0.0664,-5.915) (0.0797,-5.93) (0.0929,-5.945) (0.106,-5.959) (0.119,-5.974) (0.133,-5.988) (0.146,-6.001) (0.159,-6.014) (0.173,-6.025) (0.186,-6.034) (0.199,-6.038) (0.212,-6.04)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.856) (0.0133,-5.851) (0.0266,-5.838) (0.0398,-5.818) (0.0531,-5.793) (0.0664,-5.762) (0.0797,-5.728) (0.0929,-5.691) (0.106,-5.652) (0.119,-5.611) (0.133,-5.569) (0.146,-5.532) (0.159,-5.521) (0.173,-5.513) (0.186,-5.508) (0.199,-5.505) (0.212,-5.503)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.762) (0.0133,-5.756) (0.0266,-5.74) (0.0398,-5.717) (0.0531,-5.69) (0.0664,-5.662) (0.0797,-5.634) (0.0929,-5.608) (0.106,-5.584) (0.119,-5.563) (0.133,-5.546) (0.146,-5.524) (0.159,-5.479) (0.173,-5.473) (0.186,-5.487) (0.199,-5.497) (0.212,-5.501)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.566) (0.0133,-5.563) (0.0266,-5.556) (0.0398,-5.545) (0.0531,-5.531) (0.0664,-5.515) (0.0797,-5.499) (0.0929,-5.483) (0.106,-5.469) (0.119,-5.459) (0.133,-5.453) (0.146,-5.454) (0.159,-5.462) (0.173,-5.432) (0.186,-5.384) (0.199,-5.337) (0.212,-5.304)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.29) (0.0133,-5.29) (0.0266,-5.287) (0.0398,-5.282) (0.0531,-5.276) (0.0664,-5.267) (0.0797,-5.255) (0.0929,-5.241) (0.106,-5.225) (0.119,-5.207) (0.133,-5.187) (0.146,-5.17) (0.159,-5.182) (0.173,-5.191) (0.186,-5.196) (0.199,-5.224) (0.212,-5.258)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.965) (0.0133,-4.968) (0.0266,-4.975) (0.0398,-4.986) (0.0531,-5.002) (0.0664,-5.021) (0.0797,-5.044) (0.0929,-5.069) (0.106,-5.096) (0.119,-5.122) (0.133,-5.146) (0.146,-5.162) (0.159,-5.145) (0.173,-5.128) (0.186,-5.173) (0.199,-5.198) (0.212,-5.199)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.809) (0.0133,-4.809) (0.0266,-4.809) (0.0398,-4.809) (0.0531,-4.808) (0.0664,-4.808) (0.0797,-4.807) (0.0929,-4.806) (0.106,-4.832) (0.119,-4.892) (0.133,-4.95) (0.146,-5.007) (0.159,-5.064) (0.173,-5.119) (0.186,-5.113) (0.199,-5.104) (0.212,-5.101)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.431) (0.0133,-4.436) (0.0266,-4.467) (0.0398,-4.527) (0.0531,-4.588) (0.0664,-4.65) (0.0797,-4.712) (0.0929,-4.772) (0.106,-4.805) (0.119,-4.804) (0.133,-4.803) (0.146,-4.802) (0.159,-4.802) (0.173,-4.801) (0.186,-4.801) (0.199,-4.801) (0.212,-4.801)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.387) (0.0133,-4.413) (0.0266,-4.45) (0.0398,-4.47) (0.0531,-4.492) (0.0664,-4.517) (0.0797,-4.542) (0.0929,-4.569) (0.106,-4.595) (0.119,-4.621) (0.133,-4.646) (0.146,-4.671) (0.159,-4.693) (0.173,-4.712) (0.186,-4.728) (0.199,-4.738) (0.212,-4.741)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.298) (0.0133,-4.294) (0.0266,-4.304) (0.0398,-4.329) (0.0531,-4.357) (0.0664,-4.388) (0.0797,-4.418) (0.0929,-4.448) (0.106,-4.477) (0.119,-4.504) (0.133,-4.528) (0.146,-4.55) (0.159,-4.569) (0.173,-4.584) (0.186,-4.595) (0.199,-4.602) (0.212,-4.604)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.278) (0.0133,-4.285) (0.0266,-4.281) (0.0398,-4.264) (0.0531,-4.245) (0.0664,-4.225) (0.0797,-4.211) (0.0929,-4.217) (0.106,-4.222) (0.119,-4.227) (0.133,-4.232) (0.146,-4.236) (0.159,-4.24) (0.173,-4.243) (0.186,-4.246) (0.199,-4.247) (0.212,-4.248)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.244) (0.0133,-4.217) (0.0266,-4.196) (0.0398,-4.199) (0.0531,-4.202) (0.0664,-4.207) (0.0797,-4.206) (0.0929,-4.186) (0.106,-4.168) (0.119,-4.15) (0.133,-4.135) (0.146,-4.12) (0.159,-4.109) (0.173,-4.099) (0.186,-4.092) (0.199,-4.088) (0.212,-4.086)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.194) (0.0133,-4.194) (0.0266,-4.161) (0.0398,-4.097) (0.0531,-4.03) (0.0664,-3.992) (0.0797,-3.968) (0.0929,-3.944) (0.106,-3.923) (0.119,-3.904) (0.133,-3.887) (0.146,-3.873) (0.159,-3.861) (0.173,-3.851) (0.186,-3.845) (0.199,-3.841) (0.212,-3.84)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.085) (0.0133,-4.079) (0.0266,-4.064) (0.0398,-4.042) (0.0531,-4.017) (0.0664,-3.961) (0.0797,-3.891) (0.0929,-3.82) (0.106,-3.755) (0.119,-3.752) (0.133,-3.75) (0.146,-3.748) (0.159,-3.747) (0.173,-3.745) (0.186,-3.744) (0.199,-3.744) (0.212,-3.743)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.764) (0.0133,-3.764) (0.0266,-3.763) (0.0398,-3.762) (0.0531,-3.761) (0.0664,-3.76) (0.0797,-3.758) (0.0929,-3.756) (0.106,-3.748) (0.119,-3.677) (0.133,-3.605) (0.146,-3.604) (0.159,-3.609) (0.173,-3.614) (0.186,-3.617) (0.199,-3.619) (0.212,-3.62)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.558) (0.0133,-3.558) (0.0266,-3.56) (0.0398,-3.562) (0.0531,-3.566) (0.0664,-3.57) (0.0797,-3.575) (0.0929,-3.58) (0.106,-3.586) (0.119,-3.592) (0.133,-3.598) (0.146,-3.534) (0.159,-3.463) (0.173,-3.396) (0.186,-3.334) (0.199,-3.286) (0.212,-3.268)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.529) (0.0133,-3.528) (0.0266,-3.522) (0.0398,-3.514) (0.0531,-3.502) (0.0664,-3.487) (0.0797,-3.47) (0.0929,-3.45) (0.106,-3.428) (0.119,-3.405) (0.133,-3.38) (0.146,-3.354) (0.159,-3.329) (0.173,-3.306) (0.186,-3.286) (0.199,-3.272) (0.212,-3.266)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.502) (0.0133,-2.502) (0.0266,-2.504) (0.0398,-2.517) (0.0531,-2.557) (0.0664,-2.601) (0.0797,-2.646) (0.0929,-2.691) (0.106,-2.736) (0.119,-2.78) (0.133,-2.822) (0.146,-2.862) (0.159,-2.9) (0.173,-2.932) (0.186,-2.959) (0.199,-2.977) (0.212,-2.99)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.447) (0.0133,-2.457) (0.0266,-2.481) (0.0398,-2.507) (0.0531,-2.512) (0.0664,-2.52) (0.0797,-2.532) (0.0929,-2.552) (0.106,-2.581) (0.119,-2.623) (0.133,-2.675) (0.146,-2.735) (0.159,-2.799) (0.173,-2.863) (0.186,-2.923) (0.199,-2.97) (0.212,-2.983)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.296) (0.0133,-2.296) (0.0266,-2.297) (0.0398,-2.297) (0.0531,-2.297) (0.0664,-2.297) (0.0797,-2.297) (0.0929,-2.298) (0.106,-2.334) (0.119,-2.369) (0.133,-2.392) (0.146,-2.407) (0.159,-2.417) (0.173,-2.423) (0.186,-2.427) (0.199,-2.429) (0.212,-2.429)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.115) (0.0133,-2.105) (0.0266,-2.078) (0.0398,-2.043) (0.0531,-2.104) (0.0664,-2.168) (0.0797,-2.23) (0.0929,-2.285) (0.106,-2.296) (0.119,-2.296) (0.133,-2.296) (0.146,-2.296) (0.159,-2.296) (0.173,-2.296) (0.186,-2.296) (0.199,-2.296) (0.212,-2.296)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-1.926) (0.0133,-1.943) (0.0266,-1.986) (0.0398,-2.038) (0.0531,-1.992) (0.0664,-1.942) (0.0797,-1.888) (0.0929,-1.832) (0.106,-1.775) (0.119,-1.717) (0.133,-1.66) (0.146,-1.603) (0.159,-1.547) (0.173,-1.496) (0.186,-1.451) (0.199,-1.418) (0.212,-1.406)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-1.607) (0.0133,-1.591) (0.0266,-1.55) (0.0398,-1.497) (0.0531,-1.438) (0.0664,-1.378) (0.0797,-1.319) (0.0929,-1.262) (0.106,-1.208) (0.119,-1.157) (0.133,-1.111) (0.146,-1.071) (0.159,-1.037) (0.173,-1.01) (0.186,-1.028) (0.199,-1.061) (0.212,-1.073)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-0.405) (0.0133,-0.411) (0.0266,-0.43) (0.0398,-0.459) (0.0531,-0.497) (0.0664,-0.542) (0.0797,-0.591) (0.0929,-0.645) (0.106,-0.7) (0.119,-0.758) (0.133,-0.816) (0.146,-0.873) (0.159,-0.929) (0.173,-0.981) (0.186,-0.989) (0.199,-0.977) (0.212,-0.973)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,0.405) (0.0133,0.411) (0.0266,0.428) (0.0398,0.457) (0.0531,0.492) (0.0664,0.534) (0.0797,0.58) (0.0929,0.628) (0.106,0.677) (0.119,0.726) (0.133,0.773) (0.146,0.817) (0.159,0.857) (0.173,0.89) (0.186,0.916) (0.199,0.932) (0.212,0.938)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,1.859) (0.0133,1.852) (0.0266,1.833) (0.0398,1.805) (0.0531,1.77) (0.0664,1.729) (0.0797,1.686) (0.0929,1.642) (0.106,1.599) (0.119,1.557) (0.133,1.518) (0.146,1.483) (0.159,1.453) (0.173,1.429) (0.186,1.411) (0.199,1.4) (0.212,1.396)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,2.293) (0.0133,2.295) (0.0266,2.301) (0.0398,2.311) (0.0531,2.29) (0.0664,2.248) (0.0797,2.202) (0.0929,2.153) (0.106,2.104) (0.119,2.055) (0.133,2.008) (0.146,1.964) (0.159,1.924) (0.173,1.891) (0.186,1.865) (0.199,1.849) (0.212,1.843)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,2.38) (0.0133,2.373) (0.0266,2.355) (0.0398,2.327) (0.0531,2.321) (0.0664,2.331) (0.0797,2.34) (0.0929,2.348) (0.106,2.355) (0.119,2.36) (0.133,2.365) (0.146,2.369) (0.159,2.372) (0.173,2.374) (0.186,2.375) (0.199,2.376) (0.212,2.377)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,2.671) (0.0133,2.672) (0.0266,2.676) (0.0398,2.684) (0.0531,2.694) (0.0664,2.707) (0.0797,2.715) (0.0929,2.724) (0.106,2.732) (0.119,2.738) (0.133,2.744) (0.146,2.748) (0.159,2.75) (0.173,2.752) (0.186,2.753) (0.199,2.754) (0.212,2.755)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.028) (0.0133,3.03) (0.0266,3.037) (0.0398,3.05) (0.0531,3.067) (0.0664,3.091) (0.0797,3.119) (0.0929,3.101) (0.106,3.11) (0.119,3.119) (0.133,3.13) (0.146,3.307) (0.159,3.154) (0.173,3.167) (0.186,3.179) (0.199,3.189) (0.212,3.194)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.165) (0.0133,3.123) (0.0266,3.084) (0.0398,3.079) (0.0531,3.083) (0.0664,3.235) (0.0797,3.14) (0.0929,3.152) (0.106,3.189) (0.119,3.229) (0.133,3.267) (0.146,3.336) (0.159,3.346) (0.173,3.313) (0.186,3.285) (0.199,3.27) (0.212,3.265)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.225) (0.0133,3.162) (0.0266,3.181) (0.0398,3.211) (0.0531,3.251) (0.0664,3.311) (0.0797,3.354) (0.0929,3.41) (0.106,3.425) (0.119,3.397) (0.133,3.371) (0.146,3.543) (0.159,3.374) (0.173,3.383) (0.186,3.416) (0.199,3.439) (0.212,3.447)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.66) (0.0133,3.553) (0.0266,3.512) (0.0398,3.508) (0.0531,3.511) (0.0664,3.66) (0.0797,3.533) (0.0929,3.462) (0.106,3.47) (0.119,3.532) (0.133,3.559) (0.146,3.676) (0.159,3.607) (0.173,3.598) (0.186,3.607) (0.199,3.609) (0.212,3.602)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.822) (0.0133,3.692) (0.0266,3.616) (0.0398,3.577) (0.0531,3.544) (0.0664,3.709) (0.0797,3.563) (0.0929,3.536) (0.106,3.539) (0.119,3.549) (0.133,3.596) (0.146,3.696) (0.159,3.67) (0.173,3.647) (0.186,3.625) (0.199,3.615) (0.212,3.619)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.869) (0.0133,3.758) (0.0266,3.743) (0.0398,3.752) (0.0531,3.763) (0.0664,3.795) (0.0797,3.759) (0.0929,3.747) (0.106,3.735) (0.119,3.72) (0.133,3.704) (0.146,3.697) (0.159,3.724) (0.173,3.739) (0.186,3.721) (0.199,3.708) (0.212,3.703)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.884) (0.0133,3.788) (0.0266,3.785) (0.0398,3.781) (0.0531,3.775) (0.0664,3.955) (0.0797,3.829) (0.0929,3.789) (0.106,3.797) (0.119,3.806) (0.133,3.805) (0.146,3.877) (0.159,3.772) (0.173,3.791) (0.186,3.857) (0.199,3.863) (0.212,3.865)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.009) (0.0133,3.862) (0.0266,3.834) (0.0398,3.845) (0.0531,3.876) (0.0664,4.12) (0.0797,3.959) (0.0929,3.892) (0.106,3.859) (0.119,3.832) (0.133,3.816) (0.146,4.014) (0.159,3.85) (0.173,3.849) (0.186,3.859) (0.199,3.926) (0.212,3.992)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.292) (0.0133,4.114) (0.0266,4.047) (0.0398,4.011) (0.0531,3.978) (0.0664,4.121) (0.0797,4.008) (0.0929,4.005) (0.106,4.044) (0.119,4.089) (0.133,4.108) (0.146,4.279) (0.159,4.131) (0.173,4.074) (0.186,4.044) (0.199,4.024) (0.212,3.994)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.333) (0.0133,4.215) (0.0266,4.214) (0.0398,4.248) (0.0531,4.287) (0.0664,4.356) (0.0797,4.248) (0.0929,4.199) (0.106,4.165) (0.119,4.136) (0.133,4.138) (0.146,4.369) (0.159,4.264) (0.173,4.196) (0.186,4.128) (0.199,4.06) (0.212,4.017)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.475) (0.0133,4.412) (0.0266,4.369) (0.0398,4.329) (0.0531,4.293) (0.0664,4.521) (0.0797,4.404) (0.0929,4.418) (0.106,4.46) (0.119,4.459) (0.133,4.394) (0.146,4.421) (0.159,4.292) (0.173,4.287) (0.186,4.33) (0.199,4.372) (0.212,4.392)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.578) (0.0133,4.516) (0.0266,4.539) (0.0398,4.578) (0.0531,4.622) (0.0664,4.749) (0.0797,4.65) (0.0929,4.587) (0.106,4.523) (0.119,4.505) (0.133,4.551) (0.146,4.813) (0.159,4.681) (0.173,4.648) (0.186,4.588) (0.199,4.543) (0.212,4.521)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.995) (0.0133,4.863) (0.0266,4.808) (0.0398,4.772) (0.0531,4.729) (0.0664,4.785) (0.0797,4.734) (0.0929,4.77) (0.106,4.816) (0.119,4.864) (0.133,4.808) (0.146,4.986) (0.159,4.768) (0.173,4.7) (0.186,4.743) (0.199,4.783) (0.212,4.803)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.38) (0.0133,5.359) (0.0266,5.321) (0.0398,5.233) (0.0531,5.166) (0.0664,5.243) (0.0797,5.089) (0.0929,4.993) (0.106,4.927) (0.119,4.87) (0.133,4.919) (0.146,5.172) (0.159,5.095) (0.173,5.043) (0.186,4.989) (0.199,4.945) (0.212,4.924)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.458) (0.0133,5.407) (0.0266,5.377) (0.0398,5.388) (0.0531,5.375) (0.0664,5.43) (0.0797,5.37) (0.0929,5.293) (0.106,5.265) (0.119,5.263) (0.133,5.21) (0.146,5.183) (0.159,5.11) (0.173,5.112) (0.186,5.112) (0.199,5.112) (0.212,5.114)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.724) (0.0133,5.468) (0.0266,5.398) (0.0398,5.396) (0.0531,5.405) (0.0664,5.548) (0.0797,5.497) (0.0929,5.354) (0.106,5.329) (0.119,5.269) (0.133,5.268) (0.146,5.341) (0.159,5.144) (0.173,5.118) (0.186,5.158) (0.199,5.208) (0.212,5.264)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.792) (0.0133,5.641) (0.0266,5.624) (0.0398,5.543) (0.0531,5.479) (0.0664,5.746) (0.0797,5.511) (0.0929,5.396) (0.106,5.338) (0.119,5.323) (0.133,5.309) (0.146,5.349) (0.159,5.298) (0.173,5.287) (0.186,5.276) (0.199,5.271) (0.212,5.267)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.069) (0.0133,5.835) (0.0266,5.663) (0.0398,5.628) (0.0531,5.562) (0.0664,6.069) (0.0797,5.866) (0.0929,5.499) (0.106,5.486) (0.119,5.462) (0.133,5.438) (0.146,5.624) (0.159,5.372) (0.173,5.328) (0.186,5.33) (0.199,5.338) (0.212,5.349)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.129) (0.0133,5.856) (0.0266,5.699) (0.0398,5.653) (0.0531,5.693) (0.0664,6.126) (0.0797,5.971) (0.0929,5.674) (0.106,5.551) (0.119,5.497) (0.133,5.473) (0.146,6.018) (0.159,5.468) (0.173,5.439) (0.186,5.44) (0.199,5.442) (0.212,5.443)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~Tight binding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize o-AA}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=0,xmax=0.4236,ymin=-3,ymax=3,xlabel={},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small},xtick={0,0.424},xticklabels={$\Gamma$,X},xmajorgrids]
+\addplot[color=ink0,line width=1.08pt] coordinates {(0,-7.538) (0.0212,-7.537) (0.0424,-7.532) (0.0635,-7.523) (0.0847,-7.512) (0.106,-7.497) (0.127,-7.479) (0.148,-7.458) (0.17,-7.433) (0.191,-7.406) (0.212,-7.375) (0.233,-7.341) (0.254,-7.305) (0.275,-7.265) (0.296,-7.223) (0.318,-7.178) (0.339,-7.13) (0.36,-7.081) (0.381,-7.031) (0.402,-6.984) (0.424,-6.96) (nan,nan) (0,-6.786) (0.0212,-6.785) (0.0424,-6.782) (0.0635,-6.776) (0.0847,-6.768) (0.106,-6.758) (0.127,-6.746) (0.148,-6.732) (0.17,-6.716) (0.191,-6.699) (0.212,-6.681) (0.233,-6.662) (0.254,-6.642) (0.275,-6.623) (0.296,-6.604) (0.318,-6.595) (0.339,-6.645) (0.36,-6.707) (0.381,-6.768) (0.402,-6.821) (0.424,-6.848) (nan,nan) (0,-5.86) (0.0212,-5.864) (0.0424,-5.876) (0.0635,-5.897) (0.0847,-5.925) (0.106,-5.962) (0.127,-6.006) (0.148,-6.057) (0.17,-6.113) (0.191,-6.174) (0.212,-6.238) (0.233,-6.304) (0.254,-6.371) (0.275,-6.439) (0.296,-6.506) (0.318,-6.564) (0.339,-6.564) (0.36,-6.551) (0.381,-6.541) (0.402,-6.535) (0.424,-6.532) (nan,nan) (0,-5.176) (0.0212,-5.181) (0.0424,-5.196) (0.0635,-5.219) (0.0847,-5.245) (0.106,-5.273) (0.127,-5.301) (0.148,-5.329) (0.17,-5.355) (0.191,-5.382) (0.212,-5.409) (0.233,-5.438) (0.254,-5.468) (0.275,-5.499) (0.296,-5.53) (0.318,-5.56) (0.339,-5.586) (0.36,-5.609) (0.381,-5.626) (0.402,-5.636) (0.424,-5.64) (nan,nan) (0,-4.708) (0.0212,-4.715) (0.0424,-4.737) (0.0635,-4.768) (0.0847,-4.806) (0.106,-4.849) (0.127,-4.895) (0.148,-4.941) (0.17,-4.986) (0.191,-5.027) (0.212,-5.065) (0.233,-5.097) (0.254,-5.123) (0.275,-5.144) (0.296,-5.16) (0.318,-5.171) (0.339,-5.18) (0.36,-5.185) (0.381,-5.189) (0.402,-5.191) (0.424,-5.192) (nan,nan) (0,-4.427) (0.0212,-4.427) (0.0424,-4.428) (0.0635,-4.434) (0.0847,-4.44) (0.106,-4.447) (0.127,-4.453) (0.148,-4.457) (0.17,-4.462) (0.191,-4.465) (0.212,-4.468) (0.233,-4.47) (0.254,-4.472) (0.275,-4.473) (0.296,-4.475) (0.318,-4.476) (0.339,-4.477) (0.36,-4.478) (0.381,-4.478) (0.402,-4.479) (0.424,-4.479) (nan,nan) (0,-4.381) (0.0212,-4.373) (0.0424,-4.347) (0.0635,-4.306) (0.0847,-4.257) (0.106,-4.207) (0.127,-4.164) (0.148,-4.133) (0.17,-4.117) (0.191,-4.114) (0.212,-4.12) (0.233,-4.131) (0.254,-4.145) (0.275,-4.159) (0.296,-4.173) (0.318,-4.187) (0.339,-4.198) (0.36,-4.207) (0.381,-4.214) (0.402,-4.218) (0.424,-4.22) (nan,nan) (0,-3.944) (0.0212,-3.938) (0.0424,-3.923) (0.0635,-3.902) (0.0847,-3.878) (0.106,-3.854) (0.127,-3.826) (0.148,-3.792) (0.17,-3.748) (0.191,-3.697) (0.212,-3.643) (0.233,-3.591) (0.254,-3.543) (0.275,-3.5) (0.296,-3.464) (0.318,-3.434) (0.339,-3.409) (0.36,-3.391) (0.381,-3.378) (0.402,-3.37) (0.424,-3.368) (nan,nan) (0,-3.578) (0.0212,-3.58) (0.0424,-3.584) (0.0635,-3.586) (0.0847,-3.579) (0.106,-3.561) (0.127,-3.531) (0.148,-3.488) (0.17,-3.437) (0.191,-3.377) (0.212,-3.31) (0.233,-3.238) (0.254,-3.16) (0.275,-3.078) (0.296,-2.994) (0.318,-2.911) (0.339,-2.831) (0.36,-2.763) (0.381,-2.719) (0.402,-2.699) (0.424,-2.693) (nan,nan) (0,-3.356) (0.0212,-3.349) (0.0424,-3.33) (0.0635,-3.301) (0.0847,-3.266) (0.106,-3.226) (0.127,-3.184) (0.148,-3.139) (0.17,-3.093) (0.191,-3.046) (0.212,-2.998) (0.233,-2.95) (0.254,-2.904) (0.275,-2.859) (0.296,-2.816) (0.318,-2.777) (0.339,-2.74) (0.36,-2.705) (0.381,-2.663) (0.402,-2.624) (0.424,-2.609) (nan,nan) (0,-2.58) (0.0212,-2.58) (0.0424,-2.58) (0.0635,-2.58) (0.0847,-2.58) (0.106,-2.58) (0.127,-2.579) (0.148,-2.579) (0.17,-2.579) (0.191,-2.579) (0.212,-2.578) (0.233,-2.578) (0.254,-2.578) (0.275,-2.577) (0.296,-2.577) (0.318,-2.577) (0.339,-2.577) (0.36,-2.576) (0.381,-2.576) (0.402,-2.576) (0.424,-2.576) (nan,nan) (0,-2.376) (0.0212,-2.375) (0.0424,-2.374) (0.0635,-2.371) (0.0847,-2.367) (0.106,-2.363) (0.127,-2.357) (0.148,-2.351) (0.17,-2.344) (0.191,-2.336) (0.212,-2.327) (0.233,-2.319) (0.254,-2.31) (0.275,-2.301) (0.296,-2.293) (0.318,-2.286) (0.339,-2.279) (0.36,-2.272) (0.381,-2.266) (0.402,-2.259) (0.424,-2.256) (nan,nan) (0,-1.788) (0.0212,-1.789) (0.0424,-1.79) (0.0635,-1.792) (0.0847,-1.795) (0.106,-1.799) (0.127,-1.804) (0.148,-1.811) (0.17,-1.82) (0.191,-1.831) (0.212,-1.845) (0.233,-1.863) (0.254,-1.885) (0.275,-1.912) (0.296,-1.945) (0.318,-1.983) (0.339,-2.025) (0.36,-2.071) (0.381,-2.115) (0.402,-2.151) (0.424,-2.166) (nan,nan) (0,-1.528) (0.0212,-1.529) (0.0424,-1.532) (0.0635,-1.537) (0.0847,-1.544) (0.106,-1.553) (0.127,-1.563) (0.148,-1.575) (0.17,-1.588) (0.191,-1.602) (0.212,-1.616) (0.233,-1.63) (0.254,-1.643) (0.275,-1.655) (0.296,-1.666) (0.318,-1.675) (0.339,-1.682) (0.36,-1.687) (0.381,-1.69) (0.402,-1.692) (0.424,-1.693) (nan,nan) (0,-0.572) (0.0212,-0.576) (0.0424,-0.589) (0.0635,-0.61) (0.0847,-0.638) (0.106,-0.674) (0.127,-0.717) (0.148,-0.765) (0.17,-0.819) (0.191,-0.877) (0.212,-0.938) (0.233,-1) (0.254,-1.063) (0.275,-1.125) (0.296,-1.183) (0.318,-1.237) (0.339,-1.284) (0.36,-1.322) (0.381,-1.351) (0.402,-1.368) (0.424,-1.374) (nan,nan) (0,1.01) (0.0212,1.01) (0.0424,1.007) (0.0635,1.002) (0.0847,0.992) (0.106,0.975) (0.127,0.949) (0.148,0.917) (0.17,0.88) (0.191,0.842) (0.212,0.804) (0.233,0.766) (0.254,0.729) (0.275,0.696) (0.296,0.665) (0.318,0.637) (0.339,0.615) (0.36,0.596) (0.381,0.583) (0.402,0.575) (0.424,0.572) (nan,nan) (0,1.155) (0.0212,1.151) (0.0424,1.141) (0.0635,1.125) (0.0847,1.109) (0.106,1.097) (0.127,1.09) (0.148,1.088) (0.17,1.091) (0.191,1.096) (0.212,1.104) (0.233,1.114) (0.254,1.125) (0.275,1.137) (0.296,1.15) (0.318,1.164) (0.339,1.177) (0.36,1.19) (0.381,1.2) (0.402,1.208) (0.424,1.21) (nan,nan) (0,1.648) (0.0212,1.649) (0.0424,1.651) (0.0635,1.655) (0.0847,1.657) (0.106,1.657) (0.127,1.655) (0.148,1.649) (0.17,1.639) (0.191,1.626) (0.212,1.609) (0.233,1.59) (0.254,1.569) (0.275,1.547) (0.296,1.524) (0.318,1.502) (0.339,1.48) (0.36,1.461) (0.381,1.446) (0.402,1.436) (0.424,1.432) (nan,nan) (0,2.862) (0.0212,2.865) (0.0424,2.873) (0.0635,2.887) (0.0847,2.904) (0.106,2.923) (0.127,2.941) (0.148,2.951) (0.17,2.953) (0.191,2.949) (0.212,2.942) (0.233,2.934) (0.254,2.927) (0.275,2.92) (0.296,2.914) (0.318,2.909) (0.339,2.905) (0.36,2.902) (0.381,2.9) (0.402,2.899) (0.424,2.898) (nan,nan) (0,3.198) (0.0212,3.172) (0.0424,3.145) (0.0635,3.121) (0.0847,3.101) (0.106,3.087) (0.127,3.082) (0.148,3.091) (0.17,3.115) (0.191,3.15) (0.212,3.19) (0.233,3.222) (0.254,3.222) (0.275,3.213) (0.296,3.204) (0.318,3.196) (0.339,3.189) (0.36,3.184) (0.381,3.18) (0.402,3.178) (0.424,3.178) (nan,nan) (0,3.203) (0.0212,3.23) (0.0424,3.259) (0.0635,3.285) (0.0847,3.305) (0.106,3.314) (0.127,3.313) (0.148,3.303) (0.17,3.29) (0.191,3.275) (0.212,3.262) (0.233,3.262) (0.254,3.298) (0.275,3.344) (0.296,3.39) (0.318,3.434) (0.339,3.473) (0.36,3.506) (0.381,3.532) (0.402,3.547) (0.424,3.553) (nan,nan) (0,3.632) (0.0212,3.615) (0.0424,3.586) (0.0635,3.561) (0.0847,3.546) (0.106,3.546) (0.127,3.561) (0.148,3.588) (0.17,3.624) (0.191,3.665) (0.212,3.71) (0.233,3.756) (0.254,3.804) (0.275,3.853) (0.296,3.901) (0.318,3.949) (0.339,3.995) (0.36,4.03) (0.381,4.034) (0.402,4.033) (0.424,4.033) (nan,nan) (0,3.707) (0.0212,3.727) (0.0424,3.766) (0.0635,3.809) (0.0847,3.851) (0.106,3.891) (0.127,3.927) (0.148,3.957) (0.17,3.982) (0.191,4) (0.212,4.014) (0.233,4.024) (0.254,4.031) (0.275,4.036) (0.296,4.038) (0.318,4.039) (0.339,4.04) (0.36,4.051) (0.381,4.088) (0.402,4.12) (0.424,4.133) (nan,nan) (0,4.251) (0.0212,4.253) (0.0424,4.259) (0.0635,4.269) (0.0847,4.285) (0.106,4.306) (0.127,4.334) (0.148,4.37) (0.17,4.413) (0.191,4.461) (0.212,4.513) (0.233,4.563) (0.254,4.597) (0.275,4.592) (0.296,4.558) (0.318,4.513) (0.339,4.466) (0.36,4.419) (0.381,4.376) (0.402,4.342) (0.424,4.328) (nan,nan) (0,5.028) (0.0212,5.025) (0.0424,5.017) (0.0635,5.003) (0.0847,4.985) (0.106,4.961) (0.127,4.934) (0.148,4.902) (0.17,4.867) (0.191,4.83) (0.212,4.792) (0.233,4.758) (0.254,4.741) (0.275,4.764) (0.296,4.816) (0.318,4.879) (0.339,4.943) (0.36,4.997) (0.381,4.999) (0.402,4.994) (0.424,4.992) (nan,nan) (0,5.276) (0.0212,5.275) (0.0424,5.271) (0.0635,5.264) (0.0847,5.255) (0.106,5.243) (0.127,5.229) (0.148,5.213) (0.17,5.194) (0.191,5.175) (0.212,5.154) (0.233,5.131) (0.254,5.109) (0.275,5.087) (0.296,5.066) (0.318,5.047) (0.339,5.032) (0.36,5.032) (0.381,5.085) (0.402,5.146) (0.424,5.183) (nan,nan) (0,6.103) (0.0212,6.1) (0.0424,6.091) (0.0635,6.075) (0.0847,6.054) (0.106,6.028) (0.127,5.996) (0.148,5.961) (0.17,5.921) (0.191,5.878) (0.212,5.831) (0.233,5.781) (0.254,5.728) (0.275,5.673) (0.296,5.615) (0.318,5.556) (0.339,5.495) (0.36,5.432) (0.381,5.369) (0.402,5.309) (0.424,5.273)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.994) (0.0265,-8.049) (0.053,-8.104) (0.0794,-8.156) (0.106,-8.206) (0.132,-8.256) (0.159,-8.303) (0.185,-8.338) (0.212,-8.318) (0.238,-8.286) (0.265,-8.247) (0.291,-8.204) (0.318,-8.165) (0.344,-8.116) (0.371,-8.03) (0.397,-7.946) (0.424,-7.907)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.974) (0.0265,-7.909) (0.053,-7.83) (0.0794,-7.755) (0.106,-7.687) (0.132,-7.63) (0.159,-7.59) (0.185,-7.57) (0.212,-7.57) (0.238,-7.585) (0.265,-7.606) (0.291,-7.622) (0.318,-7.628) (0.344,-7.626) (0.371,-7.632) (0.397,-7.661) (0.424,-7.684)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.287) (0.0265,-7.298) (0.053,-7.315) (0.0794,-7.332) (0.106,-7.346) (0.132,-7.358) (0.159,-7.363) (0.185,-7.356) (0.212,-7.336) (0.238,-7.305) (0.265,-7.278) (0.291,-7.288) (0.318,-7.335) (0.344,-7.389) (0.371,-7.434) (0.397,-7.455) (0.424,-7.459)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.249) (0.0265,-7.238) (0.053,-7.225) (0.0794,-7.222) (0.106,-7.221) (0.132,-7.215) (0.159,-7.203) (0.185,-7.185) (0.212,-7.163) (0.238,-7.162) (0.265,-7.193) (0.291,-7.193) (0.318,-7.163) (0.344,-7.125) (0.371,-7.082) (0.397,-7.036) (0.424,-7.01)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-7.108) (0.0265,-7.11) (0.053,-7.1) (0.0794,-7.067) (0.106,-7.015) (0.132,-6.984) (0.159,-7.022) (0.185,-7.07) (0.212,-7.115) (0.238,-7.131) (0.265,-7.102) (0.291,-7.064) (0.318,-7.018) (0.344,-6.964) (0.371,-6.907) (0.397,-6.882) (0.424,-6.905)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.928) (0.0265,-6.918) (0.053,-6.899) (0.0794,-6.896) (0.106,-6.917) (0.132,-6.923) (0.159,-6.857) (0.185,-6.787) (0.212,-6.756) (0.238,-6.721) (0.265,-6.712) (0.291,-6.748) (0.318,-6.78) (0.344,-6.811) (0.371,-6.844) (0.397,-6.85) (0.424,-6.819)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.888) (0.0265,-6.886) (0.053,-6.879) (0.0794,-6.869) (0.106,-6.854) (0.132,-6.836) (0.159,-6.813) (0.185,-6.779) (0.212,-6.701) (0.238,-6.676) (0.265,-6.683) (0.291,-6.64) (0.318,-6.595) (0.344,-6.555) (0.371,-6.62) (0.397,-6.682) (0.424,-6.716)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.572) (0.0265,-6.579) (0.053,-6.591) (0.0794,-6.595) (0.106,-6.588) (0.132,-6.583) (0.159,-6.589) (0.185,-6.608) (0.212,-6.637) (0.238,-6.625) (0.265,-6.565) (0.291,-6.521) (0.318,-6.506) (0.344,-6.546) (0.371,-6.497) (0.397,-6.507) (0.424,-6.511)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.403) (0.0265,-6.409) (0.053,-6.414) (0.0794,-6.406) (0.106,-6.377) (0.132,-6.323) (0.159,-6.27) (0.185,-6.306) (0.212,-6.341) (0.238,-6.371) (0.265,-6.401) (0.291,-6.438) (0.318,-6.48) (0.344,-6.489) (0.371,-6.495) (0.397,-6.445) (0.424,-6.417)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.27) (0.0265,-6.268) (0.053,-6.264) (0.0794,-6.256) (0.106,-6.246) (0.132,-6.232) (0.159,-6.24) (0.185,-6.198) (0.212,-6.179) (0.238,-6.21) (0.265,-6.244) (0.291,-6.272) (0.318,-6.289) (0.344,-6.295) (0.371,-6.296) (0.397,-6.296) (0.424,-6.319)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.193) (0.0265,-6.175) (0.053,-6.14) (0.0794,-6.133) (0.106,-6.171) (0.132,-6.217) (0.159,-6.216) (0.185,-6.172) (0.212,-6.178) (0.238,-6.157) (0.265,-6.136) (0.291,-6.115) (0.318,-6.11) (0.344,-6.164) (0.371,-6.229) (0.397,-6.287) (0.424,-6.296)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.018) (0.0265,-6.034) (0.053,-6.064) (0.0794,-6.08) (0.106,-6.082) (0.132,-6.093) (0.159,-6.111) (0.185,-6.123) (0.212,-6.057) (0.238,-5.969) (0.265,-5.94) (0.291,-6.013) (0.318,-6.07) (0.344,-6.067) (0.371,-6.055) (0.397,-6.046) (0.424,-6.043)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-6.006) (0.0265,-6) (0.053,-5.989) (0.0794,-5.963) (0.106,-5.916) (0.132,-5.869) (0.159,-5.837) (0.185,-5.821) (0.212,-5.816) (0.238,-5.866) (0.265,-5.885) (0.291,-5.856) (0.318,-5.888) (0.344,-5.921) (0.371,-5.948) (0.397,-5.965) (0.424,-5.971)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.87) (0.0265,-5.862) (0.053,-5.843) (0.0794,-5.819) (0.106,-5.79) (0.132,-5.752) (0.159,-5.699) (0.185,-5.718) (0.212,-5.791) (0.238,-5.82) (0.265,-5.833) (0.291,-5.81) (0.318,-5.746) (0.344,-5.695) (0.371,-5.658) (0.397,-5.634) (0.424,-5.625)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.409) (0.0265,-5.417) (0.053,-5.439) (0.0794,-5.475) (0.106,-5.524) (0.132,-5.582) (0.159,-5.647) (0.185,-5.639) (0.212,-5.581) (0.238,-5.54) (0.265,-5.542) (0.291,-5.566) (0.318,-5.581) (0.344,-5.583) (0.371,-5.579) (0.397,-5.575) (0.424,-5.574)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-5.031) (0.0265,-5.037) (0.053,-5.053) (0.0794,-5.081) (0.106,-5.121) (0.132,-5.173) (0.159,-5.235) (0.185,-5.303) (0.212,-5.369) (0.238,-5.42) (0.265,-5.431) (0.291,-5.418) (0.318,-5.408) (0.344,-5.405) (0.371,-5.405) (0.397,-5.405) (0.424,-5.405)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.964) (0.0265,-4.966) (0.053,-4.973) (0.0794,-4.983) (0.106,-4.995) (0.132,-5.009) (0.159,-5.026) (0.185,-5.047) (0.212,-5.074) (0.238,-5.105) (0.265,-5.14) (0.291,-5.177) (0.318,-5.212) (0.344,-5.244) (0.371,-5.268) (0.397,-5.283) (0.424,-5.289)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.842) (0.0265,-4.847) (0.053,-4.864) (0.0794,-4.897) (0.106,-4.938) (0.132,-4.978) (0.159,-5.014) (0.185,-5.046) (0.212,-5.071) (0.238,-5.085) (0.265,-5.086) (0.291,-5.071) (0.318,-5.059) (0.344,-5.061) (0.371,-5.063) (0.397,-5.063) (0.424,-5.064)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.76) (0.0265,-4.792) (0.053,-4.834) (0.0794,-4.866) (0.106,-4.893) (0.132,-4.92) (0.159,-4.947) (0.185,-4.974) (0.212,-4.998) (0.238,-5.018) (0.265,-5.034) (0.291,-5.043) (0.318,-5.031) (0.344,-4.991) (0.371,-4.95) (0.397,-4.919) (0.424,-4.907)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.725) (0.0265,-4.695) (0.053,-4.655) (0.0794,-4.617) (0.106,-4.582) (0.132,-4.584) (0.159,-4.628) (0.185,-4.668) (0.212,-4.703) (0.238,-4.729) (0.265,-4.747) (0.291,-4.759) (0.318,-4.766) (0.344,-4.77) (0.371,-4.772) (0.397,-4.772) (0.424,-4.773)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.469) (0.0265,-4.467) (0.053,-4.471) (0.0794,-4.502) (0.106,-4.541) (0.132,-4.55) (0.159,-4.522) (0.185,-4.5) (0.212,-4.482) (0.238,-4.467) (0.265,-4.455) (0.291,-4.445) (0.318,-4.434) (0.344,-4.422) (0.371,-4.427) (0.397,-4.446) (0.424,-4.455)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.444) (0.0265,-4.451) (0.053,-4.46) (0.0794,-4.449) (0.106,-4.435) (0.132,-4.42) (0.159,-4.403) (0.185,-4.386) (0.212,-4.37) (0.238,-4.358) (0.265,-4.352) (0.291,-4.356) (0.318,-4.37) (0.344,-4.391) (0.371,-4.395) (0.397,-4.378) (0.424,-4.367)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.259) (0.0265,-4.257) (0.053,-4.252) (0.0794,-4.244) (0.106,-4.233) (0.132,-4.22) (0.159,-4.206) (0.185,-4.205) (0.212,-4.207) (0.238,-4.208) (0.265,-4.208) (0.291,-4.207) (0.318,-4.206) (0.344,-4.205) (0.371,-4.209) (0.397,-4.252) (0.424,-4.271)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-4.151) (0.0265,-4.155) (0.053,-4.164) (0.0794,-4.176) (0.106,-4.187) (0.132,-4.196) (0.159,-4.202) (0.185,-4.191) (0.212,-4.177) (0.238,-4.162) (0.265,-4.148) (0.291,-4.134) (0.318,-4.122) (0.344,-4.156) (0.371,-4.204) (0.397,-4.204) (0.424,-4.204)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.969) (0.0265,-3.958) (0.053,-3.927) (0.0794,-3.881) (0.106,-3.828) (0.132,-3.778) (0.159,-3.749) (0.185,-3.802) (0.212,-3.859) (0.238,-3.918) (0.265,-3.979) (0.291,-4.039) (0.318,-4.098) (0.344,-4.107) (0.371,-4.098) (0.397,-4.093) (0.424,-4.091)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.577) (0.0265,-3.583) (0.053,-3.6) (0.0794,-3.626) (0.106,-3.66) (0.132,-3.701) (0.159,-3.741) (0.185,-3.723) (0.212,-3.722) (0.238,-3.732) (0.265,-3.748) (0.291,-3.783) (0.318,-3.808) (0.344,-3.823) (0.371,-3.827) (0.397,-3.825) (0.424,-3.822)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.542) (0.0265,-3.543) (0.053,-3.547) (0.0794,-3.554) (0.106,-3.564) (0.132,-3.578) (0.159,-3.595) (0.185,-3.626) (0.212,-3.666) (0.238,-3.708) (0.265,-3.748) (0.291,-3.765) (0.318,-3.782) (0.344,-3.796) (0.371,-3.807) (0.397,-3.813) (0.424,-3.816)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.535) (0.0265,-3.529) (0.053,-3.513) (0.0794,-3.501) (0.106,-3.523) (0.132,-3.551) (0.159,-3.582) (0.185,-3.607) (0.212,-3.625) (0.238,-3.644) (0.265,-3.664) (0.291,-3.684) (0.318,-3.705) (0.344,-3.726) (0.371,-3.746) (0.397,-3.762) (0.424,-3.769)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.473) (0.0265,-3.477) (0.053,-3.486) (0.0794,-3.493) (0.106,-3.474) (0.132,-3.453) (0.159,-3.424) (0.185,-3.383) (0.212,-3.334) (0.238,-3.284) (0.265,-3.24) (0.291,-3.204) (0.318,-3.177) (0.344,-3.158) (0.371,-3.145) (0.397,-3.138) (0.424,-3.135)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-3.145) (0.0265,-3.147) (0.053,-3.15) (0.0794,-3.144) (0.106,-3.124) (0.132,-3.088) (0.159,-3.038) (0.185,-2.978) (0.212,-2.906) (0.238,-2.825) (0.265,-2.733) (0.291,-2.635) (0.318,-2.542) (0.344,-2.482) (0.371,-2.452) (0.397,-2.437) (0.424,-2.432)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.994) (0.0265,-2.985) (0.053,-2.958) (0.0794,-2.922) (0.106,-2.878) (0.132,-2.829) (0.159,-2.776) (0.185,-2.721) (0.212,-2.664) (0.238,-2.61) (0.265,-2.558) (0.291,-2.509) (0.318,-2.457) (0.344,-2.378) (0.371,-2.282) (0.397,-2.202) (0.424,-2.17)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-2.218) (0.0265,-2.218) (0.053,-2.216) (0.0794,-2.213) (0.106,-2.208) (0.132,-2.201) (0.159,-2.192) (0.185,-2.181) (0.212,-2.167) (0.238,-2.154) (0.265,-2.14) (0.291,-2.13) (0.318,-2.124) (0.344,-2.122) (0.371,-2.121) (0.397,-2.119) (0.424,-2.114)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-1.931) (0.0265,-1.932) (0.053,-1.933) (0.0794,-1.935) (0.106,-1.938) (0.132,-1.941) (0.159,-1.944) (0.185,-1.946) (0.212,-1.946) (0.238,-1.942) (0.265,-1.933) (0.291,-1.918) (0.318,-1.898) (0.344,-1.876) (0.371,-1.857) (0.397,-1.845) (0.424,-1.84)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-1.404) (0.0265,-1.404) (0.053,-1.403) (0.0794,-1.401) (0.106,-1.399) (0.132,-1.397) (0.159,-1.393) (0.185,-1.388) (0.212,-1.383) (0.238,-1.377) (0.265,-1.382) (0.291,-1.421) (0.318,-1.487) (0.344,-1.567) (0.371,-1.653) (0.397,-1.729) (0.424,-1.763)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-1.268) (0.0265,-1.268) (0.053,-1.267) (0.0794,-1.267) (0.106,-1.267) (0.132,-1.268) (0.159,-1.272) (0.185,-1.28) (0.212,-1.294) (0.238,-1.315) (0.265,-1.337) (0.291,-1.335) (0.318,-1.319) (0.344,-1.298) (0.371,-1.276) (0.397,-1.257) (0.424,-1.25)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,-0.372) (0.0265,-0.376) (0.053,-0.388) (0.0794,-0.408) (0.106,-0.437) (0.132,-0.476) (0.159,-0.524) (0.185,-0.58) (0.212,-0.643) (0.238,-0.709) (0.265,-0.775) (0.291,-0.837) (0.318,-0.892) (0.344,-0.939) (0.371,-0.978) (0.397,-1.005) (0.424,-1.016)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,1.122) (0.0265,1.113) (0.053,1.087) (0.0794,1.049) (0.106,1.001) (0.132,0.947) (0.159,0.888) (0.185,0.824) (0.212,0.758) (0.238,0.689) (0.265,0.62) (0.291,0.554) (0.318,0.494) (0.344,0.443) (0.371,0.405) (0.397,0.381) (0.424,0.372)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,1.213) (0.0265,1.208) (0.053,1.193) (0.0794,1.169) (0.106,1.139) (0.132,1.104) (0.159,1.069) (0.185,1.038) (0.212,1.014) (0.238,0.999) (0.265,0.994) (0.291,0.998) (0.318,1.008) (0.344,1.022) (0.371,1.037) (0.397,1.049) (0.424,1.054)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,1.953) (0.0265,1.951) (0.053,1.947) (0.0794,1.936) (0.106,1.917) (0.132,1.888) (0.159,1.848) (0.185,1.8) (0.212,1.746) (0.238,1.688) (0.265,1.628) (0.291,1.569) (0.318,1.513) (0.344,1.463) (0.371,1.422) (0.397,1.394) (0.424,1.384)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,2.955) (0.0265,2.961) (0.053,2.979) (0.0794,3.008) (0.106,3.033) (0.132,3.014) (0.159,2.988) (0.185,2.965) (0.212,2.945) (0.238,2.928) (0.265,2.914) (0.291,2.902) (0.318,2.891) (0.344,2.883) (0.371,2.878) (0.397,2.875) (0.424,2.873)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.161) (0.0265,3.146) (0.053,3.116) (0.0794,3.084) (0.106,3.066) (0.132,3.1) (0.159,3.136) (0.185,3.16) (0.212,3.171) (0.238,3.176) (0.265,3.181) (0.291,3.188) (0.318,3.192) (0.344,3.197) (0.371,3.202) (0.397,3.205) (0.424,3.206)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.272) (0.0265,3.206) (0.053,3.172) (0.0794,3.185) (0.106,3.204) (0.132,3.348) (0.159,3.296) (0.185,3.292) (0.212,3.331) (0.238,3.376) (0.265,3.425) (0.291,3.633) (0.318,3.538) (0.344,3.601) (0.371,3.667) (0.397,3.733) (0.424,3.775)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.327) (0.0265,3.284) (0.053,3.308) (0.0794,3.329) (0.106,3.341) (0.132,3.379) (0.159,3.363) (0.185,3.402) (0.212,3.463) (0.238,3.536) (0.265,3.612) (0.291,3.683) (0.318,3.735) (0.344,3.771) (0.371,3.797) (0.397,3.816) (0.424,3.823)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.457) (0.0265,3.385) (0.053,3.38) (0.0794,3.392) (0.106,3.411) (0.132,3.513) (0.159,3.475) (0.185,3.499) (0.212,3.538) (0.238,3.581) (0.265,3.629) (0.291,3.775) (0.318,3.752) (0.344,3.797) (0.371,3.852) (0.397,3.888) (0.424,3.865)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.65) (0.0265,3.602) (0.053,3.598) (0.0794,3.61) (0.106,3.596) (0.132,3.61) (0.159,3.613) (0.185,3.637) (0.212,3.666) (0.238,3.698) (0.265,3.737) (0.291,3.827) (0.318,3.856) (0.344,3.923) (0.371,3.983) (0.397,3.944) (0.424,3.947)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.707) (0.0265,3.687) (0.053,3.649) (0.0794,3.614) (0.106,3.627) (0.132,3.698) (0.159,3.689) (0.185,3.713) (0.212,3.751) (0.238,3.795) (0.265,3.844) (0.291,4.01) (0.318,3.963) (0.344,4.023) (0.371,4.007) (0.397,4.025) (0.424,4.039)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,3.977) (0.0265,3.99) (0.053,4.022) (0.0794,4.057) (0.106,4.088) (0.132,4.131) (0.159,4.145) (0.185,4.164) (0.212,4.178) (0.238,4.183) (0.265,4.183) (0.291,4.204) (0.318,4.168) (0.344,4.1) (0.371,4.091) (0.397,4.118) (0.424,4.113)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.174) (0.0265,4.162) (0.053,4.167) (0.0794,4.179) (0.106,4.197) (0.132,4.234) (0.159,4.251) (0.185,4.281) (0.212,4.316) (0.238,4.355) (0.265,4.354) (0.291,4.497) (0.318,4.238) (0.344,4.148) (0.371,4.131) (0.397,4.156) (0.424,4.128)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,4.281) (0.0265,4.266) (0.053,4.314) (0.0794,4.387) (0.106,4.477) (0.132,4.587) (0.159,4.664) (0.185,4.563) (0.212,4.51) (0.238,4.438) (0.265,4.392) (0.291,4.523) (0.318,4.384) (0.344,4.293) (0.371,4.218) (0.397,4.164) (0.424,4.226)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.035) (0.0265,4.739) (0.053,4.54) (0.0794,4.537) (0.106,4.546) (0.132,4.97) (0.159,4.734) (0.185,4.738) (0.212,4.71) (0.238,4.646) (0.265,4.579) (0.291,4.669) (0.318,4.568) (0.344,4.518) (0.371,4.422) (0.397,4.333) (0.424,4.265)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.409) (0.0265,5.212) (0.053,4.897) (0.0794,4.851) (0.106,4.836) (0.132,5.152) (0.159,4.891) (0.185,4.777) (0.212,4.789) (0.238,4.811) (0.265,4.784) (0.291,4.817) (0.318,4.655) (0.344,4.614) (0.371,4.664) (0.397,4.643) (0.424,4.632)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.417) (0.0265,5.222) (0.053,5.132) (0.0794,5.073) (0.106,5.022) (0.132,5.225) (0.159,4.994) (0.185,4.878) (0.212,4.827) (0.238,4.814) (0.265,4.81) (0.291,4.869) (0.318,4.758) (0.344,4.714) (0.371,4.675) (0.397,4.719) (0.424,4.748)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.486) (0.0265,5.298) (0.053,5.226) (0.0794,5.194) (0.106,5.191) (0.132,5.352) (0.159,5.292) (0.185,5.223) (0.212,5.09) (0.238,4.979) (0.265,4.914) (0.291,5.228) (0.318,5.037) (0.344,5.011) (0.371,4.986) (0.397,4.931) (0.424,4.9)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,5.986) (0.0265,5.755) (0.053,5.614) (0.0794,5.485) (0.106,5.377) (0.132,5.564) (0.159,5.378) (0.185,5.264) (0.212,5.224) (0.238,5.221) (0.265,5.234) (0.291,5.619) (0.318,5.263) (0.344,5.162) (0.371,5.128) (0.397,5.157) (0.424,5.198)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.055) (0.0265,5.877) (0.053,5.691) (0.0794,5.651) (0.106,5.599) (0.132,5.942) (0.159,5.739) (0.185,5.298) (0.212,5.346) (0.238,5.416) (0.265,5.428) (0.291,5.715) (0.318,5.461) (0.344,5.43) (0.371,5.435) (0.397,5.432) (0.424,5.388)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.108) (0.0265,5.94) (0.053,5.813) (0.0794,5.722) (0.106,5.669) (0.132,5.996) (0.159,5.79) (0.185,5.673) (0.212,5.615) (0.238,5.526) (0.265,5.506) (0.291,5.829) (0.318,5.691) (0.344,5.723) (0.371,5.723) (0.397,5.724) (0.424,5.724)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.179) (0.0265,6.022) (0.053,5.951) (0.0794,5.824) (0.106,5.695) (0.132,6.014) (0.159,5.87) (0.185,5.776) (0.212,5.721) (0.238,5.703) (0.265,5.702) (0.291,6.067) (0.318,5.763) (0.344,5.795) (0.371,5.868) (0.397,5.852) (0.424,5.774)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.201) (0.0265,6.087) (0.053,5.979) (0.0794,5.893) (0.106,5.819) (0.132,6.092) (0.159,5.915) (0.185,5.807) (0.212,5.734) (0.238,5.71) (0.265,5.718) (0.291,6.136) (0.318,5.951) (0.344,5.899) (0.371,5.881) (0.397,5.92) (0.424,5.895)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.311) (0.0265,6.21) (0.053,5.998) (0.0794,5.929) (0.106,5.89) (0.132,6.111) (0.159,5.974) (0.185,5.899) (0.212,5.862) (0.238,5.857) (0.265,5.869) (0.291,6.28) (0.318,6.16) (0.344,6.087) (0.371,6.059) (0.397,5.947) (0.424,5.941)};
+\addplot[only marks,mark=*,mark size=1.2pt,color=ink1] coordinates {(0,6.452) (0.0265,6.284) (0.053,6.041) (0.0794,6.04) (0.106,6.081) (0.132,6.319) (0.159,6.158) (0.185,5.965) (0.212,5.906) (0.238,5.903) (0.265,5.918) (0.291,6.566) (0.318,6.347) (0.344,6.256) (0.371,6.118) (0.397,6.066) (0.424,6.087)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~Tight binding}\end{minipage}
+\caption{Bands at zero strain: DFT (dots) and tight binding (lines). The zero is the middle of each gap.}
+\end{figure}
+
+The bands next to the gap are all $\pi$: the out-of-plane orbitals weigh more than 95\% in the four levels we follow. Without strain the gaps are close to the ones we published in 2017 with another program~\cite{lira2017}: 1.27 against 1.30 eV in l-AB, 0.81 against 0.89 eV in l-BB and 0.74 against 0.74 eV in o-AA. In l-AB and l-BB the gap is direct, at $\Gamma$. In o-AA it is indirect, from $\Gamma$ to X. Tight binding gives gaps 0.35 to 0.40 eV larger in these three, and 0.12 eV smaller in the 7-AGNR.
+
+\subsection{The gap against strain}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize 7-AGNR}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=1.1,ymax=2,xlabel={Strain (\%)},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=1.08pt] coordinates {(-4,1.422) (-2,1.595) (0,1.672) (2,1.456) (4,1.246)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(-4,1.904) (-2,1.741) (0,1.553) (2,1.364) (4,1.17)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,1.422) (-2,1.595) (0,1.672) (2,1.456) (4,1.246)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink0] coordinates {(-4,1.904) (-2,1.741) (0,1.553) (2,1.364) (4,1.17)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{$\bullet$}~Tight binding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-AB}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=0.9,ymax=1.9,xlabel={Strain (\%)},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=1.08pt] coordinates {(-4,1.019) (-2,1.184) (0,1.266) (2,1.342) (4,1.434)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(-4,1.499) (-2,1.577) (0,1.644) (2,1.711) (4,1.798)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,1.019) (-2,1.184) (0,1.266) (2,1.342) (4,1.434)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink0] coordinates {(-4,1.499) (-2,1.577) (0,1.644) (2,1.711) (4,1.798)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{$\bullet$}~Tight binding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-BB}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=0.5,ymax=1.5,xlabel={Strain (\%)},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=1.08pt] coordinates {(-4,0.569) (-2,0.692) (0,0.81) (2,0.935) (4,1.046)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(-4,0.954) (-2,1.054) (0,1.158) (2,1.275) (4,1.386)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,0.569) (-2,0.692) (0,0.81) (2,0.935) (4,1.046)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink0] coordinates {(-4,0.954) (-2,1.054) (0,1.158) (2,1.275) (4,1.386)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{$\bullet$}~Tight binding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize o-AA}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=0.6,ymax=1.3,xlabel={Strain (\%)},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=1.08pt] coordinates {(-4,0.721) (-2,0.732) (0,0.745) (2,0.771) (4,0.797)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(-4,1.069) (-2,1.113) (0,1.144) (2,1.179) (4,1.202)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,0.721) (-2,0.732) (0,0.745) (2,0.771) (4,0.797)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink0] coordinates {(-4,1.069) (-2,1.113) (0,1.144) (2,1.179) (4,1.202)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~DFT\quad \textcolor{ink0}{$\bullet$}~Tight binding}\end{minipage}
+\caption{Gap against strain, in the two methods.}
+\end{figure}
+
+Each ribbon answers in its own way:
+
+\begin{itemize}
+\item \textbf{7-AGNR:} in DFT the gap rises until about 0\% and then falls, because two pairs of levels cross. This is the known zigzag~\cite{sun2008,lu2010,li2010}. In tight binding the crossing is near $-$4\%, so its curve only falls.
+\item \textbf{l-AB:} the gap grows over the whole range, from 1.02 to 1.43 eV. Compressed beyond $-$3\%, the ribbon goes from a direct to an indirect gap, because the top of the valence moves from $\Gamma$ to X. Tight binding does not show this change down to $-$4\%.
+\item \textbf{l-BB:} the gap grows almost in a straight line, from 0.57 to 1.05 eV, and stays direct.
+\item \textbf{o-AA:} the gap hardly changes: it goes from 0.72 to 0.80 eV and stays indirect.
+\end{itemize}
+
+\subsection{The four levels around the gap}
+
+The gap mixes two levels and may change place in the Brillouin zone. So we follow the levels one by one: valence and conduction at $\Gamma$ and at X. In the 7-AGNR we follow the two pairs at $\Gamma$, which cross.
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize 7-AGNR}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=-1.2,ymax=1.2,xlabel={Strain (\%)},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=0.84pt,dashed] coordinates {(-4,-1.05) (4,-0.622) (nan,nan) (-4,1.05) (4,0.622)};
+\addplot[color=ink2,line width=0.84pt,dashed] coordinates {(-4,-0.737) (4,-1.079) (nan,nan) (-4,0.676) (4,1.018)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,-1.097) (-2,-0.967) (0,-0.836) (2,-0.704) (4,-0.57)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,-0.68) (-2,-0.803) (0,-0.908) (2,-1.003) (4,-1.089)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,1.04) (-2,0.93) (0,0.836) (2,0.752) (4,0.675)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,0.742) (-2,0.792) (0,0.847) (2,0.908) (4,0.98)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~first pair at $\Gamma$\quad \textcolor{ink2}{$\bullet$}~second pair at $\Gamma$}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-AB}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=-1.2,ymax=1.8,xlabel={Strain (\%)},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=0.84pt,dashed] coordinates {(-4,-0.641) (4,-0.625) (nan,nan) (-4,0.472) (4,0.793)};
+\addplot[color=ink2,line width=0.84pt,dashed] coordinates {(-4,-0.635) (4,-0.948) (nan,nan) (-4,1.468) (4,1.518)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,-0.619) (-2,-0.631) (0,-0.633) (2,-0.623) (4,-0.611)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,0.467) (-2,0.552) (0,0.633) (2,0.72) (4,0.823)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,-0.551) (-2,-0.678) (0,-0.791) (2,-0.897) (4,-0.999)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,1.412) (-2,1.454) (0,1.493) (2,1.535) (4,1.588)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~centre of the zone ($\Gamma$)\quad \textcolor{ink2}{$\bullet$}~edge of the zone (X)}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize l-BB}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=-1.2,ymax=1.2,xlabel={Strain (\%)},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=0.84pt,dashed] coordinates {(-4,-0.343) (4,-0.467) (nan,nan) (-4,0.217) (4,0.593)};
+\addplot[color=ink2,line width=0.84pt,dashed] coordinates {(-4,-1.127) (4,-1.02) (nan,nan) (-4,0.857) (4,1.019)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,-0.33) (-2,-0.371) (0,-0.405) (2,-0.435) (4,-0.451)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,0.239) (-2,0.321) (0,0.405) (2,0.5) (4,0.595)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,-1.103) (-2,-1.092) (0,-1.073) (2,-1.054) (4,-1.022)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,0.846) (-2,0.892) (0,0.938) (2,0.998) (4,1.05)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~centre of the zone ($\Gamma$)\quad \textcolor{ink2}{$\bullet$}~edge of the zone (X)}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize o-AA}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=-1.2,ymax=1.6,xlabel={Strain (\%)},ylabel={Energy (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=0.84pt,dashed] coordinates {(-4,-0.352) (4,-0.393) (nan,nan) (-4,1.366) (4,1.06)};
+\addplot[color=ink2,line width=0.84pt,dashed] coordinates {(-4,-1.092) (4,-0.939) (nan,nan) (-4,0.318) (4,0.427)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,-0.374) (-2,-0.377) (0,-0.372) (2,-0.363) (4,-0.344)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink1] coordinates {(-4,1.328) (-2,1.273) (0,1.213) (2,1.151) (4,1.078)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,-1.047) (-2,-1.032) (0,-1.016) (2,-1.021) (4,-1.028)};
+\addplot[only marks,mark=*,mark size=1.8pt,color=ink2] coordinates {(-4,0.347) (-2,0.355) (0,0.372) (2,0.408) (4,0.453)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~centre of the zone ($\Gamma$)\quad \textcolor{ink2}{$\bullet$}~edge of the zone (X)}\end{minipage}
+\caption{The four levels next to the gap. Dots: DFT, without the shift that all levels share. Dashed lines: the rule \eqref{eq:rule} times 1.13.}
+\end{figure}
+
+All the DFT levels go down together from the vacuum when the ribbon stretches: by 42 to 47 meV for each 1\% in the 7-AGNR, l-AB and l-BB, and 17 in o-AA. This common part does not change the gap, and a model with a fixed site energy does not have it. It was taken out of the plots. The dashed lines are the rule \eqref{eq:rule}, multiplied by a single number, 1.13, the same for all 16 levels.
+
+In the three ribbons of opened C\textsubscript{6}\textsubscript{0}, two DFT levels cross inside the range: the conduction ones at X in l-AB, near 0\%, the valence ones at X in l-BB, near +3\%, and the conduction ones at $\Gamma$ in o-AA, near +4\%. In these cases we follow the state, not its place in the list.
+
+The change of l-AB to an indirect gap can be read directly in the figure: under compression the valence at X rises 55 meV for each 1\%, and the valence at $\Gamma$ hardly moves.
+
+\subsection{Where the direction comes from}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize valence, $\Gamma$: 2 meV / 1 \%}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=1.89cm,xmin=-1,xmax=20.582416,ymin=-3.39314142857143,ymax=3.39314142857143,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=0.36pt] coordinates {(2.417,0.719) (2.417,-0.722) (nan,nan) (2.417,0.719) (3.648,1.422) (nan,nan) (2.417,-0.722) (3.648,-1.424) (nan,nan) (6.98,0.00154) (8.342,0.00153) (nan,nan) (6.98,0.00154) (6.227,1.193) (nan,nan) (8.342,0.00153) (9.095,1.193) (nan,nan) (12.905,0.719) (12.905,-0.722) (nan,nan) (12.905,0.719) (14.135,1.422) (nan,nan) (12.905,-0.722) (14.136,-1.424) (nan,nan) (17.467,0.00154) (18.83,0.00153) (nan,nan) (17.467,0.00154) (16.715,1.193) (nan,nan) (18.83,0.00153) (19.582,1.193)};
+\addplot[color=ink0,line width=0.36pt] coordinates {(2.417,0.719) (1.187,1.422) (nan,nan) (2.417,-0.722) (1.186,-1.424) (nan,nan) (6.98,0.00154) (6.228,-1.192) (nan,nan) (8.342,0.00153) (9.094,-1.192) (nan,nan) (12.905,0.719) (11.674,1.422) (nan,nan) (12.905,-0.722) (11.674,-1.424) (nan,nan) (17.467,0.00154) (16.716,-1.192) (nan,nan) (18.83,0.00153) (19.582,-1.192)};
+\addplot[color=ink0,line width=3.48pt] coordinates {(3.648,1.422) (4.834,0.729) (nan,nan) (3.648,-1.424) (4.834,-0.73) (nan,nan) (1.187,1.422) (0.0005,0.729) (nan,nan) (1.186,-1.424) (0,-0.73) (nan,nan) (14.135,1.422) (15.321,0.729) (nan,nan) (14.136,-1.424) (15.322,-0.73) (nan,nan) (11.674,1.422) (10.488,0.729) (nan,nan) (11.674,-1.424) (10.488,-0.73)};
+\addplot[color=ink1,line width=1.2pt] coordinates {(4.834,0.729) (4.834,-0.73) (nan,nan) (0.0005,0.729) (0,-0.73) (nan,nan) (15.321,0.729) (15.322,-0.73) (nan,nan) (10.488,0.729) (10.488,-0.73)};
+\addplot[color=ink1,line width=2.58pt] coordinates {(4.834,0.729) (6.227,1.193) (nan,nan) (4.834,-0.73) (6.228,-1.192) (nan,nan) (9.095,1.193) (10.488,0.729) (nan,nan) (9.094,-1.192) (10.488,-0.73) (nan,nan) (15.321,0.729) (16.715,1.193) (nan,nan) (15.322,-0.73) (16.716,-1.192)};
+\addplot[color=ink0,line width=4.14pt] coordinates {(6.227,1.193) (6.945,2.393) (nan,nan) (9.095,1.193) (8.377,2.393) (nan,nan) (16.715,1.193) (17.433,2.393) (nan,nan) (19.582,1.193) (18.865,2.393)};
+\addplot[color=ink1,line width=3.24pt] coordinates {(6.945,2.393) (8.377,2.393) (nan,nan) (6.945,-2.392) (8.377,-2.392) (nan,nan) (17.433,2.393) (18.865,2.393) (nan,nan) (17.433,-2.392) (18.865,-2.392)};
+\addplot[color=ink0,line width=4.2pt] coordinates {(6.228,-1.192) (6.945,-2.392) (nan,nan) (9.094,-1.192) (8.377,-2.392) (nan,nan) (16.716,-1.192) (17.433,-2.392) (nan,nan) (19.582,-1.192) (18.865,-2.392)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~bonding\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~antibonding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize conduction, $\Gamma$: 35 meV / 1 \%}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=1.89cm,xmin=-1,xmax=20.582416,ymin=-3.39314142857143,ymax=3.39314142857143,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=3.24pt] coordinates {(2.417,0.719) (2.417,-0.722) (nan,nan) (12.905,0.719) (12.905,-0.722)};
+\addplot[color=ink0,line width=1.14pt] coordinates {(2.417,0.719) (3.648,1.422) (nan,nan) (2.417,0.719) (1.187,1.422) (nan,nan) (12.905,0.719) (14.135,1.422) (nan,nan) (12.905,0.719) (11.674,1.422)};
+\addplot[color=ink0,line width=1.2pt] coordinates {(2.417,-0.722) (3.648,-1.424) (nan,nan) (2.417,-0.722) (1.186,-1.424) (nan,nan) (12.905,-0.722) (14.136,-1.424) (nan,nan) (12.905,-0.722) (11.674,-1.424)};
+\addplot[color=ink1,line width=1.14pt] coordinates {(3.648,1.422) (4.834,0.729) (nan,nan) (3.648,-1.424) (4.834,-0.73) (nan,nan) (1.187,1.422) (0.0005,0.729) (nan,nan) (1.186,-1.424) (0,-0.73) (nan,nan) (14.135,1.422) (15.321,0.729) (nan,nan) (14.136,-1.424) (15.322,-0.73) (nan,nan) (11.674,1.422) (10.488,0.729) (nan,nan) (11.674,-1.424) (10.488,-0.73)};
+\addplot[color=ink1,line width=3.06pt] coordinates {(4.834,0.729) (4.834,-0.73) (nan,nan) (0.0005,0.729) (0,-0.73) (nan,nan) (15.321,0.729) (15.322,-0.73) (nan,nan) (10.488,0.729) (10.488,-0.73)};
+\addplot[color=ink0,line width=3.78pt] coordinates {(4.834,0.729) (6.227,1.193) (nan,nan) (4.834,-0.73) (6.228,-1.192) (nan,nan) (9.095,1.193) (10.488,0.729) (nan,nan) (9.094,-1.192) (10.488,-0.73) (nan,nan) (15.321,0.729) (16.715,1.193) (nan,nan) (15.322,-0.73) (16.716,-1.192)};
+\addplot[color=ink0,line width=0.36pt] coordinates {(6.98,0.00154) (8.342,0.00153) (nan,nan) (6.98,0.00154) (6.228,-1.192) (nan,nan) (8.342,0.00153) (9.094,-1.192) (nan,nan) (17.467,0.00154) (18.83,0.00153) (nan,nan) (17.467,0.00154) (16.716,-1.192) (nan,nan) (18.83,0.00153) (19.582,-1.192)};
+\addplot[color=ink1,line width=0.36pt] coordinates {(6.98,0.00154) (6.227,1.193) (nan,nan) (8.342,0.00153) (9.095,1.193) (nan,nan) (17.467,0.00154) (16.715,1.193) (nan,nan) (18.83,0.00153) (19.582,1.193)};
+\addplot[color=ink1,line width=4.2pt] coordinates {(6.227,1.193) (6.945,2.393) (nan,nan) (9.095,1.193) (8.377,2.393) (nan,nan) (6.228,-1.192) (6.945,-2.392) (nan,nan) (9.094,-1.192) (8.377,-2.392) (nan,nan) (16.715,1.193) (17.433,2.393) (nan,nan) (19.582,1.193) (18.865,2.393) (nan,nan) (16.716,-1.192) (17.433,-2.392) (nan,nan) (19.582,-1.192) (18.865,-2.392)};
+\addplot[color=ink0,line width=3.72pt] coordinates {(6.945,2.393) (8.377,2.393) (nan,nan) (6.945,-2.392) (8.377,-2.392) (nan,nan) (17.433,2.393) (18.865,2.393) (nan,nan) (17.433,-2.392) (18.865,-2.392)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~bonding\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~antibonding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize valence, X: $-$35 meV / 1 \%}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=1.89cm,xmin=-1,xmax=20.582416,ymin=-3.39314142857143,ymax=3.39314142857143,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=4.2pt] coordinates {(2.417,0.719) (2.417,-0.722) (nan,nan) (4.834,0.729) (4.834,-0.73) (nan,nan) (0.0005,0.729) (0,-0.73) (nan,nan) (12.905,0.719) (12.905,-0.722) (nan,nan) (15.321,0.729) (15.322,-0.73) (nan,nan) (10.488,0.729) (10.488,-0.73)};
+\addplot[color=ink1,line width=0.84pt] coordinates {(2.417,0.719) (3.648,1.422) (nan,nan) (2.417,-0.722) (3.648,-1.424) (nan,nan) (2.417,-0.722) (1.186,-1.424) (nan,nan) (6.945,-2.392) (8.377,-2.392) (nan,nan) (12.905,0.719) (14.135,1.422) (nan,nan) (12.905,-0.722) (14.136,-1.424) (nan,nan) (12.905,-0.722) (11.674,-1.424) (nan,nan) (17.433,-2.392) (18.865,-2.392)};
+\addplot[color=ink1,line width=0.78pt] coordinates {(2.417,0.719) (1.187,1.422) (nan,nan) (6.945,2.393) (8.377,2.393) (nan,nan) (12.905,0.719) (11.674,1.422) (nan,nan) (17.433,2.393) (18.865,2.393)};
+\addplot[color=ink0,line width=0.78pt] coordinates {(3.648,1.422) (4.834,0.729) (nan,nan) (1.187,1.422) (0.0005,0.729) (nan,nan) (14.135,1.422) (15.321,0.729) (nan,nan) (11.674,1.422) (10.488,0.729)};
+\addplot[color=ink1,line width=2.64pt] coordinates {(4.834,0.729) (6.227,1.193) (nan,nan) (9.095,1.193) (10.488,0.729) (nan,nan) (15.321,0.729) (16.715,1.193)};
+\addplot[color=ink0,line width=0.84pt] coordinates {(3.648,-1.424) (4.834,-0.73) (nan,nan) (1.186,-1.424) (0,-0.73) (nan,nan) (14.136,-1.424) (15.322,-0.73) (nan,nan) (11.674,-1.424) (10.488,-0.73)};
+\addplot[color=ink1,line width=2.7pt] coordinates {(4.834,-0.73) (6.228,-1.192) (nan,nan) (9.094,-1.192) (10.488,-0.73) (nan,nan) (15.322,-0.73) (16.716,-1.192)};
+\addplot[color=ink1,line width=2.46pt] coordinates {(6.98,0.00154) (8.342,0.00153) (nan,nan) (17.467,0.00154) (18.83,0.00153)};
+\addplot[color=ink0,line width=2.04pt] coordinates {(6.98,0.00154) (6.227,1.193) (nan,nan) (8.342,0.00153) (9.095,1.193) (nan,nan) (17.467,0.00154) (16.715,1.193) (nan,nan) (18.83,0.00153) (19.582,1.193)};
+\addplot[color=ink0,line width=2.1pt] coordinates {(6.98,0.00154) (6.228,-1.192) (nan,nan) (8.342,0.00153) (9.094,-1.192) (nan,nan) (17.467,0.00154) (16.716,-1.192) (nan,nan) (18.83,0.00153) (19.582,-1.192)};
+\addplot[color=ink0,line width=1.14pt] coordinates {(6.227,1.193) (6.945,2.393) (nan,nan) (9.095,1.193) (8.377,2.393) (nan,nan) (16.715,1.193) (17.433,2.393) (nan,nan) (19.582,1.193) (18.865,2.393)};
+\addplot[color=ink0,line width=1.2pt] coordinates {(6.228,-1.192) (6.945,-2.392) (nan,nan) (9.094,-1.192) (8.377,-2.392) (nan,nan) (16.716,-1.192) (17.433,-2.392) (nan,nan) (19.582,-1.192) (18.865,-2.392)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~bonding\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~antibonding}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering{\footnotesize conduction, X: 6 meV / 1 \%}\par \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=1.89cm,xmin=-1,xmax=20.582416,ymin=-3.39314142857143,ymax=3.39314142857143,xlabel={\AA{}},ylabel={\AA{}},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink1,line width=0.36pt] coordinates {(2.417,0.719) (2.417,-0.722) (nan,nan) (2.417,0.719) (3.648,1.422) (nan,nan) (2.417,-0.722) (3.648,-1.424) (nan,nan) (6.98,0.00154) (6.228,-1.192) (nan,nan) (8.342,0.00153) (9.094,-1.192) (nan,nan) (12.905,0.719) (12.905,-0.722) (nan,nan) (12.905,0.719) (14.135,1.422) (nan,nan) (12.905,-0.722) (14.136,-1.424) (nan,nan) (17.467,0.00154) (16.716,-1.192) (nan,nan) (18.83,0.00153) (19.582,-1.192)};
+\addplot[color=ink0,line width=0.36pt] coordinates {(2.417,0.719) (1.187,1.422) (nan,nan) (2.417,-0.722) (1.186,-1.424) (nan,nan) (6.98,0.00154) (8.342,0.00153) (nan,nan) (6.98,0.00154) (6.227,1.193) (nan,nan) (8.342,0.00153) (9.095,1.193) (nan,nan) (12.905,0.719) (11.674,1.422) (nan,nan) (12.905,-0.722) (11.674,-1.424) (nan,nan) (17.467,0.00154) (18.83,0.00153) (nan,nan) (17.467,0.00154) (16.715,1.193) (nan,nan) (18.83,0.00153) (19.582,1.193)};
+\addplot[color=ink1,line width=1.14pt] coordinates {(3.648,1.422) (4.834,0.729) (nan,nan) (1.187,1.422) (0.0005,0.729) (nan,nan) (14.135,1.422) (15.321,0.729) (nan,nan) (11.674,1.422) (10.488,0.729)};
+\addplot[color=ink1,line width=0.54pt] coordinates {(4.834,0.729) (4.834,-0.73) (nan,nan) (0.0005,0.729) (0,-0.73) (nan,nan) (15.321,0.729) (15.322,-0.73) (nan,nan) (10.488,0.729) (10.488,-0.73)};
+\addplot[color=ink0,line width=1.68pt] coordinates {(4.834,0.729) (6.227,1.193) (nan,nan) (9.095,1.193) (10.488,0.729) (nan,nan) (15.321,0.729) (16.715,1.193)};
+\addplot[color=ink1,line width=1.26pt] coordinates {(3.648,-1.424) (4.834,-0.73) (nan,nan) (1.186,-1.424) (0,-0.73) (nan,nan) (14.136,-1.424) (15.322,-0.73) (nan,nan) (11.674,-1.424) (10.488,-0.73)};
+\addplot[color=ink0,line width=1.8pt] coordinates {(4.834,-0.73) (6.228,-1.192) (nan,nan) (9.094,-1.192) (10.488,-0.73) (nan,nan) (15.322,-0.73) (16.716,-1.192)};
+\addplot[color=ink1,line width=4.14pt] coordinates {(6.227,1.193) (6.945,2.393) (nan,nan) (9.095,1.193) (8.377,2.393) (nan,nan) (16.715,1.193) (17.433,2.393) (nan,nan) (19.582,1.193) (18.865,2.393)};
+\addplot[color=ink0,line width=3pt] coordinates {(6.945,2.393) (8.377,2.393) (nan,nan) (6.945,-2.392) (8.377,-2.392) (nan,nan) (17.433,2.393) (18.865,2.393) (nan,nan) (17.433,-2.392) (18.865,-2.392)};
+\addplot[color=ink1,line width=4.2pt] coordinates {(6.228,-1.192) (6.945,-2.392) (nan,nan) (9.094,-1.192) (8.377,-2.392) (nan,nan) (16.716,-1.192) (17.433,-2.392) (nan,nan) (19.582,-1.192) (18.865,-2.392)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~bonding\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~antibonding}\end{minipage}
+\caption{Bond orders of the four states of the l-AB ribbon. The thickness is the size of the bond order. Above each picture is the slope that the rule gives.}
+\end{figure}
+
+In l-AB, six bonds are longer than 1.45 \AA{}. Four of them join one molecule to the next. They are also the ones that stretch most: 0.012 \AA{} for each 1\%.
+
+\begin{itemize}
+\item In the \textbf{conduction at $\Gamma$} they are bonding. Alone they add up to +38 of the +35 meV of the rule.
+\item In the \textbf{valence at X} they are antibonding and add up to $-$34 of the $-$35 meV.
+\item In the \textbf{valence at $\Gamma$} they pull $-$19 meV, and the short bonds of the naphthalene pull +18. The level stays still.
+\end{itemize}
+
+So the gap of l-AB grows because the conduction rises and the valence stays. In l-BB the story is the same and stronger: the long bonds add up to +41 of the +42 meV of the conduction, and $-$22 in the valence. In o-AA the long ones add up to +34 in the conduction at X, but the others take 22 away. Little is left, and the gap hardly changes.
+
+\subsection{The rule against the DFT}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=-60,xmax=80,ymin=-60,ymax=80,xlabel={Rule (meV for each 1 \%)},ylabel={DFT (meV / 1 \%)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink6,line width=0.72pt,dashed] coordinates {(-60,-67.979) (80,90.639)};
+\addplot[color=ink6,line width=0.3pt] coordinates {(-60,0) (80,0) (nan,nan) (0,-60) (0,80)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink0] coordinates {(47.161,65.797) (-37.731,-49.981) (-47.161,-44.683) (37.731,28.867)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink1] coordinates {(1.83,2.072) (35.428,41.797) (-34.554,-54.803) (5.581,20.32)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink2] coordinates {(-13.757,-15.919) (41.503,44.826) (11.741,9.584) (17.954,26.589)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink3] coordinates {(-4.614,3.556) (-33.832,-30.599) (16.853,2.846) (12.061,13.398)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{$\bullet$}~7-AGNR\quad \textcolor{ink1}{$\bullet$}~l-AB\quad \textcolor{ink2}{$\bullet$}~l-BB\quad \textcolor{ink3}{$\bullet$}~o-AA}
+\caption{Slope of every level: the rule against the DFT. The dashed line is DFT = 1.13 $\times$ rule.}
+\end{figure}
+
+\begin{center}\small\setlength{\tabcolsep}{3.5pt}\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xlllll@{}}\toprule
+Ribbon & Level & Rule & Rule $\times$ 1.13 & DFT & Atoms that follow the cell \\ \midrule
+7-AGNR & valence, pair 1, $\Gamma$ & 47.2 & 53.4 & 65.8 & 75.6 \\
+ & valence, pair 2, $\Gamma$ & $-$37.7 & $-$42.7 & $-$50.0 & $-$58.8 \\
+ & conduction, pair 1, $\Gamma$ & $-$47.2 & $-$53.4 & $-$44.7 & $-$75.6 \\
+ & conduction, pair 2, $\Gamma$ & 37.7 & 42.7 & 28.9 & 58.8 \\
+l-AB & valence, $\Gamma$ & 1.8 & 2.1 & 2.1 & 2.0 \\
+ & conduction, $\Gamma$ & 35.4 & 40.1 & 41.8 & 51.1 \\
+ & valence, X & $-$34.6 & $-$39.1 & $-$54.8 & $-$41.8 \\
+ & conduction, X & 5.6 & 6.3 & 20.3 & 12.4 \\
+l-BB & valence, $\Gamma$ & $-$13.8 & $-$15.6 & $-$15.9 & $-$17.3 \\
+ & conduction, $\Gamma$ & 41.5 & 47.0 & 44.8 & 55.6 \\
+ & valence, X & 11.7 & 13.3 & 9.6 & 12.1 \\
+ & conduction, X & 18.0 & 20.3 & 26.6 & 24.5 \\
+o-AA & valence, $\Gamma$ & $-$4.6 & $-$5.2 & 3.6 & 5.5 \\
+ & conduction, $\Gamma$ & $-$33.8 & $-$38.3 & $-$30.6 & $-$59.5 \\
+ & valence, X & 16.9 & 19.1 & 2.8 & 43.7 \\
+ & conduction, X & 12.1 & 13.7 & 13.4 & 5.2 \\
+\bottomrule\end{tabularx}\end{center}
+
+The rule and the DFT agree on the direction in 15 of the 16 levels. The one that fails is the valence at $\Gamma$ of o-AA, where both numbers are below 5 meV. The correlation is 0.96 and the typical error (root mean square), after the factor, is 9 meV for each 1\%. The worst cases are the valence at X of o-AA and of l-AB, with an error of 16 meV.
+
+The factor 1.13 says that the DFT levels move a little more than the simple model expects. It is the same as using $\beta$ = 3.8 in place of 3.37. The whole tight-binding calculation, repeated at each strain, gives almost the same as the sum: first order is enough.
+
+For the gap, which is the difference of two levels:
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
+Gap (meV for each 1\%) & Rule & Rule $\times$ 1.13 & DFT \\ \midrule
+7-AGNR, below 0\% & 75 & 85 & 79 \\
+7-AGNR, above 0\% & $-$94 & $-$107 & $-$110 \\
+l-AB & 34 & 38 & 40 \\
+l-BB & 55 & 63 & 61 \\
+o-AA & 17 & 19 & 10 \\
+\bottomrule\end{tabularx}\end{center}
+
+The last column of the table of the levels shows what the rule would give if every atom just followed the cell. The slopes get larger, and a factor of 0.71 would be needed to correct them. Inside the ribbon the atoms rearrange and relieve part of the strain, as already seen in graphene~\cite{debeule2025}. That is why it is worth using the relaxed lengths.
+
+\subsection{Effective masses}
+
+\begin{equation}\label{eq:mass}
+\frac{1}{m^*}=\pm\frac{1}{\hbar^2}\frac{d^2E}{dk^2}
+\end{equation}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=0,ymax=1.3,xlabel={Strain (\%)},ylabel={Mass (electron masses)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(-4,0.106) (-2,0.121) (0,0.352) (2,0.292) (4,0.243)};
+\addplot[color=ink1,line width=1.08pt] coordinates {(-4,0.149) (-2,0.135) (0,0.149) (2,0.16) (4,0.176)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(-4,0.0797) (-2,0.092) (0,0.106) (2,0.122) (4,0.137)};
+\addplot[color=ink3,line width=1.08pt] coordinates {(-4,1.169) (-2,0.841) (0,0.683) (2,0.584) (4,0.505)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink0] coordinates {(-4,0.106) (-2,0.121) (0,0.352) (2,0.292) (4,0.243)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink1] coordinates {(-4,0.149) (-2,0.135) (0,0.149) (2,0.16) (4,0.176)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink2] coordinates {(-4,0.0797) (-2,0.092) (0,0.106) (2,0.122) (4,0.137)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink3] coordinates {(-4,1.169) (-2,0.841) (0,0.683) (2,0.584) (4,0.505)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{$\bullet$}~7-AGNR\quad \textcolor{ink1}{$\bullet$}~l-AB\quad \textcolor{ink2}{$\bullet$}~l-BB\quad \textcolor{ink3}{$\bullet$}~o-AA}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=-5,xmax=5,ymin=0,ymax=0.9,xlabel={Strain (\%)},ylabel={Mass (electron masses)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=1.08pt] coordinates {(-4,0.11) (-2,0.119) (0,0.47) (2,0.349) (4,0.275)};
+\addplot[color=ink1,line width=1.08pt] coordinates {(-4,0.125) (-2,0.137) (0,0.143) (2,0.155) (4,0.168)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(-4,0.0836) (-2,0.0978) (0,0.111) (2,0.126) (4,0.142)};
+\addplot[color=ink3,line width=1.08pt] coordinates {(-4,0.28) (-2,0.298) (0,0.32) (2,0.355) (4,0.392)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink0] coordinates {(-4,0.11) (-2,0.119) (0,0.47) (2,0.349) (4,0.275)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink1] coordinates {(-4,0.125) (-2,0.137) (0,0.143) (2,0.155) (4,0.168)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink2] coordinates {(-4,0.0836) (-2,0.0978) (0,0.111) (2,0.126) (4,0.142)};
+\addplot[only marks,mark=*,mark size=1.7pt,color=ink3] coordinates {(-4,0.28) (-2,0.298) (0,0.32) (2,0.355) (4,0.392)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{$\bullet$}~7-AGNR\quad \textcolor{ink1}{$\bullet$}~l-AB\quad \textcolor{ink2}{$\bullet$}~l-BB\quad \textcolor{ink3}{$\bullet$}~o-AA}\end{minipage}
+\caption{Effective masses of holes (left) and electrons (right) against strain, DFT.}
+\end{figure}
+
+In l-AB and l-BB, while the gap is direct, the mass follows the gap: it is 0.11 to 0.15 electron masses for each eV of gap, for both kinds of carrier. This was already known for graphene ribbons~\cite{tayo2014}. Stretching these two ribbons opens the gap and makes the carriers a little heavier.
+
+In the 7-AGNR the mass jumps near 0\%, when one pair of levels overtakes the other: from 0.12 to 0.35 for the holes. In o-AA the holes are heavy, and their mass falls from 1.17 to 0.51 between $-$4\% and +4\%.
+
+\section{Checks}
+
+\begin{itemize}
+\item \textbf{Plane waves:} with 680, 850 and 1000 eV, the lattice constant of graphene comes out as 2.490, 2.469 and 2.472 \AA{}. With 680 eV the bonds are 0.9\% too long, so we used 850 eV.
+\item \textbf{Another program:} we repeated six cases with GPAW~\cite{gpaw2024}, which describes the core in another way, on the same atoms: l-AB at $-$4, 0, 2 and 4\%, o-AA at 0\% and the 7-AGNR at 4\%. The largest difference in the gap is 0.007 eV. The levels next to the gap, measured from the vacuum, differ by 0.04 eV at most.
+\item \textbf{Same states:} with the functions of GPAW, we measured the overlap of each level next to the gap with the tight-binding state. It is 0.95 or more. This also confirms the changes of order in the conduction of l-AB, at X, and of o-AA, at $\Gamma$.
+\item \textbf{Forces:} on our atoms, GPAW still sees forces of up to 0.22 eV/\AA{}. The two descriptions of carbon prefer slightly different lengths.
+\end{itemize}
+
+\section{Limits}
+
+\begin{itemize}
+\item PBE gives gaps smaller than the measured ones. The directions and the ratios between slopes should change little with another functional, but this was not tested.
+\item The ribbons are free. On a metal, charge transfer and the screening of the substrate change the gap.
+\item Strain goes up to 4\%. Breaking was not studied.
+\item The factor 1.13 was obtained from these four ribbons. Before using it in others, it is good to check one case with DFT.
+\item The three ribbons have the smallest width of each kind.
+\end{itemize}
+
+\section{Conclusion}
+
+Stretching opens the gap of the l-AB and l-BB ribbons, by 40 and 61 meV for each 1\%, and hardly changes the one of o-AA. Compressing l-AB beyond 3\% turns the gap from direct to indirect.
+
+The answer comes from a short sum, with a single tight-binding calculation and the bond lengths: the bond order of each state, times how much the bond grows. It gets the direction of 15 of the 16 levels right. It also says where to look: at the long bonds that join the molecules. When they dominate the sum and the conduction is bonding there, stretching opens the gap.
+
+This suggests a cheap test for new ribbons. Before running DFT at many strains, it is enough to look at the bond orders of the ribbon without strain.
+
+\section{How to reproduce it in the IDE}
+
+Open the \href{https://iagolirapasssos.github.io/vello-tb/}{IDE}. The steps below repeat one point. For another, change the ribbon and the strain.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Step & Where & What to do \\ \midrule
+1 & \textbf{New > Stretched ribbon of opened C60, two methods} & Opens l-AB at 2\%, with everything in this table already on and off. To set it by hand, follow steps 2 to 8 \\
+2 & \textbf{Structure > Shape > Opened C60} & Choose the ribbon l-AB, l-BB or o-AA. For the 7-AGNR: \textbf{Ribbon}, armchair, width 7 \\
+3 & \textbf{Structure > Doping, defects and strain} & \emph{Strain}, with xx = 2 (in \%) \\
+4 & \textbf{Model > Choose a model} & \emph{Graphene pz, hoppings that follow the distance} \\
+5 & \textbf{Study > Both, compared} & \textbf{Turn on}: the DFT runs beside tight binding \\
+6 & \textbf{Study > Options of the DFT} & PBE, \emph{Cutoff} 850, \emph{Empty space} 8, \textbf{turn on} \emph{Relax the atoms with the DFT first} \\
+7 & \textbf{Study > k-points} & \textbf{Turn on} \emph{Choose the Monkhorst-Pack mesh} with 4 $\times$ 1 $\times$ 1 (2 in l-BB, 8 in the 7-AGNR) and \textbf{turn on} \emph{Move the mesh by half a step} \\
+8 & \textbf{Study} & \textbf{Turn off} density of states, light, transport, energy and phonons. \textbf{Leave on} bands and effective masses \\
+9 & \textbf{Run} & \textbf{Results} has the table \emph{The two methods} and the plots side by side \\
+\bottomrule\end{tabularx}\end{center}
+
+Each case took 3 to 40 minutes on 2 cores, so the executable or the cluster is worth using. The project file, which the IDE opens in \textbf{Project > Open a project}, is this one:
+
+\begin{footnotesize}\begin{verbatim}
+name: l-AB, strain 2 %
+method: both
+structure: {build: {kind: unfolded, assembly: l-AB}, steps: [{op: strain, e: [0.02, 0, 0]}]}
+model: graphene-pz-strain
+dft:
+  functional: pbe
+  cutoff: 850
+  vacuum: 8
+  relax: true
+  fmax: 0.02
+  relax_steps: 25
+kspace: {mesh: [4, 1, 1], shift: [1, 0, 0], points_per_segment: 4}
+study:
+  dos: false
+  optics: false
+  transport: false
+  energy: false
+  relax: false
+  eos: false
+  elastic: false
+  phonons: false
+  map: false
+\end{verbatim}\end{footnotesize}
+
+\section{The code}
+
+A short program, for the \textbf{VelloScript} tab or for your computer:
+
+\begin{footnotesize}\begin{verbatim}
+# One ribbon of opened C60 at three strains, with tight binding and DFT on the same relaxed atoms
+use tightbinding as tb
+
+let pool = tb.local_pool()
+for strain in [-0.02, 0.0, 0.02] {
+  let r = await tb.study({
+    name: "l-AB", method: "both", model: "graphene-pz-strain",
+    structure: {build: {kind: "unfolded", assembly: "l-AB"},
+      steps: [{op: "strain", e: [strain, 0, 0]}]},
+    dft: {functional: "pbe", cutoff: 850, vacuum: 8, relax: true, fmax: 0.02},
+    kspace: {mesh: [4, 1, 1], shift: [1, 0, 0], points_per_segment: 4},
+    study: {dos: false, optics: false, transport: false, energy: false}
+  }, pool)
+  print("{100 * strain} %", "TB", r.gap.value.toFixed(3), "DFT", r.dft.gap.value.toFixed(3), "eV")
+}
+\end{verbatim}\end{footnotesize}
+
+
+\noindent On a computer: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}strain-\allowbreak{}short.\allowbreak{}velo}. First, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{install VelloTB}.
+
+
+The rule \eqref{eq:rule}, the way it was used in the figures and tables:
+
+\begin{footnotesize}\begin{verbatim}
+# The rule of the article: how fast a band edge moves with strain,
+# read from the bond orders of its state.
+#   velo run papers/strain-rule.velo
+# H = sum over bonds of t(d) |i><j|, with t(d) = -2.7 exp(-3.37 (d / 1.42 - 1)) eV
+# (Pereira, Castro Neto and Peres, 2009).
+# First order: dE/de = sum over bonds of  2 Re(c_i* c_j e^(ikR))  t'(d)  dd/de
+# The atoms are the ones relaxed by the DFT, and dd/de comes from them too.
+use fs
+use tightbinding as tb
+
+let T0 = -2.7
+let D0 = 1.42
+let BETA = 3.37
+let hop = d => T0 * Math.exp(-BETA * (d / D0 - 1))
+let slope = d => -BETA / D0 * hop(d)
+let data = JSON.parse(fs.read("papers/data/strain.json"))
+
+# the carbon atoms and the bonds between them, each once:
+# [i, j, copy of the cell, length, dx, dy]
+fn bonds(r) {
+  let c = r.atoms.filter(a => a[0] == "C")
+  let v = r.cell[0]
+  let out = []
+  for i in 0..c.length { for j in 0..c.length { for R in [-1, 0, 1] {
+    if R < 0 or (R == 0 and j <= i) { continue }
+    let x = c[j][1] - c[i][1] + R * v[0]
+    let y = c[j][2] - c[i][2] + R * v[1]
+    let d = Math.hypot(x, y)
+    if d < 1.75 { out.push([i, j, R, d, x, y]) }
+  } } }
+  let L = Math.hypot(v[0], v[1])
+  return {n: c.length, list: out, axis: [v[0] / L, v[1] / L]}
+}
+# levels at one k (in units of the reciprocal vector), and the bond orders of the states
+fn levels(b, k: float, lengths = nil) {
+  let H = tb.dense(b.n, true)
+  let phase = R => [Math.cos(2 * Math.PI * k * R), Math.sin(2 * Math.PI * k * R)]
+  for q, x in b.list { let [i, j, R, d] = x
+    let t = hop(lengths == nil ? d : lengths[q])
+    let [c, s] = phase(R)
+    H.re[i * b.n + j] += t * c
+    H.re[j * b.n + i] += t * c
+    H.im[i * b.n + j] += t * s
+    H.im[j * b.n + i] -= t * s }
+  let r = tb.eigh(H)
+  let order = n => b.list.map(x => { let [i, j, R] = x
+    let [c, s] = phase(R)
+    let im = r.im ?? Float64Array(b.n * b.n)
+    # vectors are rows
+    let [a, p, u, w] = [r.re[n * b.n + i], im[n * b.n + i], r.re[n * b.n + j], im[n * b.n + j]]
+    return 2 * ((a * u + p * w) * c - (a * w - p * u) * s) })
+  let half = b.n / 2
+  # two filled and two empty, in the order of their energies
+  let four = [half - 2, half - 1, half, half + 1]
+  return {e: four.map(n => r.values[n]), order: four.map(order)}
+}
+# Two levels that cross change places in the list.
+# The branches are the ones that make the straightest lines.
+# At the strain number `mark` they have the order of the tight-binding levels.
+fn branches(x, one, two, mark: int) {
+  let bend = y => { let n = x.length
+    let mx = x.reduce((s, v) => s + v, 0.0) / n
+    let my = y.reduce((s, v) => s + v, 0.0) / n
+    let top = x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0.0)
+    let f = top / x.reduce((s, v) => s + (v - mx) ** 2, 0.0)
+    return x.reduce((s, v, i) => s + (y[i] - my - f * (v - mx)) ** 2, 0.0) }
+  var best = nil
+  for code in 0..(2 ** x.length) { let turn = x.map((_, i) => Math.floor(code / 2 ** i) % 2 == 1)
+    if turn[mark] { continue }
+    let a = one.map((v, i) => turn[i] ? two[i] : v)
+    let b = two.map((v, i) => turn[i] ? one[i] : v)
+    let cost = bend(a) + bend(b)
+    if best == nil or cost < best.cost { best = {cost: cost, a: a, b: b} } }
+  return [best.a, best.b]
+}
+# [place in the zone, which of the four levels, name]; with a crossing, also the strain
+# where the DFT has the levels in the order of tight binding
+let USUAL = [[0, 1, "vG"], [0, 2, "cG"], [1, 1, "vX"], [1, 2, "cX"]]
+let WHICH = {
+  "agnr7": [[0, 1, "v1", 4], [0, 0, "v2", 4], [0, 2, "c1", 4], [0, 3, "c2", 4]],
+  "l-AB": [[0, 1, "vG"], [0, 2, "cG"], [1, 1, "vX"], [1, 2, "cX", -4]],
+  "l-BB": [[0, 1, "vG"], [0, 2, "cG"], [1, 1, "vX", 4], [1, 2, "cX"]],
+  "o-AA": [[0, 1, "vG"], [0, 2, "cG", 4], [1, 1, "vX"], [1, 2, "cX"]]}
+let out = {}
+for name, runs in data {
+  let find = e => runs.find(r => r.strain == e)
+  if [-2, 0, 2, 4].some(e => find(e) == nil) { continue }
+  let zero = find(0)
+  let b = bonds(zero)
+  let [less, more] = [bonds(find(-2)), bonds(find(2))]
+  let many = b.list.length
+  if less.list.length != many or more.list.length != many { throw Error("{name}: new bonds") }
+  let grow = b.list.map((_, q) => (more.list[q][3] - less.list[q][3]) / 0.04)
+  # if every atom just followed the cell
+  let follow = b.list.map(x => { let u = x[4] * b.axis[0] + x[5] * b.axis[1]
+    return u * u / x[3] })
+  let rule = (order, g) => order.reduce((t, p, q) => t + p * slope(b.list[q][3]) * g[q], 0.0)
+  let at = e => runs.findIndex(r => r.strain == e)
+  # the five energies of one level: in the crossing case, those of its branch
+  let track = (w, q, m, cross) => { let list = runs.map(r => r.ends[w][q][m])
+    if cross == nil or w == "tb" and name != "agnr7" { return list }
+    let other = m < 2 ? 1 - m : 5 - m
+    let second = runs.map(r => r.ends[w][q][other])
+    return branches(runs.map(r => r.strain), list, second, at(cross))[0] }
+  let states = []
+  for w in WHICH[name] ?? USUAL { let q = w[0]
+    let m = w[1]
+    let L = levels(b, q == 0 ? 0.0 : 0.5)
+    let cross = w.at(3)
+    let move = what => { let y = track(what, q, m, cross)
+      return (y[at(2)] - y[at(-2)]) / 0.04 }
+    let p = L.order[m]
+    states.push({id: w[2], side: m < 2 ? 0 : 1, order: p, rule: rule(p, grow),
+      follow: rule(p, follow), dft: move("dft"), tb: move("tb"), track: track("dft", q, m, cross)}) }
+  let list = b.list.map((x, q) => ({i: x[0], j: x[1], R: x[2], d: x[3], grow: grow[q]}))
+  out[name] = {bonds: list, states: states}
+}
+# DFT = shared + factor x rule: one factor for all the ribbons, one shared slope for each ribbon
+let mean = list => list.reduce((t, v) => t + v, 0.0) / list.length
+var [top, below] = [0.0, 0.0]
+for r in values(out) { let [x0, y0] = [mean(r.states.map(s => s.rule)), mean(r.states.map(s => s.dft))]
+  for s in r.states { top += (s.rule - x0) * (s.dft - y0)
+    below += (s.rule - x0) ** 2 } }
+let factor = top / below
+print("factor", factor.toFixed(3))
+let meV = v => (10 * v).toFixed(1).padStart(6)
+for name, r in out {
+  r.factor = factor
+  r.shared = mean(r.states.map(s => s.dft - factor * s.rule))
+  print(name, "in meV for each 1 % of strain. Shared by all the DFT levels:", meV(r.shared))
+  for x in r.states {
+    print(" ", x.id, "rule", meV(x.rule), " whole TB", meV(x.tb), " DFT", meV(x.dft - r.shared),
+      " atoms that follow the cell", meV(x.follow)) }
+}
+fs.write("papers/data/strain-rule.json", JSON.stringify(out))
+\end{verbatim}\end{footnotesize}
+
+
+\noindent On a computer: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}strain-\allowbreak{}rule.\allowbreak{}velo}. First, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{install VelloTB}.
+
+
+\section{Data and credits}
+
+The 20 inputs are in \href{https://github.com/iagolirapasssos/vello-tb/tree/main/papers/strain}{papers/strain}. The program \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/strain-read.velo}{strain-read.velo} puts the results together in \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/data/strain.json}{strain.json}, with the relaxed atoms, the gaps, the levels and the masses. \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/strain-rule.velo}{strain-rule.velo} applies the rule.
+
+The DFT uses the method and the reference values of eminus (\href{https://github.com/wangenau/eminus}{github.com/wangenau/eminus}, Apache-2.0) and ideas of DFTK (\href{https://github.com/JuliaMolSim/DFTK.jl}{github.com/JuliaMolSim/DFTK.jl}, MIT). VelloTB is at \href{https://github.com/iagolirapasssos/vello-tb}{github.com/iagolirapasssos/vello-tb}.
+
+\begin{thebibliography}{99}
+\bibitem{son2006} Y.-W. Son, M. L. Cohen \& S. G. Louie. Energy Gaps in Graphene Nanoribbons. \emph{Phys. Rev. Lett.} \textbf{97}, 216803 (2006). \href{https://doi.org/10.1103/PhysRevLett.97.216803}{doi:10.1103/PhysRevLett.97.216803}
+\bibitem{cai2010} J. Cai, P. Ruffieux, R. Jaafar, M. Bieri, T. Braun, S. Blankenburg, M. Muoth, A. P. Seitsonen, M. Saleh, X. Feng, K. Müllen \& R. Fasel. Atomically precise bottom-up fabrication of graphene nanoribbons. \emph{Nature} \textbf{466}, 470 (2010). \href{https://doi.org/10.1038/nature09211}{doi:10.1038/nature09211}
+\bibitem{liu2017} M. Liu, M. Liu, L. She \& et al.. Graphene-like nanoribbons periodically embedded with four- and eight-membered rings. \emph{Nat. Commun.} \textbf{8}, 14924 (2017). \href{https://doi.org/10.1038/ncomms14924}{doi:10.1038/ncomms14924}
+\bibitem{xu2021} X. Xu, M. Di Giovannantonio, J. I. Urgel, C. A. Pignedoli, P. Ruffieux, K. Müllen, R. Fasel \& A. Narita. On-surface activation of benzylic C-H bonds for the synthesis of pentagon-fused graphene nanoribbons. \emph{Nano Res.} \textbf{14}, 4754 (2021). \href{https://doi.org/10.1007/s12274-021-3419-2}{doi:10.1007/s12274-021-3419-2}
+\bibitem{lira2017} F. I. Lira Passos, J. G. da Silva Filho, A. Saraiva-Souza, A. G. Souza Filho, V. Meunier \& E. C. Girão. One- and two-dimensional carbon nanostructures based on unfolded buckyballs: An ab initio investigation of their electronic properties. \emph{Phys. Rev. B} \textbf{95}, 195124 (2017). \href{https://doi.org/10.1103/PhysRevB.95.195124}{doi:10.1103/PhysRevB.95.195124}
+\bibitem{silva2019} P. V. Silva, A. G. Souza Filho, V. Meunier \& E. C. Girão. Structural and electronic properties of nanotubes constructed from fragmented fullerenes. \emph{Carbon} \textbf{147}, 616 (2019).
+\bibitem{sun2008} L. Sun, Q. Li, H. Ren, H. Su, Q. W. Shi \& J. Yang. Strain effect on electronic structures of graphene nanoribbons: A first-principles study. \emph{J. Chem. Phys.} \textbf{129}, 074704 (2008). \href{https://doi.org/10.1063/1.2958285}{doi:10.1063/1.2958285}
+\bibitem{lu2010} Y. Lu \& J. Guo. Band Gap of Strained Graphene Nanoribbons. \emph{Nano Res.} \textbf{3}, 189 (2010).
+\bibitem{li2010} Y. Li, X. Jiang, Z. Liu \& Z. Liu. Strain effects in graphene and graphene nanoribbons: The underlying mechanism. \emph{Nano Res.} \textbf{3}, 545 (2010). \href{https://doi.org/10.1007/s12274-010-0015-7}{doi:10.1007/s12274-010-0015-7}
+\bibitem{tayo2014} B. O. Tayo. Effective mass versus band gap in graphene nanoribbons: influence of H-passivation and uniaxial strain. arXiv (2014).
+\bibitem{bhattacharjee2024} R. Bhattacharjee \& M. Kertesz. Continuous Topological Transition and Bandgap Tuning in Ethynylene-Linked Acene $\pi$-Conjugated Polymers through Mechanical Strain. Chem. Mater., PMC10876101 (2024).
+\bibitem{gomes2026} D. da Silva Gomes, I. Macedo Felix, L. Lopes Lage, D. Soares Galvão, A. Latgé \& M. Lopes Pereira Junior. Topology as a Design Variable for Multiproperty Engineering in Synthesized 4–5–6–8 Carbon Nanoribbons. ACS Materials Au (2026). \href{https://doi.org/10.1021/acsmaterialsau.6c00131}{doi:10.1021/acsmaterialsau.6c00131}
+\bibitem{hohenberg1964} P. Hohenberg \& W. Kohn. Inhomogeneous Electron Gas. \emph{Phys. Rev.} \textbf{136}, B864 (1964). \href{https://doi.org/10.1103/PhysRev.136.B864}{doi:10.1103/PhysRev.136.B864}
+\bibitem{kohn1965} W. Kohn \& L. J. Sham. Self-Consistent Equations Including Exchange and Correlation Effects. \emph{Phys. Rev.} \textbf{140}, A1133 (1965). \href{https://doi.org/10.1103/PhysRev.140.A1133}{doi:10.1103/PhysRev.140.A1133}
+\bibitem{perdew1996} J. P. Perdew, K. Burke \& M. Ernzerhof. Generalized Gradient Approximation Made Simple. \emph{Phys. Rev. Lett.} \textbf{77}, 3865 (1996). \href{https://doi.org/10.1103/PhysRevLett.77.3865}{doi:10.1103/PhysRevLett.77.3865}
+\bibitem{goedecker1996} S. Goedecker, M. Teter \& J. Hutter. Separable dual-space Gaussian pseudopotentials. \emph{Phys. Rev. B} \textbf{54}, 1703 (1996). \href{https://doi.org/10.1103/PhysRevB.54.1703}{doi:10.1103/PhysRevB.54.1703}
+\bibitem{hartwigsen1998} C. Hartwigsen, S. Goedecker \& J. Hutter. Relativistic separable dual-space Gaussian pseudopotentials from H to Rn. \emph{Phys. Rev. B} \textbf{58}, 3641 (1998). \href{https://doi.org/10.1103/PhysRevB.58.3641}{doi:10.1103/PhysRevB.58.3641}
+\bibitem{krack2005} M. Krack. Pseudopotentials for H to Kr optimized for gradient-corrected exchange-correlation functionals. \emph{Theor. Chem. Acc.} \textbf{114}, 145 (2005). \href{https://doi.org/10.1007/s00214-005-0655-y}{doi:10.1007/s00214-005-0655-y}
+\bibitem{eminus2025} W. T. Schulze, S. Schwalbe, K. Trepte \& S. Gräfe. eminus - Pythonic electronic structure theory. \emph{SoftwareX} \textbf{29}, 102035 (2025). \href{https://doi.org/10.1016/j.softx.2025.102035}{doi:10.1016/j.softx.2025.102035}
+\bibitem{dftk2021} M. F. Herbst, A. Levitt \& E. Cancès. DFTK: A Julian approach for simulating electrons in solids. \emph{Proc. JuliaCon Conf.} \textbf{3}, 69 (2021). \href{https://doi.org/10.21105/jcon.00069}{doi:10.21105/jcon.00069}
+\bibitem{pereira2009} V. M. Pereira, A. H. Castro Neto \& N. M. R. Peres. Tight-binding approach to uniaxial strain in graphene. \emph{Phys. Rev. B} \textbf{80}, 045401 (2009). \href{https://doi.org/10.1103/PhysRevB.80.045401}{doi:10.1103/PhysRevB.80.045401}
+\bibitem{feynman1939} R. P. Feynman. Forces in Molecules. \emph{Phys. Rev.} \textbf{56}, 340 (1939). \href{https://doi.org/10.1103/PhysRev.56.340}{doi:10.1103/PhysRev.56.340}
+\bibitem{coulson1939} C. A. Coulson. The electronic structure of some polyenes and aromatic molecules. VII. Bonds of fractional order by the molecular orbital method. \emph{Proc. R. Soc. Lond. A} \textbf{169}, 413 (1939). \href{https://doi.org/10.1098/rspa.1939.0006}{doi:10.1098/rspa.1939.0006}
+\bibitem{debeule2025} C. De Beule, R. Smeyers, W. Nieto Luna, E. J. Mele \& L. Covaci. Elastic Screening of Pseudogauge Fields in Graphene. arXiv (2025).
+\bibitem{gpaw2024} J. J. Mortensen, A. H. Larsen, M. Kuisma \& others. GPAW: An open Python package for electronic structure calculations. \emph{J. Chem. Phys.} \textbf{160}, 092503 (2024). \href{https://doi.org/10.1063/5.0182685}{doi:10.1063/5.0182685}
+\end{thebibliography}
+\end{document}

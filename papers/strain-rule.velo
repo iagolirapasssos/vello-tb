@@ -1,0 +1,135 @@
+# The rule of the article: how fast a band edge moves with strain,
+# read from the bond orders of its state.
+#   velo run papers/strain-rule.velo
+# H = sum over bonds of t(d) |i><j|, with t(d) = -2.7 exp(-3.37 (d / 1.42 - 1)) eV
+# (Pereira, Castro Neto and Peres, 2009).
+# First order: dE/de = sum over bonds of  2 Re(c_i* c_j e^(ikR))  t'(d)  dd/de
+# The atoms are the ones relaxed by the DFT, and dd/de comes from them too.
+use fs
+use "../src/tb/tightbinding" as tb
+
+let T0 = -2.7
+let D0 = 1.42
+let BETA = 3.37
+let hop = d => T0 * Math.exp(-BETA * (d / D0 - 1))
+let slope = d => -BETA / D0 * hop(d)
+let data = JSON.parse(fs.read("papers/data/strain.json"))
+
+# the carbon atoms and the bonds between them, each once:
+# [i, j, copy of the cell, length, dx, dy]
+fn bonds(r) {
+  let c = r.atoms.filter(a => a[0] == "C")
+  let v = r.cell[0]
+  let out = []
+  for i in 0..c.length { for j in 0..c.length { for R in [-1, 0, 1] {
+    if R < 0 or (R == 0 and j <= i) { continue }
+    let x = c[j][1] - c[i][1] + R * v[0]
+    let y = c[j][2] - c[i][2] + R * v[1]
+    let d = Math.hypot(x, y)
+    if d < 1.75 { out.push([i, j, R, d, x, y]) }
+  } } }
+  let L = Math.hypot(v[0], v[1])
+  return {n: c.length, list: out, axis: [v[0] / L, v[1] / L]}
+}
+# levels at one k (in units of the reciprocal vector), and the bond orders of the states
+fn levels(b, k: float, lengths = nil) {
+  let H = tb.dense(b.n, true)
+  let phase = R => [Math.cos(2 * Math.PI * k * R), Math.sin(2 * Math.PI * k * R)]
+  for q, x in b.list { let [i, j, R, d] = x
+    let t = hop(lengths == nil ? d : lengths[q])
+    let [c, s] = phase(R)
+    H.re[i * b.n + j] += t * c
+    H.re[j * b.n + i] += t * c
+    H.im[i * b.n + j] += t * s
+    H.im[j * b.n + i] -= t * s }
+  let r = tb.eigh(H)
+  let order = n => b.list.map(x => { let [i, j, R] = x
+    let [c, s] = phase(R)
+    let im = r.im ?? Float64Array(b.n * b.n)
+    # vectors are rows
+    let [a, p, u, w] = [r.re[n * b.n + i], im[n * b.n + i], r.re[n * b.n + j], im[n * b.n + j]]
+    return 2 * ((a * u + p * w) * c - (a * w - p * u) * s) })
+  let half = b.n / 2
+  # two filled and two empty, in the order of their energies
+  let four = [half - 2, half - 1, half, half + 1]
+  return {e: four.map(n => r.values[n]), order: four.map(order)}
+}
+# Two levels that cross change places in the list.
+# The branches are the ones that make the straightest lines.
+# At the strain number `mark` they have the order of the tight-binding levels.
+fn branches(x, one, two, mark: int) {
+  let bend = y => { let n = x.length
+    let mx = x.reduce((s, v) => s + v, 0.0) / n
+    let my = y.reduce((s, v) => s + v, 0.0) / n
+    let top = x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0.0)
+    let f = top / x.reduce((s, v) => s + (v - mx) ** 2, 0.0)
+    return x.reduce((s, v, i) => s + (y[i] - my - f * (v - mx)) ** 2, 0.0) }
+  var best = nil
+  for code in 0..(2 ** x.length) { let turn = x.map((_, i) => Math.floor(code / 2 ** i) % 2 == 1)
+    if turn[mark] { continue }
+    let a = one.map((v, i) => turn[i] ? two[i] : v)
+    let b = two.map((v, i) => turn[i] ? one[i] : v)
+    let cost = bend(a) + bend(b)
+    if best == nil or cost < best.cost { best = {cost: cost, a: a, b: b} } }
+  return [best.a, best.b]
+}
+# [place in the zone, which of the four levels, name]; with a crossing, also the strain
+# where the DFT has the levels in the order of tight binding
+let USUAL = [[0, 1, "vG"], [0, 2, "cG"], [1, 1, "vX"], [1, 2, "cX"]]
+let WHICH = {
+  "agnr7": [[0, 1, "v1", 4], [0, 0, "v2", 4], [0, 2, "c1", 4], [0, 3, "c2", 4]],
+  "l-AB": [[0, 1, "vG"], [0, 2, "cG"], [1, 1, "vX"], [1, 2, "cX", -4]],
+  "l-BB": [[0, 1, "vG"], [0, 2, "cG"], [1, 1, "vX", 4], [1, 2, "cX"]],
+  "o-AA": [[0, 1, "vG"], [0, 2, "cG", 4], [1, 1, "vX"], [1, 2, "cX"]]}
+let out = {}
+for name, runs in data {
+  let find = e => runs.find(r => r.strain == e)
+  if [-2, 0, 2, 4].some(e => find(e) == nil) { continue }
+  let zero = find(0)
+  let b = bonds(zero)
+  let [less, more] = [bonds(find(-2)), bonds(find(2))]
+  let many = b.list.length
+  if less.list.length != many or more.list.length != many { throw Error("{name}: new bonds") }
+  let grow = b.list.map((_, q) => (more.list[q][3] - less.list[q][3]) / 0.04)
+  # if every atom just followed the cell
+  let follow = b.list.map(x => { let u = x[4] * b.axis[0] + x[5] * b.axis[1]
+    return u * u / x[3] })
+  let rule = (order, g) => order.reduce((t, p, q) => t + p * slope(b.list[q][3]) * g[q], 0.0)
+  let at = e => runs.findIndex(r => r.strain == e)
+  # the five energies of one level: in the crossing case, those of its branch
+  let track = (w, q, m, cross) => { let list = runs.map(r => r.ends[w][q][m])
+    if cross == nil or w == "tb" and name != "agnr7" { return list }
+    let other = m < 2 ? 1 - m : 5 - m
+    let second = runs.map(r => r.ends[w][q][other])
+    return branches(runs.map(r => r.strain), list, second, at(cross))[0] }
+  let states = []
+  for w in WHICH[name] ?? USUAL { let q = w[0]
+    let m = w[1]
+    let L = levels(b, q == 0 ? 0.0 : 0.5)
+    let cross = w.at(3)
+    let move = what => { let y = track(what, q, m, cross)
+      return (y[at(2)] - y[at(-2)]) / 0.04 }
+    let p = L.order[m]
+    states.push({id: w[2], side: m < 2 ? 0 : 1, order: p, rule: rule(p, grow),
+      follow: rule(p, follow), dft: move("dft"), tb: move("tb"), track: track("dft", q, m, cross)}) }
+  let list = b.list.map((x, q) => ({i: x[0], j: x[1], R: x[2], d: x[3], grow: grow[q]}))
+  out[name] = {bonds: list, states: states}
+}
+# DFT = shared + factor x rule: one factor for all the ribbons, one shared slope for each ribbon
+let mean = list => list.reduce((t, v) => t + v, 0.0) / list.length
+var [top, below] = [0.0, 0.0]
+for r in values(out) { let [x0, y0] = [mean(r.states.map(s => s.rule)), mean(r.states.map(s => s.dft))]
+  for s in r.states { top += (s.rule - x0) * (s.dft - y0)
+    below += (s.rule - x0) ** 2 } }
+let factor = top / below
+print("factor", factor.toFixed(3))
+let meV = v => (10 * v).toFixed(1).padStart(6)
+for name, r in out {
+  r.factor = factor
+  r.shared = mean(r.states.map(s => s.dft - factor * s.rule))
+  print(name, "in meV for each 1 % of strain. Shared by all the DFT levels:", meV(r.shared))
+  for x in r.states {
+    print(" ", x.id, "rule", meV(x.rule), " whole TB", meV(x.tb), " DFT", meV(x.dft - r.shared),
+      " atoms that follow the cell", meV(x.follow)) }
+}
+fs.write("papers/data/strain-rule.json", JSON.stringify(out))

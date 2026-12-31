@@ -1,0 +1,15 @@
+# One ribbon of opened C60 at three strains, with tight binding and DFT on the same relaxed atoms
+use "../src/tb/tightbinding" as tb
+
+let pool = tb.local_pool()
+for strain in [-0.02, 0.0, 0.02] {
+  let r = await tb.study({
+    name: "l-AB", method: "both", model: "graphene-pz-strain",
+    structure: {build: {kind: "unfolded", assembly: "l-AB"},
+      steps: [{op: "strain", e: [strain, 0, 0]}]},
+    dft: {functional: "pbe", cutoff: 850, vacuum: 8, relax: true, fmax: 0.02},
+    kspace: {mesh: [4, 1, 1], shift: [1, 0, 0], points_per_segment: 4},
+    study: {dos: false, optics: false, transport: false, energy: false}
+  }, pool)
+  print("{100 * strain} %", "TB", r.gap.value.toFixed(3), "DFT", r.dft.gap.value.toFixed(3), "eV")
+}

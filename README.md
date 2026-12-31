@@ -72,9 +72,19 @@ let r = await tb.study({
 print(r.gap.value)      # 1.131 eV
 ```
 
+## Theory
+
+The **Theory** button at the top of the IDE opens [Bloch Studio](https://iagolirapasssos.github.io/bloch-studio/), a free interactive book on solid state physics by the same author, in English, Portuguese and Spanish, with chapters on tight binding that use VelloTB.
+
 ## Articles
 
-Every article has a table that says how to reproduce it in the IDE (what to open, turn on and turn off) and the code it uses. They exist only to show the precision of the tool; the credit belongs to the authors of the original papers.
+Every article has a table that says how to reproduce it in the IDE (what to open, turn on and turn off) and the code it uses.
+
+**Original study**
+
+- [Strain in semiconducting nanoribbons of opened C60](https://iagolirapasssos.github.io/vello-tb/strain/): how strain moves the gap, the band edges and the masses of three ribbons, with tight binding and DFT on the same atoms, and a short rule with bond orders that explains it. PDF in [English](docs/papers/VelloTB-strain.en.pdf), [Portuguese](docs/papers/VelloTB-strain.pt.pdf) and [Spanish](docs/papers/VelloTB-strain.es.pdf).
+
+**Papers of other authors, calculated again.** They exist only to show the precision of the tool; the credit belongs to the authors of the original papers.
 
 - [The method, equation by equation](https://iagolirapasssos.github.io/vello-tb/theory/): all the theory in the program, with 66 equations and the works they come from. PDF in [English](docs/papers/VelloTB-theory.en.pdf), [Portuguese](docs/papers/VelloTB-theory.pt.pdf) and [Spanish](docs/papers/VelloTB-theory.es.pdf).
 - [Penta-graphene](https://iagolirapasssos.github.io/vello-tb/penta/): the published tight-binding models beside ours. PDF in [English](docs/papers/VelloTB-penta.en.pdf), [Portuguese](docs/papers/VelloTB-penta.pt.pdf) and [Spanish](docs/papers/VelloTB-penta.es.pdf).

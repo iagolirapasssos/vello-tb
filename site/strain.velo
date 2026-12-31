@@ -1,0 +1,193 @@
+# strain.velo - an original study: how the gap of the ribbons of opened C60 answers to strain, and the rule behind it.
+# The words are in site/text/strain.*.md; the numbers in papers/data/strain.json (papers/strain/*.yaml, papers/strain-read.velo)
+# and papers/data/strain-rule.json (papers/strain-rule.velo).
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+pub let DATA = JSON.parse(fs.read("papers/data/strain.json"))
+pub let RULE = JSON.parse(fs.read("papers/data/strain-rule.json"))
+# the smearing of both methods: a Gaussian or Fermi function, as in the project files
+let SMEAR = "Fermi-Dirac, 25 meV"
+pub let NAMES = ["agnr7", "l-AB", "l-BB", "o-AA"].filter(k => (DATA[k] ?? []).length == 5 and RULE[k] != nil)
+pub let named = k => k == "agnr7" ? "7-AGNR" : k
+let at = (k, e) => DATA[k].find(r => r.strain == e)
+let number = (lang, v, d = 2) => { let x = v.toFixed(d).replace("-", "−")
+  return lang == "en" ? x : x.replace(".", ",") }
+
+# ---------- energy against strain: least squares with a cubic ----------
+fn solve(A, b) { let n = b.length
+  for i in 0..n { var p = i
+    for r in i..n { if Math.abs(A[r][i]) > Math.abs(A[p][i]) { p = r } }
+    let q = A[i]
+    A[i] = A[p]
+    A[p] = q
+    let z = b[i]
+    b[i] = b[p]
+    b[p] = z
+    for r in (i + 1)..n { let f = A[r][i] / A[i][i]
+      for c in i..n { A[r][c] -= f * A[i][c] }
+      b[r] -= f * b[i] } }
+  let x = b.map(_ => 0.0)
+  for q in 0..n { let i = n - 1 - q
+    var s = b[i]
+    for c in (i + 1)..n { s -= A[i][c] * x[c] }
+    x[i] = s / A[i][i] }
+  return x }
+pub fn fit(x, y, degree: int) {
+  let m = degree + 1
+  let A = Array.from({length: m}, (_, i) => Array.from({length: m}, (_, j) => x.reduce((s, v) => s + v ** (i + j), 0.0)))
+  return solve(A, Array.from({length: m}, (_, i) => x.reduce((s, v, q) => s + y[q] * v ** i, 0.0))) }
+# the strain of lowest energy (in %), the length there, and the stiffness along the axis in nanonewtons
+pub fn rest(k) {
+  let x = DATA[k].map(r => r.strain / 100)
+  let c = fit(x, DATA[k].map(r => r.dft.energy - DATA[k][0].dft.energy), 3)
+  var e = 0.0
+  for _ in 0..30 { e -= (c[1] + 2 * c[2] * e + 3 * c[3] * e * e) / (2 * c[2] + 6 * c[3] * e) }
+  let L = Math.hypot(...at(k, 0).cell[0])
+  return {strain: 100 * e, length: L * (1 + e), stiff: (2 * c[2] + 6 * c[3] * e) * (1 + e) / L * 1.602177}
+}
+# straight line through the five gaps: value at rest and slope in meV for each 1 %
+pub fn line_of(k, what) {
+  let r = rest(k)
+  let c = fit(DATA[k].map(x => x.strain - r.strain), DATA[k].map(x => x[what].gap), 1)
+  return {gap: c[0], slope: 1000 * c[1]} }
+# least squares through the origin: how many times the slopes of the DFT are the ones of the rule
+pub let POINTS = NAMES.flatMap(k => RULE[k].states.map(x => ({k: k, rule: 10 * x.rule, follow: 10 * x.follow, dft: 10 * (x.dft - RULE[k].shared)})))
+pub let FACTOR = RULE[NAMES[0]].factor
+let spread = (what, f) => Math.sqrt(POINTS.reduce((t, p) => t + (p.dft - f * p[what]) ** 2, 0.0) / POINTS.length)
+fn alike(what) { let mean = w => POINTS.reduce((t, p) => t + p[w], 0.0) / POINTS.length
+  let [a, b] = [mean(what), mean("dft")]
+  return POINTS.reduce((t, p) => t + (p[what] - a) * (p.dft - b), 0.0) / Math.sqrt(POINTS.reduce((t, p) => t + (p[what] - a) ** 2, 0.0) * POINTS.reduce((t, p) => t + (p.dft - b) ** 2, 0.0)) }
+pub fn numbers(lang) {
+  let n = (v, d = 2) => number(lang, v, d)
+  let out = {factor: n(FACTOR), beta: n(3.37 * FACTOR, 1), alike: n(alike("rule"), 3), alikefollow: n(alike("follow"), 3), spread: n(spread("rule", FACTOR), 1), cases: str(POINTS.length)}
+  for k in NAMES { let id = k.replace("-", "")
+    let r = rest(k)
+    let R = RULE[k]
+    out["{id}_a"] = n(r.length)
+    out["{id}_e0"] = n(r.strain, 1)
+    out["{id}_y"] = n(r.stiff, 0)
+    out["{id}_shared"] = n(10 * R.shared, 0)
+    for w in ["dft", "tb"] { let l = line_of(k, w)
+      out["{id}_{w}"] = n(at(k, 0)[w].gap)
+      out["{id}_{w}rest"] = n(l.gap)
+      out["{id}_{w}s"] = n(l.slope, 0) }
+    for x in R.states { for w in ["rule", "follow"] { out["{id}_{x.id}_{w}"] = n(10 * x[w], 0) }
+      out["{id}_{x.id}_dft"] = n(10 * (x.dft - R.shared), 0) } }
+  return out
+}
+pub fn parts_of(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => number(lang, v, d)
+  let line = (x, y, series, o = {}) => ({x: x, y: y, series: series, wide: 1.8} + o)
+  let STRAIN = t("Strain (%)", "Deformação (%)", "Deformación (%)")
+  # atoms with the axis of the ribbon along x, `copies` cells
+  let laid = (k, copies) => { let r = at(k, 0)
+    let v = r.cell[0]
+    let L = Math.hypot(v[0], v[1])
+    let [c, s] = [v[0] / L, v[1] / L]
+    let turn = (x, y) => [x * c + y * s, -x * s + y * c]
+    let mid = r.atoms.reduce((m, a) => m + turn(a[1], a[2])[1], 0.0) / r.atoms.length
+    let low = Math.min(...r.atoms.map(a => turn(a[1], a[2])[0]))
+    let out = []
+    for q in 0..copies { for i, a in r.atoms { let p = turn(a[1], a[2])
+      out.push({el: a[0], x: p[0] - low + q * L, y: p[1] - mid, i: i, q: q}) } }
+    return {atoms: out, L: L} }
+  let frame_of = list => { let xs = list.map(a => a.x)
+    let ys = list.map(a => Math.abs(a.y))
+    let h = Math.max(...ys) + 1.0
+    return {x: [Math.min(...xs) - 1.0, Math.max(...xs) + 1.0], y: [-h, h]} }
+  let pictures = what => {
+    if what == "cells" { return NAMES.map(k => { let g = laid(k, k == "agnr7" ? 5 : k == "o-AA" ? 4 : 2)
+      let links = []
+      for i, a in g.atoms { for j in (i + 1)..g.atoms.length { let b = g.atoms[j]
+        let d = Math.hypot(a.x - b.x, a.y - b.y)
+        if d < (a.el == "H" or b.el == "H" ? 1.25 : 1.75) { links.push(line([a.x, b.x], [a.y, b.y], a.q == 0 and b.q == 0 ? 0 : 6, {wide: 2.2})) } } }
+      return {title: "{named(k)}, {at(k, 0).formula}", keys: [], spec: frame_of(g.atoms) + {square: true, xlabel: "Å", ylabel: "Å", lines: links, dots: ["C", "H"].map((e, q) => ({x: g.atoms.filter(a => a.el == e).map(a => a.x), y: g.atoms.filter(a => a.el == e).map(a => a.y), r: q == 0 ? 3.2 : 1.8, series: q == 0 ? 6 : 2}))}} }) }
+    if what == "bands" { return NAMES.map(k => { let B = at(k, 0).bands
+      let last = B.tb.x[B.tb.x.length - 1]
+      return {title: named(k), keys: [[1, "DFT", false, true], [0, "Tight binding"]], spec: {x: [0, last], y: [-3.0, 3.0], marks: B.tb.marks.map(m => ({x: m.x, name: m.name})), ylabel: t("Energy (eV)", "Energia (eV)", "Energía (eV)"),
+        lines: B.tb.e.map(e => line(B.tb.x, e, 0)), dots: B.dft.e.map((e, b) => ({x: B.dft.x, y: e, r: 2.4, series: 1}))}} }) }
+    if what == "gap" { return NAMES.map(k => { let r = rest(k)
+      let x = DATA[k].map(q => q.strain)
+      let all = DATA[k].flatMap(q => [q.dft.gap, q.tb.gap])
+      let ends = [Math.min(...all), Math.max(...all)]
+      return {title: named(k), keys: [[1, "DFT", false, true], [0, "Tight binding", false, true]], spec: {x: [-5, 5], y: [Math.floor(10 * ends[0] - 0.5) / 10, Math.ceil(10 * ends[1] + 0.5) / 10], xlabel: STRAIN, ylabel: "Gap (eV)",
+        lines: [line(x, DATA[k].map(q => q.dft.gap), 1), line(x, DATA[k].map(q => q.tb.gap), 0)], dots: [{x: x, y: DATA[k].map(q => q.dft.gap), r: 3.6, series: 1}, {x: x, y: DATA[k].map(q => q.tb.gap), r: 3.6, series: 0}]}} }) }
+    # the four levels around the gap, without the shift that all of them share, and straight lines with the slopes of the rule
+    if what == "levels" { return NAMES.map(k => { let R = RULE[k]
+      let x = DATA[k].map(q => q.strain)
+      let mid = x.indexOf(0)
+      let zero = (Math.max(...R.states.filter(v => v.side == 0).map(v => v.track[mid])) + Math.min(...R.states.filter(v => v.side == 1).map(v => v.track[mid]))) / 2
+      let y = v => v.track.map((e, i) => e - zero - R.shared * x[i] / 100)
+      let color = v => v.id.endsWith("X") or v.id.endsWith("2") ? 2 : 1
+      let every = R.states.flatMap(y)
+      let names = k == "agnr7" ? [t("first pair at Γ", "primeiro par em Γ", "primer par en Γ"), t("second pair at Γ", "segundo par em Γ", "segundo par en Γ")] : [t("centre of the zone (Γ)", "centro da zona (Γ)", "centro de la zona (Γ)"), t("edge of the zone (X)", "borda da zona (X)", "borde de la zona (X)")]
+      return {title: named(k), keys: [[1, names[0], false, true], [2, names[1], false, true]], spec: {x: [-5, 5], y: [Math.floor(5 * Math.min(...every) - 0.4) / 5, Math.ceil(5 * Math.max(...every) + 0.4) / 5], xlabel: STRAIN, ylabel: t("Energy (eV)", "Energia (eV)", "Energía (eV)"),
+        lines: R.states.map(v => line([-4, 4], [-4, 4].map(e => v.track[mid] - zero + FACTOR * v.rule * e / 100), color(v), {dash: true, wide: 1.4})),
+        dots: R.states.map(v => ({x: x, y: y(v), r: 3.6, series: color(v)}))}} }) }
+    if what == "orders" { let k = "l-AB"
+      let g = laid(k, 2)
+      let many = at(k, 0).atoms.length
+      let carbon = at(k, 0).atoms.map((a, i) => [a, i]).filter(x => x[0][0] == "C").map(x => x[1])
+      let where = [t("valence, Γ", "valência, Γ", "valencia, Γ"), t("conduction, Γ", "condução, Γ", "conducción, Γ"), t("valence, X", "valência, X", "valencia, X"), t("conduction, X", "condução, X", "conducción, X")]
+      return RULE[k].states.map((state, m) => { let most = Math.max(...state.order.map(p => Math.abs(p)))
+        let links = []
+        for q in 0..2 { for i, b in RULE[k].bonds { if q + b.R >= 2 { continue }
+          let [A, B] = [g.atoms[q * many + carbon[b.i]], g.atoms[(q + b.R) * many + carbon[b.j]]]
+          let p = state.order[i] / most
+          links.push(line([A.x, B.x], [A.y, B.y], p > 0 ? 0 : 1, {wide: Number(Math.max(0.6, 7 * Math.abs(p)).toFixed(1))})) } }
+        return {title: "{where[m]}: {n(10 * state.rule, 0)} meV / 1 %", keys: [[0, t("bonding", "ligante", "enlazante")], [1, t("antibonding", "antiligante", "antienlazante")]], spec: frame_of(g.atoms.filter(a => a.el == "C")) + {square: true, xlabel: "Å", ylabel: "Å", lines: links, dots: []}} }) }
+    if what == "slopes" { let all = POINTS.flatMap(p => [p.rule, p.dft])
+      let lim = [Math.floor(Math.min(...all) / 20 - 0.2) * 20, Math.ceil(Math.max(...all) / 20 + 0.2) * 20]
+      return [{title: t("Slope of the levels: rule against DFT", "Inclinação dos níveis: regra contra DFT", "Pendiente de los niveles: regla contra DFT"), keys: NAMES.map((k, i) => [i, named(k), false, true]), spec: {x: lim, y: lim.map(v => v * 1.0), xlabel: t("Rule (meV for each 1 %)", "Regra (meV a cada 1 %)", "Regla (meV por cada 1 %)"), ylabel: "DFT (meV / 1 %)", lines: [line(lim, lim.map(v => FACTOR * v), 6, {dash: true, wide: 1.2}), line(lim, [0, 0], 6, {wide: 0.5}), line([0, 0], lim, 6, {wide: 0.5})], dots: NAMES.map((k, i) => { let p = POINTS.filter(x => x.k == k)
+        return {x: p.map(v => v.rule), y: p.map(v => v.dft), r: 5, series: i} })}}] }
+    if what == "mass" { return ["v", "c"].map((_, s) => { let all = NAMES.flatMap(k => DATA[k].flatMap(q => [q.dft.masses[s], q.tb.masses[s]])).filter(m => m != nil and m > 0 and m < 1.5)
+      return {title: s == 0 ? t("Holes", "Buracos", "Huecos") : t("Electrons", "Elétrons", "Electrones"), keys: NAMES.map((k, i) => [i, named(k), false, true]), spec: {x: [-5, 5], y: [0, Math.ceil(Math.max(...all) * 11) / 10], xlabel: STRAIN, ylabel: t("Mass (electron masses)", "Massa (massas do elétron)", "Masa (masas del electrón)"), lines: NAMES.map((k, i) => line(DATA[k].map(q => q.strain), DATA[k].map(q => q.dft.masses[s]), i)), dots: NAMES.map((k, i) => ({x: DATA[k].map(q => q.strain), y: DATA[k].map(q => q.dft.masses[s]), r: 3.4, series: i}))}} }) }
+    throw Error("no figure called {what}")
+  }
+  let tables = what => {
+    if what == "settings" { return [[t("Setting", "Configuração", "Configuración"), "Tight binding", "DFT"],
+        [t("Atoms", "Átomos", "Átomos"), t("the ones relaxed by the DFT", "os relaxados pelo DFT", "los relajados por el DFT"), t("relaxed here, forces below 0.02 eV/Å", "relaxados aqui, forças abaixo de 0,02 eV/Å", "relajados aquí, fuerzas por debajo de 0,02 eV/Å")],
+        [t("Period and strain", "Período e deformação", "Período y deformación"), t("the same", "os mesmos", "los mismos"), t("the same", "os mesmos", "los mismos")],
+        [t("k-points", "Pontos k", "Puntos k"), t("the same", "os mesmos", "los mismos"), t("8 (7-AGNR), 4 (l-AB, o-AA) and 2 (l-BB) along the axis, moved by half a step", "8 (7-AGNR), 4 (l-AB, o-AA) e 2 (l-BB) ao longo do eixo, deslocados em meio passo", "8 (7-AGNR), 4 (l-AB, o-AA) y 2 (l-BB) a lo largo del eje, movidos medio paso")],
+        [t("Smearing", "Alargamento", "Ensanchamiento"), t("the same", "o mesmo", "el mismo"), SMEAR],
+        [t("Electrons", "Elétrons", "Electrones"), t("one π electron per carbon", "um elétron π por carbono", "un electrón π por carbono"), t("4 per carbon, 1 per hydrogen", "4 por carbono, 1 por hidrogênio", "4 por carbono, 1 por hidrógeno")],
+        [t("Functions", "Funções", "Funciones"), t("one p_z orbital per carbon", "um orbital p_z por carbono", "un orbital p_z por carbono").replace("p_z", "$p_z$"), t("up to {Math.max(...NAMES.map(k => at(k, 0).dft.waves))} plane waves per state", "até {Math.max(...NAMES.map(k => at(k, 0).dft.waves))} ondas planas por estado", "hasta {Math.max(...NAMES.map(k => at(k, 0).dft.waves))} ondas planas por estado")],
+        [t("Fitted numbers", "Números ajustados", "Números ajustados"), t("none", "nenhum", "ninguno"), t("none", "nenhum", "ninguno")]] }
+    if what == "rest" { return [[t("Ribbon", "Fita", "Cinta"), t("Atoms", "Átomos", "Átomos"), t("Period at rest (Å)", "Período em repouso (Å)", "Período en reposo (Å)"), t("Stiffness (nN)", "Rigidez (nN)", "Rigidez (nN)"), t("DFT gap (eV)", "Gap do DFT (eV)", "Gap del DFT (eV)"), t("TB gap (eV)", "Gap do TB (eV)", "Gap del TB (eV)")]].concat(NAMES.map(k => { let r = rest(k)
+      return [named(k), str(at(k, 0).atoms.length), n(r.length, 3), n(r.stiff, 0), n(at(k, 0).dft.gap), n(at(k, 0).tb.gap)] })) }
+    if what == "gaprate" { let slope = (k, id, w) => 10 * RULE[k].states.find(x => x.id == id)[w]
+      let rows = [["agnr7", "v2", "c2", t("7-AGNR, below 0%", "7-AGNR, abaixo de 0%", "7-AGNR, por debajo de 0%")], ["agnr7", "v1", "c1", t("7-AGNR, above 0%", "7-AGNR, acima de 0%", "7-AGNR, por encima de 0%")], ["l-AB", "vG", "cG", "l-AB"], ["l-BB", "vG", "cG", "l-BB"], ["o-AA", "vG", "cX", "o-AA"]].filter(r => NAMES.includes(r[0]))
+      return [[t("Gap (meV for each 1%)", "Gap (meV a cada 1%)", "Gap (meV por cada 1%)"), t("Rule", "Regra", "Regla"), t("Rule × {n(FACTOR)}", "Regra × {n(FACTOR)}", "Regla × {n(FACTOR)}"), "DFT"]].concat(rows.map(r => { let d = w => slope(r[0], r[2], w) - slope(r[0], r[1], w)
+        return [r[3], n(d("rule"), 0), n(FACTOR * d("rule"), 0), n(d("dft"), 0)] })) }
+    if what == "slopes" { return [[t("Ribbon", "Fita", "Cinta"), t("Level", "Nível", "Nivel"), t("Rule", "Regra", "Regla"), t("Rule × {n(FACTOR)}", "Regra × {n(FACTOR)}", "Regla × {n(FACTOR)}"), "DFT", t("Atoms that follow the cell", "Átomos que seguem a célula", "Átomos que siguen la celda")]].concat(NAMES.flatMap(k => RULE[k].states.map((x, m) => [m == 0 ? named(k) : "", (x.side == 0 ? t("valence", "valência", "valencia") : t("conduction", "condução", "conducción")) + ", " + (x.id.endsWith("X") ? "X" : x.id.endsWith("G") ? "Γ" : t("pair {x.id.slice(-1)}, Γ", "par {x.id.slice(-1)}, Γ", "par {x.id.slice(-1)}, Γ")), n(10 * x.rule, 1), n(10 * FACTOR * x.rule, 1), n(10 * (x.dft - RULE[k].shared), 1), n(10 * x.follow, 1)]))) }
+    throw Error("no table called {what}")
+  }
+  let file = f => fs.read(f).replaceAll("\"../src/tb/tightbinding\"", "tightbinding")
+  let captions = {
+    cells: t("The four ribbons, relaxed by the DFT. One unit cell is in colour. Hydrogen is at the edges.", "As quatro fitas, relaxadas pelo DFT. Uma célula unitária está colorida. O hidrogênio fica nas bordas.", "Las cuatro cintas, relajadas por el DFT. Una celda unitaria está en color. El hidrógeno queda en los bordes."),
+    bands: t("Bands at zero strain: DFT (dots) and tight binding (lines). The zero is the middle of each gap.", "Bandas em deformação zero: DFT (pontos) e tight binding (linhas). O zero é o meio de cada gap.", "Bandas en deformación cero: DFT (puntos) y tight binding (líneas). El cero es el medio de cada gap."),
+    gap: t("Gap against strain, in the two methods.", "Gap contra a deformação, nos dois métodos.", "Gap contra la deformación, en los dos métodos."),
+    levels: t("The four levels next to the gap. Dots: DFT, without the shift that all levels share. Dashed lines: the rule (eq:rule) times {n(FACTOR)}.", "Os quatro níveis junto ao gap. Pontos: DFT, sem a parte comum a todos os níveis. Linhas tracejadas: a regra (eq:rule) vezes {n(FACTOR)}.", "Los cuatro niveles junto al gap. Puntos: DFT, sin la parte común a todos los niveles. Líneas discontinuas: la regla (eq:rule) por {n(FACTOR)}."),
+    orders: t("Bond orders of the four states of the l-AB ribbon. The thickness is the size of the bond order. Above each picture is the slope that the rule gives.", "Ordens de ligação dos quatro estados da fita l-AB. A espessura é o tamanho da ordem de ligação. Acima de cada desenho está a inclinação que a regra dá.", "Órdenes de enlace de los cuatro estados de la cinta l-AB. El grosor es el tamaño del orden de enlace. Arriba de cada dibujo está la pendiente que da la regla."),
+    slopes: t("Slope of every level: the rule against the DFT. The dashed line is DFT = {n(FACTOR)} × rule.", "Inclinação de cada nível: a regra contra o DFT. A linha tracejada é DFT = {n(FACTOR)} × regra.", "Pendiente de cada nivel: la regla contra el DFT. La línea discontinua es DFT = {n(FACTOR)} × regla."),
+    mass: t("Effective masses of holes (left) and electrons (right) against strain, DFT.", "Massas efetivas de buracos (esquerda) e elétrons (direita) contra a deformação, DFT.", "Masas efectivas de huecos (izquierda) y electrones (derecha) contra la deformación, DFT.")}
+  let drawn = what => { let list = pictures(what)
+    list[0].caption = captions[what]
+    return list }
+  return {figures: drawn, tables: tables, code: {study: fs.read("papers/strain/l-AB_2.yaml"), rule: file("papers/strain-rule.velo"), short: file("papers/strain-short.velo")}, code_title: {study: "l-AB_2.yaml", rule: "strain-rule.velo", short: "strain-short.velo"}}
+}
+
+fn paper(lang) { set_lang(lang)
+  return load("strain", lang, numbers(lang)) }
+let TITLE = t => t("Strain in semiconducting nanoribbons of opened C₆₀", "Deformação em nanofitas semicondutoras de C₆₀ aberto", "Deformación en nanocintas semiconductoras de C₆₀ abierto")
+pub fn strain_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let parts = parts_of(lang) + {more: _ => "<div class=\"ready\"><a href=\"{up}#project=strain-lab\">{t("The l-AB ribbon at 2 %", "A fita l-AB com 2 %", "La cinta l-AB con 2 %")}<small>{t("open in the IDE", "abrir na IDE", "abrir en la IDE")}</small></a></div>", downloads: "<p><strong>Francisco Iago Lira Passos</strong>. <a href=\"{up}strain/VelloTB-strain.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: TITLE(t), about: t("Strain, bands and a bond-order rule in ribbons of opened C60, with tight binding and DFT.", "Deformação, bandas e uma regra de ordens de ligação em fitas de C60 aberto, com tight binding e DFT.", "Deformación, bandas y una regla de órdenes de enlace en cintas de C60 abierto, con tight binding y DFT."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}results/\">{t("The article of 2017, calculated again", "O artigo de 2017, calculado de novo", "El artículo de 2017, calculado de nuevo")}</a>", body: to_html(paper(lang), parts)})
+}
+pub fn strain_latex(lang) = to_latex(paper(lang), parts_of(lang) + {downloads: "", more: _ => ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")})

@@ -1,0 +1,37 @@
+# Puts what matters of the 20 studies of papers/strain in one file, papers/data/strain.json
+#   velo run papers/strain-read.velo FOLDER      (FOLDER/NAME_STRAIN/results.json, written by vellotb-cluster --formats json)
+use fs
+let short = (x, d = 5) => Number(x.toFixed(d))
+let round = (list, d = 4) => Array.from(list, x => short(x, d))
+let out = {}
+for name in ["agnr7", "l-AB", "l-BB", "o-AA"] {
+  let list = []
+  for e in [-4, -2, 0, 2, 4] {
+    let file = "{argv[0]}/{name}_{e}/results.json"
+    if not fs.exists(file) { print("missing", name, e)
+      continue }
+    let R = JSON.parse(fs.read(file))
+    let D = R.dft
+    let bands = (B, zero) => ({x: round(B.x), marks: B.marks, k: B.k.map(k => round(k)), e: B.channels[0].bands.map(b => round(b.map(v => v - zero))).filter(b => Math.min(...b) < 6 and Math.max(...b) > -8), pi: nil})
+    let edge = G => ({gap: short(G.value), direct: G.direct, vertical: short(G.direct_value), top: short(G.top), bottom: short(G.bottom), k_top: round(G.k_top), k_bottom: round(G.k_bottom)})
+    let mass = M => M == nil ? nil : [short(M.valence[0].masses[0], 4), short(M.conduction[0].masses[0], 4)]
+    # two filled and two empty levels at the centre and at the end of the zone, the DFT ones measured from the vacuum
+    let ends = (B, filled, zero) => [0, B.x.length - 1].map(i => [filled - 2, filled - 1, filled, filled + 1].map(b => short(B.channels[0].bands[b][i] - zero)))
+    let last = D.bands.k[D.bands.k.length - 1]
+    if Math.abs(last[0] - 0.5) > 1e-6 { throw Error("the line should end at X") }
+    let o = {strain: e, formula: R.plan.formula, cell: R.structure.cell.map(v => round(v, 6)), atoms: R.structure.atoms.map(a => [a[0], short(a[1], 5), short(a[2], 5), short(a[3], 5)]),
+      dft: edge(D.gap) + {energy: short(D.energy.total, 5), vacuum: short(D.vacuum ?? 0.0), masses: mass(D.masses), force: short(D.relax.track[D.relax.track.length - 1].f, 4), steps: D.relax.steps, waves: D.waves, grid: D.grid, cutoff: D.cutoff, mesh: D.mesh.size},
+      ends: {dft: ends(D.bands, D.electrons / 2, D.vacuum), tb: ends(R.bands, R.system.electrons / 2, 0.0)},
+      tb: edge(R.gap) + {masses: mass(R.masses)}, seconds: short(R.times.total, 0)}
+    if e == 0 { o.bands = {dft: bands(D.bands, (D.gap.top + D.gap.bottom) / 2), tb: bands(R.bands, (R.gap.top + R.gap.bottom) / 2)}
+      # which of the DFT bands are of the pi orbitals
+      let pi = D.bands.channels[0].pi
+      if pi != nil { let kept = D.bands.channels[0].bands.map((b, i) => i).filter(i => { let b = D.bands.channels[0].bands[i].map(v => v - (D.gap.top + D.gap.bottom) / 2)
+          return Math.min(...b) < 6 and Math.max(...b) > -8 })
+        o.bands.dft.pi = kept.map(i => round(pi[i], 2)) } }
+    list.push(o)
+  }
+  out[name] = list
+}
+fs.write("papers/data/strain.json", JSON.stringify(out))
+print("written", keys(out).map(k => "{k}: {out[k].length}").join(", "))

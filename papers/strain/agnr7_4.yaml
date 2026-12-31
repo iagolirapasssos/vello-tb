@@ -1,0 +1,22 @@
+name: agnr7, strain 4 %
+method: both
+structure: {build: {kind: ribbon, edge: armchair, width: 7, passivate: true}, steps: [{op: strain, e: [0.04, 0, 0]}]}
+model: graphene-pz-strain
+dft:
+  functional: pbe
+  cutoff: 850
+  vacuum: 8
+  relax: true
+  fmax: 0.02
+  relax_steps: 25
+kspace: {mesh: [8, 1, 1], shift: [1, 0, 0], points_per_segment: 4}
+study:
+  dos: false
+  optics: false
+  transport: false
+  energy: false
+  relax: false
+  eos: false
+  elastic: false
+  phonons: false
+  map: false
