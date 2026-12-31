@@ -99,7 +99,7 @@ const __v = globalThis.__velo;
 # ---------- pages and files ----------
 put("style.css", STYLE.trim() + "\n")
 put("index.html", fs.read("src/static/index.html").replaceAll("VERSION", VERSION))
-for f in ["icon.svg", "icons.woff2", "manifest.webmanifest"] { fs.copy("src/static/" + f, path.join(OUT, f)) }
+for f in ["icon.svg", "icons.woff2", "manifest.webmanifest", "google329f8a729a90c0e3.html"] { fs.copy("src/static/" + f, path.join(OUT, f)) }
 # the service worker cannot load modules, so the few helpers it needs from the runtime go inside it
 put("sw.js", BANNER + "const __v = \{ eq: (a, b) => a === b, and: (a, b) => a ? b() : a, truthy: Boolean, MAP_PROTO: null \};\n" + compile(fs.read("src/sw.velo").replace("VERSION", VERSION), {target: "web", release: true}).code.replace(RegExp("^const __v = globalThis\\.__velo;\\n"), ""))
 fs.mkdir(path.join(OUT, "fonts"))
