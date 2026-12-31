@@ -55,6 +55,7 @@ fn kspace_fields() {
     on ? grid(...[0, 1, 2].map(i => num("k{i + 1}", m[i], v => { let n = m.slice()
       n[i] = v
       change("kspace.mesh", n) }, {whole: true, min: 1, max: 400}))) : grid(auto_num(t("Distance between points", "Distância entre pontos", "Distancia entre puntos"), "kspace.spacing", {unit: "Å⁻¹", min: 0.005, step: 0.01})),
+    check(t("Move the mesh by half a step", "Deslocar a malha em meio passo", "Mover la malla medio paso"), (read("kspace.shift") ?? []).some(x => x), v => change("kspace.shift", v ? [1, 1, 1] : [0, 0, 0]), {note: t("fewer points for a semiconductor; for graphene leave it off", "menos pontos para um semicondutor; no grafeno, deixe desligado", "menos puntos para un semiconductor; en el grafeno, déjelo apagado")}),
     text(t("Path of the bands", "Caminho das bandas", "Camino de las bandas"), path_text == "auto" ? "" : path_text, v => change("kspace.path", v.trim() == "" ? "auto" : v.trim()), {placeholder: pts == nil ? "auto" : "auto: {pts.path is list ? pts.path.join("-") : pts.path ?? ""}"}),
     pts == nil ? nil : note(t("Points of this lattice: {keys(pts.points).join(", ")}.", "Pontos desta rede: {keys(pts.points).join(", ")}.", "Puntos de esta red: {keys(pts.points).join(", ")}.")),
     grid(num(t("Points on each leg", "Pontos em cada trecho", "Puntos en cada tramo"), read("kspace.points_per_segment"), v => change("kspace.points_per_segment", v), {whole: true, min: 4, max: 1000}), button(t("Add a point", "Adicionar ponto", "Añadir punto"), "add", _ => own_point(), {class: "quiet"}))
