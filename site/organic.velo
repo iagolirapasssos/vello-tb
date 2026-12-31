@@ -1,0 +1,118 @@
+# organic.velo - the article that puts the gaps of the molecules of Costa et al., Opt. Mater. 58, 51 (2016), beside the
+# ones of our extended Hückel model. The words are in site/text/organic.*.md and the numbers in papers/data/organic-*.json
+# (made by papers/organic.velo). The measured and DFT values are cited from Tables 2 to 5 of the paper; every picture is ours.
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+fn data(name) = JSON.parse(fs.read("papers/data/organic-{name}.json"))
+let READ = data("read")
+let MOLECULES = data("molecules")
+let SETTING = data("setting")
+let KS = SETTING.K
+let CODE = {short: fs.read("papers/organic-short.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")}
+let FAMILIES = ["acenes", "thiophenes", "amines", "quinolinates"]
+let ALL = READ.map((m, i) => m + {ours: MOLECULES.rows[i], K: SETTING.gaps[i], known: m.gap ?? m.film?.at(0)})
+let of_key = file => ALL.find(m => m.file == file)
+let at19 = KS.indexOf(1.9)
+fn number(lang, v, d) { let x = v.toFixed(d).replace("-", "−")
+  return lang == "en" ? x : x.replace(".", ",") }
+fn mean(list) = list.reduce((a, b) => a + b, 0.0) / list.length
+fn alike(x, y) { let [a, b] = [mean(x), mean(y)]
+  let up = x.map((v, i) => (v - a) * (y[i] - b)).reduce((p, q) => p + q, 0.0)
+  return up / Math.sqrt(x.map(v => (v - a) ** 2).reduce((p, q) => p + q, 0.0) * y.map(v => (v - b) ** 2).reduce((p, q) => p + q, 0.0)) }
+# the mean error, with its sign or without it, of the gaps with the number q of the list of K
+fn errors(q, family = nil, signless = true) = mean(ALL.filter(m => m.known != nil and (family == nil or m.family == family)).map(m => { let e = m.K[q] - m.known
+  return signless ? Math.abs(e) : e }))
+let WITH_DFT = ALL.filter(m => m.dft != nil and m.known != nil)
+let WITH_PEAK = ALL.filter(m => m.peak != nil)
+fn numbers(lang) {
+  let n = (v, d = 2) => number(lang, v, d)
+  let g = f => n(of_key(f).ours.gap)
+  let measured = ALL.filter(m => m.known != nil)
+  return {count: n(ALL.length, 0), known: n(measured.length, 0), miss: n(errors(0)), miss19: n(errors(at19)), like: n(alike(measured.map(m => m.ours.gap), measured.map(m => m.known))),
+    like_dft: n(alike(WITH_DFT.map(m => m.ours.gap), WITH_DFT.map(m => m.dft))), dft_like: n(alike(WITH_DFT.map(m => m.dft), WITH_DFT.map(m => m.known))), dft_over: n(mean(WITH_DFT.map(m => m.dft - m.known))),
+    under_dft: n(mean(ALL.filter(m => m.dft != nil).map(m => m.dft - m.ours.gap))), peak: n(mean(WITH_PEAK.map(m => 1240 / m.peak - m.ours.gap)), 1),
+    acenes: n(errors(0, "acenes")), stretched: n(mean(ALL.filter(m => m.ours.stretched != nil).map(m => m.known - m.ours.stretched))), thio19: n(errors(at19, "thiophenes")), acenes19: n(errors(at19, "acenes")),
+    al: g("al-q"), ga: g("ga-q"), "in": g("in-q"), alno2: g("al-qno2"), inno2: g("in-qno2"), peak_least: n(Math.min(...WITH_PEAK.map(m => 1240 / m.peak - m.ours.gap)), 1), peak_most: n(Math.max(...WITH_PEAK.map(m => 1240 / m.peak - m.ours.gap)), 1), nitro: n(of_key("al-qno2").ours.nitro * 100, 0), metal: n(Math.max(...ALL.flatMap(m => m.ours.metal)) * 100, 1),
+    ddp: g("ddp"), tpb: g("tpb"), tdab: g("tdab"), npb: g("npb"), anpd: g("a-npd"), tetracene: g("tetracene"), rubrene: g("rubrene"), a2: g("a-2t"), b2: g("b-2t"), a3: g("a-3t"), b3: g("b-3t"), anthracene: g("anthracene")}
+}
+fn organic_parts(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => v == nil ? "–" : number(lang, v, d)
+  let NAMES = {acenes: t("oligoacenes", "oligoacenos", "oligoacenos"), thiophenes: t("oligothiophenes", "oligotiofenos", "oligotiofenos"), amines: t("triphenylamines", "trifenilaminas", "trifenilaminas"), quinolinates: t("quinolinates", "quinolinatos", "quinolinatos")}
+  let WORDS = {Naphthalene: t("Naphthalene", "Naftaleno", "Naftaleno"), Anthracene: t("Anthracene", "Antraceno", "Antraceno"), Tetracene: t("Tetracene", "Tetraceno", "Tetraceno"), Rubrene: t("Rubrene", "Rubreno", "Rubreno"), Pentacene: t("Pentacene", "Pentaceno", "Pentaceno")}
+  let called = m => WORDS[m.name] ?? m.name
+  let MEASURED = t("measured", "medido", "medido")
+  let OURS = "VelloTB, K = {n(1.75)}"
+  let OURS19 = "VelloTB, K = {n(1.9, 1)}"
+  let DFT = t("DFT of the paper", "DFT do artigo", "DFT del artículo")
+  let line = (x, y, series, o = {}) => ({x: x, y: y, series: series, wide: 1.8} + o)
+  let pictures = what => {
+    if what == "peaks" { let colors = {acenes: 0, thiophenes: 1, amines: 2, quinolinates: 3}
+      let draw = (title, value, note) => ({title: title, note: note, keys: FAMILIES.map(f => [colors[f], NAMES[f], false, true]), spec: {x: [2, 5], y: [1, 5.2], xlabel: t("Energy of the last peak, measured (eV)", "Energia do último pico, medida (eV)", "Energía del último pico, medida (eV)"), ylabel: "Gap (eV)", lines: [{x: [2, 5], y: [2, 5], wide: 0.9, dash: true}],
+        dots: FAMILIES.map(f => { let mine = WITH_PEAK.filter(m => m.family == f and value(m) != nil)
+          return {x: mine.map(m => 1240 / m.peak), y: mine.map(value), series: colors[f], r: 4.5} })}})
+      return [draw(OURS, m => m.ours.gap, t("On the dashed line the two would be equal.", "Na linha tracejada os dois seriam iguais.", "En la línea discontinua los dos serían iguales.")), draw(DFT, m => m.dft, t("Values of Tables 2 to 5.", "Valores das Tabelas 2 a 5.", "Valores de las Tablas 2 a 5."))] }
+    if what == "chain" {
+      let draw = (files, from, title, xlabel, more) => { let list = files.map(of_key)
+        let x = list.map((_, i) => from + i)
+        let known = list.map((m, i) => [x[i], m.known]).filter(p => p[1] != nil)
+        let dft = list.map((m, i) => [x[i], m.dft]).filter(p => p[1] != nil)
+        return {title: title, keys: [[1, MEASURED, false, true], [6, DFT, true], [0, OURS], [2, OURS19]] + (more ? [[4, "graphene-pz-strain"]] : []), spec: {x: [from - 0.25, from + files.length - 0.75], y: [0.8, 5], xlabel: xlabel, ylabel: "Gap (eV)", marks: x.map(v => ({x: v, name: str(v)})),
+          lines: [line(dft.map(p => p[0]), dft.map(p => p[1]), 6, {dash: true}), line(x, list.map(m => m.ours.gap), 0), line(x, list.map(m => m.K[at19]), 2)] + (more ? [line(x, list.map(m => m.ours.stretched), 4)] : []),
+          dots: [{x: known.map(p => p[0]), y: known.map(p => p[1]), series: 1, r: 5}]}} }
+      return [draw(["naphthalene", "anthracene", "tetracene", "pentacene"], 2, t("Oligoacenes", "Oligoacenos", "Oligoacenos"), t("Fused rings", "Anéis fundidos", "Anillos fusionados"), true), draw(["a-2t", "a-3t", "a-4t", "a-5t", "a-6t"], 2, t("α-Oligothiophenes", "α-Oligotiofenos", "α-Oligotiofenos"), t("Rings in the chain", "Anéis na cadeia", "Anillos en la cadena"), false)] }
+    if what == "ladder" { let x0 = {}
+      let list = FAMILIES.flatMap(f => ALL.filter(m => m.family == f and m.known != nil).sort((a, b) => b.known - a.known))
+      let x = list.map((m, i) => i + FAMILIES.indexOf(m.family) * 1.5)
+      let marks = FAMILIES.map(f => { let mine = x.filter((_, i) => list[i].family == f)
+        return {x: mean(mine), name: NAMES[f]} })
+      return [{title: t("The {list.length} measured gaps, family by family", "Os {list.length} gaps medidos, família por família", "Los {list.length} gaps medidos, familia por familia"), keys: [[1, MEASURED, false, true], [0, OURS, false, true], [2, OURS19, false, true]], note: t("Each place on the axis is one molecule, from the largest to the smallest measured gap.", "Cada lugar no eixo é uma molécula, do maior para o menor gap medido.", "Cada lugar en el eje es una molécula, del mayor al menor gap medido."), spec: {x: [-1, x[x.length - 1] + 1], y: [0.8, 4.6], xlabel: "", ylabel: "Gap (eV)", marks: marks, lines: [],
+        dots: [{x: x, y: list.map(m => m.known), series: 1, r: 5}, {x: x, y: list.map(m => m.ours.gap), series: 0, r: 4.2}, {x: x, y: list.map(m => m.K[at19]), series: 2, r: 4.2}]}}] }
+    if what == "setting" { return [{title: t("Mean error against K", "Erro médio em função de K", "Error medio en función de K"), keys: [[6, t("all", "todas", "todas"), true]] + FAMILIES.map((f, i) => [i, NAMES[f]]), spec: {x: [1.73, 2.22], y: [0, 1.1], xlabel: "K", ylabel: t("Mean error (eV)", "Erro médio (eV)", "Error medio (eV)"), lines: [line(KS, KS.map((_, q) => errors(q)), 6, {dash: true, wide: 2.4})] + FAMILIES.map((f, i) => line(KS, KS.map((_, q) => errors(q, f)), i)), dots: [{x: KS, y: KS.map((_, q) => errors(q)), series: 6, r: 3.5}]}}] }
+    if what == "light" { let e = MOLECULES.energies
+      let draw = (files, title) => { let list = files.map(of_key)
+        let keep = e.map((v, i) => [v, i]).filter(q => q[0] >= 1 and q[0] <= 5)
+        let top = m => Math.max(...keep.map(q => m.ours.light[q[1]]))
+        return {title: title, keys: list.map((m, i) => [i, called(m)]), note: t("The dots on top are the last measured peak of each molecule.", "As bolinhas no alto são o último pico medido de cada molécula.", "Los puntos de arriba son el último pico medido de cada molécula."), spec: {x: [1, 5], y: [0, 1.15], xlabel: "ħω (eV)", ylabel: t("Absorption (arb. units)", "Absorção (unid. arb.)", "Absorción (unid. arb.)"),
+          lines: list.map((m, i) => line(keep.map(q => q[0]), keep.map(q => m.ours.light[q[1]] / top(m)), i, {wide: 1.5})), dots: list.map((m, i) => ({x: [1240 / m.peak], y: [1.08], series: i, r: 5}))}} }
+      return [draw(["naphthalene", "anthracene", "tetracene"], t("Oligoacenes", "Oligoacenos", "Oligoacenos")), draw(["a-2t", "a-3t", "a-4t", "a-5t"], t("α-Oligothiophenes", "α-Oligotiofenos", "α-Oligotiofenos"))] }
+    throw Error("no figure called {what}")
+  }
+  let about = {peaks: t("The gap against the peak of the light, as in Fig. 6 of the paper.", "O gap em função do pico da luz, como na Fig. 6 do artigo.", "El gap en función del pico de la luz, como en la Fig. 6 del artículo."), chain: t("The gap against the length of the molecule.", "O gap em função do comprimento da molécula.", "El gap en función del largo de la molécula."), light: t("Absorption calculated with K = 1.75.", "Absorção calculada com K = 1,75.", "Absorción calculada con K = 1,75.")}
+  let figures = what => { let list = pictures(what)
+    return about[what] == nil ? list : [list[0] + {about: about[what]}, ...list.slice(1)] }
+  let tables = what => {
+    let yes = t("yes", "sim", "sí")
+    let no = t("**no**", "**não**", "**no**")
+    let g = f => n(of_key(f).ours.gap)
+    let k = f => n(of_key(f).known)
+    if what == "all" { return [[t("Molecule", "Molécula", "Molécula"), t("Measured", "Medido", "Medido"), "DFT", "K = {n(1.75)}", "K = {n(1.9, 1)}"]] + FAMILIES.flatMap(f => ALL.filter(m => m.family == f).map(m => [called(m), m.gap != nil ? n(m.gap) : m.film != nil ? n(m.film[0]) + t(" (film)", " (filme)", " (película)") : "–", n(m.dft), n(m.ours.gap), n(m.K[at19])])) }
+    return [[t("What the paper finds", "O que o artigo encontra", "Lo que encuentra el artículo"), t("Paper", "Artigo", "Artículo") + " (eV)", "VelloTB (eV)", t("Same trend?", "Mesma tendência?", "¿Misma tendencia?")],
+      [t("Longer oligoacenes have smaller gaps", "Oligoacenos mais longos têm gaps menores", "Los oligoacenos más largos tienen gaps menores"), "{k("naphthalene")} → {k("anthracene")} → {k("tetracene")}", "{g("naphthalene")} → {g("anthracene")} → {g("tetracene")}", yes],
+      [t("Four phenyl groups on tetracene (rubrene) lower it", "Quatro fenilas no tetraceno (rubreno) o diminuem", "Cuatro fenilos en el tetraceno (rubreno) lo bajan"), "{k("tetracene")} → {k("rubrene")}", "{g("tetracene")} → {g("rubrene")}", yes],
+      [t("Longer α-oligothiophenes have smaller gaps", "α-oligotiofenos mais longos têm gaps menores", "Los α-oligotiofenos más largos tienen gaps menores"), "{k("a-2t")} → {k("a-5t")}", "{g("a-2t")} → {g("a-5t")}", yes],
+      [t("β isomers have larger gaps than α", "Os isômeros β têm gaps maiores que os α", "Los isómeros β tienen gaps mayores que los α"), "{k("b-3t")} > {k("a-3t")}", "{g("b-3t")} > {g("a-3t")}", yes],
+      [t("Amines around one ring in three points (TDAB) have larger gaps", "Aminas em três pontos de um anel (TDAB) têm gaps maiores", "Las aminas en tres puntos de un anillo (TDAB) tienen gaps mayores"), "{k("tdab")} > {k("ddp")}", "{g("tdab")} > {g("ddp")}", yes],
+      [t("A second ring in the middle (TPB instead of DDP) lowers it", "Um segundo anel no meio (TPB em vez de DDP) o diminui", "Un segundo anillo en el medio (TPB en vez de DDP) lo baja"), "{k("ddp")} → {k("tpb")}", "{g("ddp")} → {g("tpb")}", t("yes, but by almost nothing", "sim, mas quase nada", "sí, pero casi nada")],
+      [t("Methyl groups that twist NPB (α-NPD) raise it", "Metilas que torcem o NPB (α-NPD) o aumentam", "Los metilos que tuercen el NPB (α-NPD) lo suben"), "{k("npb")} → {k("a-npd")}", "{g("npb")} → {g("a-npd")}", yes],
+      [t("Chlorine lowers the gap of Alq₃", "O cloro diminui o gap do Alq₃", "El cloro baja el gap de Alq₃"), "{k("al-q")} → {k("al-qcl")}", "{g("al-q")} → {g("al-qcl")}", yes],
+      [t("From Al to In the gap falls a little", "De Al para In o gap cai um pouco", "De Al a In el gap baja un poco"), "{k("al-q")} → {k("in-q")}", "{g("al-q")} → {g("in-q")}", no],
+      [t("Nitro groups hardly change the gap", "Grupos nitro quase não mudam o gap", "Los grupos nitro casi no cambian el gap"), "{k("al-q")} → {k("al-qno2")}", "{g("al-q")} → {g("al-qno2")}", no]]
+  }
+  return {figures: figures, tables: tables, code: CODE, code_title: {short: "organic-short.velo"}}
+}
+fn organic_paper(lang) { set_lang(lang)
+  return load("organic", lang, numbers(lang)) }
+pub fn organic_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let words = lang == "en" ? "" : lang + "/"
+  let card = (key, name) => "<a href=\"{up}#project={key}\">{name}<small>{t("open in the IDE", "abrir na IDE", "abrir en la IDE")}</small></a>"
+  let more = _ => "<div class=\"ready\">{card("anthracene", t("Anthracene", "Antraceno", "Antraceno"))}{card("terthiophene", t("Terthiophene (α-3T)", "Tertiofeno (α-3T)", "Tertiofeno (α-3T)"))}{card("alq3", "Alq₃")}</div>"
+  let parts = organic_parts(lang) + {more: more, downloads: "<p><a href=\"{up}organic/VelloTB-organic.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("Gaps of 30 organic molecules: measured, DFT and tight binding", "Gaps de 30 moléculas orgânicas: medidos, DFT e tight binding", "Gaps de 30 moléculas orgánicas: medidos, DFT y tight binding"), about: t("The optical gaps of Opt. Mater. 58, 51 (2016) beside the ones of the extended Hückel model of VelloTB, with nothing fitted: what it gets right and what it does not.", "Os gaps ópticos de Opt. Mater. 58, 51 (2016) ao lado dos do modelo de Hückel estendido do VelloTB, sem nenhum ajuste: o que ele acerta e o que não.", "Los gaps ópticos de Opt. Mater. 58, 51 (2016) junto a los del modelo de Hückel extendido de VelloTB, sin ningún ajuste: lo que acierta y lo que no."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}theory/{words}\">{t("The method, equation by equation", "O método, equação por equação", "El método, ecuación por ecuación")}</a>", body: to_html(organic_paper(lang), parts)})
+}
+pub fn organic_latex(lang) = to_latex(organic_paper(lang), organic_parts(lang) + {downloads: ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")})

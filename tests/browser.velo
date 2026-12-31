@@ -420,6 +420,19 @@ await part("a magnetic ribbon of goldene: ready project with the exchange of d m
   test.ok(words.includes("μB"), words.slice(0, 600))
   await g.context().close()
 })
+await part("organic molecules: the ready projects and their gaps", async fn() {
+  let g = await fresh()
+  for q in [["anthracene", "24 atoms", "2.06"], ["terthiophene", "23 atoms", "2.4"], ["alq3", "52 atoms", "2.4"]] {
+    await g.goto("about:blank")
+    await g.goto(URL_ + "#project=" + q[0])
+    await until(g, "document.querySelector('#status').innerText.includes('{q[1]}')", 8000)
+    await g.click("#head .run")
+    await g.waitForSelector(".results-head", {timeout: 90000})
+    let words = (await g.locator("main").innerText()).replace(RegExp("\\s+", "g"), " ")
+    test.ok(words.includes(q[2]), "{q[0]}: {words.slice(0, 400)}")
+  }
+  await g.context().close()
+})
 await part("photoemission: the ready project, its options, and a map to download", async fn() {
   let g = await fresh()
   await g.goto(URL_ + "#project=arpes-dichroism")

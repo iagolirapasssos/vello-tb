@@ -1,0 +1,20 @@
+[edge]
+E_g^{\text{opt}} = \frac{hc}{\lambda_{\text{edge}}} \approx \frac{1240\ \text{eV nm}}{\lambda_{\text{edge}}}
+
+[secular]
+\sum_j \left(H_{ij}-E\,S_{ij}\right)c_j = 0
+
+[orbital]
+\varphi(\mathbf r) = N\,r^{\,n-1}\,e^{-\zeta r}\,Y_{\ell m}(\hat{\mathbf r}), \qquad S_{ij}=\int\varphi_i\,\varphi_j\,d^3r
+
+[helmholz]
+H_{ii} = E_i, \qquad H_{ij} = K'\,S_{ij}\,\frac{E_i+E_j}{2}, \qquad K' = K+\Delta^2+\Delta^4(1-K), \qquad \Delta=\frac{E_i-E_j}{E_i+E_j}
+
+[gap]
+E_g = E_{\text{LUMO}}-E_{\text{HOMO}}, \qquad \text{HOMO} = \text{level } N_e/2
+
+[light]
+\sigma(\omega) \propto \sum_{v,c}\frac{\left|\langle c|\,\partial_{\mathbf k}H-E\,\partial_{\mathbf k}S\,|v\rangle\right|^2}{E_c-E_v}\;\delta(E_c-E_v-\hbar\omega)
+
+[exciton]
+E_g^{\text{opt}} = E_{\text{LUMO}}-E_{\text{HOMO}}-E_{\text{bind}}

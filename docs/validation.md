@@ -74,3 +74,15 @@ The energies of the even zigzag ribbons and the magnetism of 6-Z, 8-Z and 15-Z d
 | The same, free atom | | 0.69 | no |
 
 The minimum of the s wave near 43 eV does not come from a free atom, nor from scattering in the sheet as it is done here. For quantitative work with graphene use `wave: measured`.
+
+`papers/organic.velo` puts the extended Hückel gaps of 30 organic molecules beside the ones measured by J. C. S. Costa et al. ([Opt. Mater. 58, 51 (2016)](https://doi.org/10.1016/j.optmat.2016.03.041)). [The page](https://iagolirapasssos.github.io/vello-tb/organic/) has every molecule.
+
+| Gaps of organic molecules | Reference | VelloTB |
+|---|---|---|
+| Eight molecules, against the extended Hückel of RDKit, largest difference (eV) | | 0.0004 |
+| 29 optical gaps, mean error, nothing fitted (eV) | | 0.62, always too low |
+| The same with K = 1.9, chosen on these data (eV) | | 0.28 |
+| Correlation with the optical gaps; DFT of the paper: 0.96 | | 0.84 |
+| Order of the oligoacenes and of the oligothiophenes | | the same |
+| Gap from Al to In in the quinolinates | falls 0.05 eV | rises 0.03 eV |
+| Al(qNO2)3 (eV) | 2.81 | 1.60 |

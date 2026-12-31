@@ -1,0 +1,355 @@
+% Made by scripts/papers.velo from site/text. Change it there.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb,mathptmx,microtype,graphicx,booktabs,tabularx,pgfplots}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[colorlinks,linkcolor=ink0,citecolor=ink0,urlcolor=ink0]{hyperref}
+\pgfplotsset{compat=1.17}
+\definecolor{ink0}{HTML}{1B7F6E}
+\definecolor{ink1}{HTML}{C4561D}
+\definecolor{ink2}{HTML}{2F6FB3}
+\definecolor{ink3}{HTML}{8A5BB5}
+\definecolor{ink4}{HTML}{B8860B}
+\definecolor{ink5}{HTML}{B03A5B}
+\definecolor{ink6}{HTML}{4C4C4C}
+\setlength{\emergencystretch}{3em}
+\title{Gaps de 30 moléculas orgánicas: medidos, DFT y tight binding}
+\author{Francisco Iago Lira Passos\\\small VelloTB $\cdot$ \url{https://iagolirapasssos.github.io/vello-tb/}}
+\date{Diciembre de 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+En 2016, J. C. S. Costa y colaboradores midieron con luz el gap de 28 moléculas usadas en OLED, celdas solares y transistores, y las compararon con DFT~\cite{costa2016}. Aquí las mismas moléculas se calculan con el Hückel extendido que ya viene en VelloTB, sin cambiar el programa y sin ajustar nada. El modelo acierta casi todas las tendencias y falla en el valor del gap.
+\end{abstract}
+\textbf{El original:} \href{https://doi.org/10.1016/j.optmat.2016.03.041}{J. C. S. Costa, R. J. S. Taveira, C. F. R. A. C. Lima, A. Mendes y L. M. N. B. F. Santos, \emph{Optical band gaps of organic semiconductor materials}, Opt. Mater. \textbf{58}, 51 (2016)}. Las medidas, los cálculos DFT y las conclusiones son de los autores, y a ellos corresponde todo el crédito. \textbf{Esta página no es investigación nueva. Existe solo para mostrar la precisión de la herramienta, con los errores a la vista.} Para hablar del tema, cite el artículo de ellos.
+
+No se copió ninguna figura del original. Los dibujos y los textos son nuestros. Los valores ``medidos'' y de DFT se citan de las Tablas 2 a 5 del artículo.
+
+\section{El resultado en una tabla}
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+Lo que encuentra el artículo & Artículo (eV) & VelloTB (eV) & ¿Misma tendencia? \\ \midrule
+Los oligoacenos más largos tienen gaps menores & 4,14 → 3,20 → 2,54 & 3,00 → 2,07 → 1,48 & sí \\
+Cuatro fenilos en el tetraceno (rubreno) lo bajan & 2,54 → 2,20 & 1,48 → 1,29 & sí \\
+Los $\alpha$-oligotiofenos más largos tienen gaps menores & 3,50 → 2,52 & 2,89 → 2,17 & sí \\
+Los isómeros $\beta$ tienen gaps mayores que los $\alpha$ & 3,31 > 2,99 & 2,69 > 2,49 & sí \\
+Las aminas en tres puntos de un anillo (TDAB) tienen gaps mayores & 3,31 > 3,19 & 3,07 > 2,79 & sí \\
+Un segundo anillo en el medio (TPB en vez de DDP) lo baja & 3,19 → 3,11 & 2,79 → 2,78 & sí, pero casi nada \\
+Los metilos que tuercen el NPB ($\alpha$-NPD) lo suben & 2,99 → 3,11 & 2,16 → 2,27 & sí \\
+El cloro baja el gap de Alq\textsubscript{3} & 2,79 → 2,70 & 2,45 → 2,09 & sí \\
+De Al a In el gap baja un poco & 2,79 → 2,74 & 2,45 → 2,47 & \textbf{no} \\
+Los grupos nitro casi no cambian el gap & 2,79 → 2,81 & 2,45 → 1,60 & \textbf{no} \\
+\bottomrule\end{tabularx}\end{center}
+
+\textbf{En una frase:} de las diez tendencias de la tabla, ocho aparecen, y el gap sale en promedio 0,62 eV por debajo del medido.
+
+Es lo esperado de este método. El Hückel extendido se hizo para mostrar formas y tendencias~\cite{hoffmann1963}. El propio programa avisa, en el texto del modelo, que el gap puede fallar en 1 eV o más.
+
+\section{Lo que mide el artículo}
+
+Cada sustancia se disolvió en cloroformo, y el espectro muestra qué luz absorbe. El gap óptico viene de la longitud de onda en que empieza la absorción:
+
+\begin{equation}\label{eq:edge}
+E_g^{\text{opt}} = \frac{hc}{\lambda_{\text{edge}}} \approx \frac{1240\ \text{eV nm}}{\lambda_{\text{edge}}}
+\end{equation}
+
+Son cuatro familias:
+
+\begin{itemize}
+\item \textbf{Oligoacenos:} anillos de benceno fusionados en línea, del naftaleno al pentaceno, y el rubreno.
+\item \textbf{Oligotiofenos:} cadenas de dos a seis anillos con azufre. En las $\alpha$ los anillos se unen al lado del azufre, en las $\beta$ no.
+\item \textbf{Trifenilaminas:} nitrógenos con tres anillos, usadas para transportar cargas positivas.
+\item \textbf{Quinolinatos:} tres ligandos alrededor de Al, Ga o In. El Alq\textsubscript{3} es la molécula clásica de los OLED.
+\end{itemize}
+
+El pentaceno y el $\alpha$-6T no se disuelven lo suficiente. Del pentaceno el artículo cita el valor medio de películas, y del $\alpha$-6T solo el de DFT.
+
+\section{Las moléculas}
+
+El artículo guarda las geometrías en el material suplementario, que no usamos. Las de aquí son nuestras, relajadas con otro programa, GFN2-xTB~\cite{bannwarth2019}. El archivo de cada una está en \href{https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules}{papers/molecules}, y el programa que las hizo en \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/organic-shapes.py}{papers/organic-shapes.py}.
+
+La forma importa. Con una geometría más simple, de campo de fuerzas, los gaps de las 21 moléculas sin metal cambian en promedio 0,18 eV, y hasta 0,4 eV en el peor caso. Es menos que el error del modelo, pero no es cero.
+
+\section{El modelo}
+
+Cada átomo aporta sus orbitales s y p, y los niveles de la molécula salen de la misma ecuación que el resto del programa:
+
+\begin{equation}\label{eq:secular}
+\sum_j \left(H_{ij}-E\,S_{ij}\right)c_j = 0
+\end{equation}
+
+Los orbitales tienen una forma simple, con un número $\zeta$ y una energía $E_i$ para cada uno. El overlap es una integral, que el programa resuelve:
+
+\begin{equation}\label{eq:orbital}
+\varphi(\mathbf r) = N\,r^{\,n-1}\,e^{-\zeta r}\,Y_{\ell m}(\hat{\mathbf r}), \qquad S_{ij}=\int\varphi_i\,\varphi_j\,d^3r
+\end{equation}
+
+El hopping es proporcional al overlap, por la regla de Wolfsberg y Helmholz~\cite{wolfsberg1952} en la forma de Ammeter y colaboradores~\cite{ammeter1978}:
+
+\begin{equation}\label{eq:helmholz}
+H_{ii} = E_i, \qquad H_{ij} = K'\,S_{ij}\,\frac{E_i+E_j}{2}, \qquad K' = K+\Delta^2+\Delta^4(1-K), \qquad \Delta=\frac{E_i-E_j}{E_i+E_j}
+\end{equation}
+
+con $K=1{,}75$, el valor de Hoffmann. Las energías y los $\zeta$ son la tabla general del método, la misma para cualquier molécula. El gap es la distancia entre el último nivel lleno y el primero vacío:
+
+\begin{equation}\label{eq:gap}
+E_g = E_{\text{LUMO}}-E_{\text{HOMO}}, \qquad \text{HOMO} = \text{nivel } N_e/2
+\end{equation}
+
+Como control, ocho de las moléculas se calcularon también con el Hückel extendido de RDKit, otro programa. Los gaps coinciden hasta 0,0004 eV. Así que los errores de abajo son del método, no de un fallo en la cuenta.
+
+\section{Todos los gaps}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=-1,xmax=33.5,ymin=0.8,ymax=4.6,xlabel={},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small},xtick={2,9,17.5,28},xticklabels={oligoacenos,oligotiofenos,trifenilaminas,quinolinatos},xmajorgrids]
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink1] coordinates {(0,4.14) (1,3.2) (2,2.54) (3,2.2) (4,1.84) (6.5,4.01) (7.5,3.5) (8.5,3.31) (9.5,2.99) (10.5,2.7) (11.5,2.52) (14,3.31) (15,3.31) (16,3.19) (17,3.19) (18,3.11) (19,3.11) (20,3.11) (21,2.99) (23.5,3.38) (24.5,2.83) (25.5,2.81) (26.5,2.79) (27.5,2.76) (28.5,2.75) (29.5,2.74) (30.5,2.72) (31.5,2.7) (32.5,2.64)};
+\addplot[only marks,mark=*,mark size=2.1pt,color=ink0] coordinates {(0,2.997) (1,2.068) (2,1.484) (3,1.29) (4,1.093) (6.5,3.274) (7.5,2.894) (8.5,2.687) (9.5,2.492) (10.5,2.288) (11.5,2.173) (14,3.068) (15,3.088) (16,2.79) (17,2.776) (18,2.781) (19,2.741) (20,2.273) (21,2.164) (23.5,2.59) (24.5,2.207) (25.5,1.597) (26.5,2.446) (27.5,2.459) (28.5,2.223) (29.5,2.471) (30.5,1.69) (31.5,2.086) (32.5,2.1)};
+\addplot[only marks,mark=*,mark size=2.1pt,color=ink2] coordinates {(0,3.596) (1,2.482) (2,1.781) (3,1.546) (4,1.311) (6.5,3.94) (7.5,3.478) (8.5,3.219) (9.5,2.978) (10.5,2.724) (11.5,2.581) (14,3.552) (15,3.577) (16,3.207) (17,3.187) (18,3.217) (19,3.169) (20,2.602) (21,2.475) (23.5,3.054) (24.5,2.572) (25.5,1.962) (26.5,2.801) (27.5,2.877) (28.5,2.594) (29.5,2.934) (30.5,2.094) (31.5,2.447) (32.5,2.464)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~medido\quad \textcolor{ink0}{$\bullet$}~VelloTB, K = 1,75\quad \textcolor{ink2}{$\bullet$}~VelloTB, K = 1,9}
+\caption{Los 29 gaps medidos, familia por familia. Cada lugar en el eje es una molécula, del mayor al menor gap medido.}
+\end{figure}
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllll@{}}\toprule
+Molécula & Medido & DFT & K = 1,75 & K = 1,9 \\ \midrule
+Naftaleno & 4,14 & 4,75 & 3,00 & 3,60 \\
+Antraceno & 3,20 & 3,58 & 2,07 & 2,48 \\
+Tetraceno & 2,54 & 2,75 & 1,48 & 1,78 \\
+Rubreno & 2,20 & – & 1,29 & 1,55 \\
+Pentaceno & 1,84 (película) & 2,19 & 1,09 & 1,31 \\
+$\alpha$-2T & 3,50 & 4,33 & 2,89 & 3,48 \\
+$\beta$-2T & 4,01 & 5,03 & 3,27 & 3,94 \\
+$\alpha$-3T & 2,99 & 3,58 & 2,49 & 2,98 \\
+$\beta$-3T & 3,31 & 3,98 & 2,69 & 3,22 \\
+$\alpha$-4T & 2,70 & 3,16 & 2,29 & 2,72 \\
+$\alpha$-5T & 2,52 & 2,91 & 2,17 & 2,58 \\
+$\alpha$-6T & – & 2,74 & 2,10 & 2,49 \\
+DDP & 3,19 & 3,97 & 2,79 & 3,21 \\
+p-TTP & 3,19 & 3,91 & 2,78 & 3,19 \\
+TPB & 3,11 & 3,92 & 2,78 & 3,22 \\
+TPD & 3,11 & 3,81 & 2,74 & 3,17 \\
+TDAB & 3,31 & 4,12 & 3,07 & 3,55 \\
+m-MTDAB & 3,31 & 4,34 & 3,09 & 3,58 \\
+NPB & 2,99 & – & 2,16 & 2,47 \\
+$\alpha$-NPD & 3,11 & – & 2,27 & 2,60 \\
+8-Hq & 3,38 & 4,36 & 2,59 & 3,05 \\
+Alq\textsubscript{3} & 2,79 & 3,07 & 2,45 & 2,80 \\
+Gaq\textsubscript{3} & 2,76 & 3,14 & 2,46 & 2,88 \\
+Inq\textsubscript{3} & 2,74 & 3,28 & 2,47 & 2,93 \\
+Al(qNO\textsubscript{2})\textsubscript{3} & 2,81 & 3,01 & 1,60 & 1,96 \\
+Al(qCl)\textsubscript{3} & 2,70 & 3,00 & 2,09 & 2,45 \\
+Al(qBr)\textsubscript{3} & 2,83 & 3,04 & 2,21 & 2,57 \\
+In(qNO\textsubscript{2})\textsubscript{3} & 2,72 & 3,30 & 1,69 & 2,09 \\
+In(qCl)\textsubscript{3} & 2,64 & 3,31 & 2,10 & 2,46 \\
+In(qBr)\textsubscript{3} & 2,75 & 3,32 & 2,22 & 2,59 \\
+\bottomrule\end{tabularx}\end{center}
+
+El modelo queda por debajo de lo medido en todas las moléculas. La correlación con los 29 valores conocidos es 0,84. La del DFT del artículo es 0,96, y falla hacia el otro lado: queda en promedio 0,58 eV por encima del gap óptico.
+
+\section{El tamaño de la molécula}
+
+Cuanto mayor es la molécula, más se reparten los electrones y menor es el gap. El artículo lo muestra en dos familias, y el modelo también:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=1.75,xmax=5.25,ymin=0.8,ymax=5,xlabel={Anillos fusionados},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small},xtick={2,3,4,5},xticklabels={2,3,4,5},xmajorgrids]
+\addplot[color=ink6,line width=1.08pt,dashed] coordinates {(2,4.75) (3,3.58) (4,2.75) (5,2.19)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(2,2.997) (3,2.068) (4,1.484) (5,1.093)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(2,3.596) (3,2.482) (4,1.781) (5,1.311)};
+\addplot[color=ink4,line width=1.08pt] coordinates {(2,3.941) (3,2.792) (4,2.068) (5,1.583)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink1] coordinates {(2,4.14) (3,3.2) (4,2.54) (5,1.84)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~medido\quad \textcolor{ink6}{\rule[0.5ex]{1.1em}{1.1pt}}~DFT del artículo (- -)\quad \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, K = 1,75\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, K = 1,9\quad \textcolor{ink4}{\rule[0.5ex]{1.1em}{1.1pt}}~graphene-pz-strain}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=1.75,xmax=6.25,ymin=0.8,ymax=5,xlabel={Anillos en la cadena},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small},xtick={2,3,4,5,6},xticklabels={2,3,4,5,6},xmajorgrids]
+\addplot[color=ink6,line width=1.08pt,dashed] coordinates {(2,4.33) (3,3.58) (4,3.16) (5,2.91) (6,2.74)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(2,2.894) (3,2.492) (4,2.288) (5,2.173) (6,2.102)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(2,3.478) (3,2.978) (4,2.724) (5,2.581) (6,2.492)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink1] coordinates {(2,3.5) (3,2.99) (4,2.7) (5,2.52)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink1}{$\bullet$}~medido\quad \textcolor{ink6}{\rule[0.5ex]{1.1em}{1.1pt}}~DFT del artículo (- -)\quad \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, K = 1,75\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~VelloTB, K = 1,9}\end{minipage}
+\caption{El gap en función del largo de la molécula. Oligoacenos. $\alpha$-Oligotiofenos.}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Tiofenos:} la curva tiene la forma correcta. El orden de las seis medidas, con las $\alpha$ y las $\beta$ juntas, sale igual.
+\item \textbf{Acenos:} el orden también sale bien, pero la curva queda 1,00 eV por debajo, el peor desvío entre las familias.
+\item \textbf{Solo para carbono:} el modelo \texttt{graphene-pz-strain}, hecho para el grafeno, tiene un orbital por átomo y hoppings que siguen el largo de cada enlace. En los acenos queda 0,31 eV por debajo de lo medido, mejor que el modelo general. No tiene parámetros para el azufre ni los metales, y no está pensado para estas moléculas con nitrógeno.
+\end{itemize}
+
+\section{La comparación con el pico de la luz}
+
+La Fig. 6 del artículo pone el gap de DFT frente a la energía del último pico de absorción. Rehicimos el gráfico con los dos cálculos:
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=2,xmax=5,ymin=1,ymax=5.2,xlabel={Energía del último pico, medida (eV)},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=0.54pt,dashed] coordinates {(2,2) (5,5)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink0] coordinates {(4.351,2.997) (3.28,2.068) (2.616,1.484) (2.348,1.29)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink1] coordinates {(4.066,2.894) (4.715,3.274) (3.493,2.492) (3.78,2.687) (3.171,2.288) (2.988,2.173)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink2] coordinates {(3.937,2.79) (3.937,2.776) (3.533,2.781) (3.513,2.741) (4.079,3.068) (4.066,3.088) (3.647,2.164) (3.493,2.273)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink3] coordinates {(4.306,2.59) (3.204,2.446) (3.147,2.459) (3.139,2.471) (3.002,1.597) (3.123,2.086) (3.238,2.207) (2.938,1.69) (3.092,2.1) (3.179,2.223)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{$\bullet$}~oligoacenos\quad \textcolor{ink1}{$\bullet$}~oligotiofenos\quad \textcolor{ink2}{$\bullet$}~trifenilaminas\quad \textcolor{ink3}{$\bullet$}~quinolinatos}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=2,xmax=5,ymin=1,ymax=5.2,xlabel={Energía del último pico, medida (eV)},ylabel={Gap (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=0.54pt,dashed] coordinates {(2,2) (5,5)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink0] coordinates {(4.351,4.75) (3.28,3.58) (2.616,2.75)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink1] coordinates {(4.066,4.33) (4.715,5.03) (3.493,3.58) (3.78,3.98) (3.171,3.16) (2.988,2.91)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink2] coordinates {(3.937,3.97) (3.937,3.91) (3.533,3.92) (3.513,3.81) (4.079,4.12) (4.066,4.34)};
+\addplot[only marks,mark=*,mark size=2.25pt,color=ink3] coordinates {(4.306,4.36) (3.204,3.07) (3.147,3.14) (3.139,3.28) (3.002,3.01) (3.123,3) (3.238,3.04) (2.938,3.3) (3.092,3.31) (3.179,3.32)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{$\bullet$}~oligoacenos\quad \textcolor{ink1}{$\bullet$}~oligotiofenos\quad \textcolor{ink2}{$\bullet$}~trifenilaminas\quad \textcolor{ink3}{$\bullet$}~quinolinatos}\end{minipage}
+\caption{El gap en función del pico de la luz, como en la Fig. 6 del artículo. VelloTB, K = 1,75. En la línea discontinua los dos serían iguales. DFT del artículo. Valores de las Tablas 2 a 5.}
+\end{figure}
+
+Los puntos del DFT caen cerca de la línea. Los nuestros siguen la misma dirección, unos 1,1 eV por debajo, y se dispersan más: la distancia va de 0,7 a 1,7 eV.
+
+\section{Dónde falla el modelo}
+
+\textbf{Los grupos nitro.} En el artículo el nitro casi no cambia el gap. En nuestro cálculo cae de 2,45 a 1,60 eV en el aluminio, y a 1,69 eV en el indio. El motivo aparece en el primer nivel vacío: el 57 \% está en los grupos nitro. La explicación probable es que la tabla general da al oxígeno y al nitrógeno energías demasiado bajas para ese grupo, y el modelo no deja que la carga se redistribuya para corregirlo.
+
+\textbf{El cambio de metal.} El gap medido baja un poco de Al a Ga y a In: 2,79, 2,76 y 2,74 eV. El nuestro sube: 2,45, 2,46 y 2,47 eV. El DFT del artículo también sube: 3,07, 3,14 y 3,28 eV. En nuestro cálculo los metales casi no participan en los dos niveles del borde, con un 0,7 \% de cada uno como máximo. Solo actúan al mover los ligandos. Son diferencias de centésimas de eV, menores que el error del método.
+
+\textbf{El bromo.} El gap medido del Al(qBr)\textsubscript{3} es 0,04 eV mayor que el del Alq\textsubscript{3}. El nuestro es menor. La diferencia medida también es muy pequeña.
+
+\textbf{El valor del gap.} El modelo trata cada electrón solo, con hoppings generales. Además, lo que mide la luz no es la distancia entre dos niveles. El electrón y el hueco se atraen, y el gap óptico es menor que la distancia entre los niveles de una teoría que incluya la repulsión entre los electrones~\cite{bredas2014}:
+
+\begin{equation}\label{eq:exciton}
+E_g^{\text{opt}} = E_{\text{LUMO}}-E_{\text{HOMO}}-E_{\text{bind}}
+\end{equation}
+
+Ni el DFT B3LYP~\cite{becke1993} ni el Hückel extendido calculan $E_{\text{bind}}$. Comparar cualquiera de los dos con la luz es una aproximación, y parte del acuerdo puede ser un error que tapa a otro.
+
+\section{Un número en la IDE}
+
+El $K$ de la regla \eqref{eq:helmholz} es un campo de la IDE. Con un $K$ mayor crecen todos los hoppings, y el gap también. Esto le pasa al error medio:
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=12.5cm,height=6.20cm,xmin=1.73,xmax=2.22,ymin=0,ymax=1.1,xlabel={K},ylabel={Error medio (eV)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink6,line width=1.44pt,dashed] coordinates {(1.75,0.624) (1.8,0.482) (1.85,0.358) (1.9,0.282) (1.95,0.29) (2,0.321) (2.1,0.45) (2.2,0.627)};
+\addplot[color=ink0,line width=1.08pt] coordinates {(1.75,0.997) (1.8,0.879) (1.85,0.76) (1.9,0.641) (1.95,0.522) (2,0.403) (2.1,0.267) (2.2,0.233)};
+\addplot[color=ink1,line width=1.08pt] coordinates {(1.75,0.537) (1.8,0.364) (1.85,0.191) (1.9,0.04638) (1.95,0.155) (2,0.327) (2.1,0.673) (2.2,1.019)};
+\addplot[color=ink2,line width=1.08pt] coordinates {(1.75,0.455) (1.8,0.316) (1.85,0.225) (1.9,0.215) (1.95,0.297) (2,0.38) (2.1,0.545) (2.2,0.758)};
+\addplot[color=ink3,line width=1.08pt] coordinates {(1.75,0.625) (1.8,0.488) (1.85,0.365) (1.9,0.297) (1.95,0.249) (2,0.229) (2.1,0.333) (2.2,0.484)};
+\addplot[only marks,mark=*,mark size=1.75pt,color=ink6] coordinates {(1.75,0.624) (1.8,0.482) (1.85,0.358) (1.9,0.282) (1.95,0.29) (2,0.321) (2.1,0.45) (2.2,0.627)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink6}{\rule[0.5ex]{1.1em}{1.1pt}}~todas (- -)\quad \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~oligoacenos\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~oligotiofenos\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~trifenilaminas\quad \textcolor{ink3}{\rule[0.5ex]{1.1em}{1.1pt}}~quinolinatos}
+\caption{Error medio en función de K.}
+\end{figure}
+
+Con $K=1{,}9$ el error medio baja de 0,62 a 0,28 eV, y en los tiofenos a 0,05 eV. Eso es un ajuste: elegimos el número mirando las medidas, y no vale como predicción. Tampoco lo resuelve todo. Los acenos siguen 0,64 eV por debajo, y piden un $K$ mayor que el de los tiofenos. Ningún valor sirve para las cuatro familias.
+
+\begin{quote}\footnotesize En la IDE: \textbf{Modelo > Hoppings > K}. El valor inicial es 1,75.\end{quote}
+
+\section{El color}
+
+El programa también calcula qué luz absorbe la molécula, a partir de los niveles:
+
+\begin{equation}\label{eq:light}
+\resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \sigma(\omega) \propto \sum_{v,c}\frac{\left|\langle c|\,\partial_{\mathbf k}H-E\,\partial_{\mathbf k}S\,|v\rangle\right|^2}{E_c-E_v}\;\delta(E_c-E_v-\hbar\omega)$}
+\end{equation}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=1,xmax=5,ymin=0,ymax=1.15,xlabel={$\hbar$$\omega$ (eV)},ylabel={Absorción (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=0.9pt] coordinates {(1,0) (1.02,0) (1.04,0) (1.06,0) (1.08,0) (1.1,0) (1.12,0) (1.14,0) (1.16,0) (1.18,0) (1.2,0) (1.22,0) (1.24,0) (1.26,0) (1.28,0) (1.3,0) (1.32,0) (1.34,0) (1.36,0) (1.38,0) (1.4,0) (1.42,0) (1.44,0) (1.46,0) (1.48,0) (1.5,0) (1.52,0) (1.54,0) (1.56,0) (1.58,0) (1.6,0) (1.62,0) (1.64,0) (1.66,0) (1.68,0) (1.7,0) (1.72,0) (1.74,0) (1.76,0) (1.78,0) (1.8,0) (1.82,0) (1.84,0) (1.86,0) (1.88,0) (1.9,0) (1.92,0) (1.94,0) (1.96,0) (1.98,0) (2,0) (2.02,0) (2.04,0) (2.06,0) (2.08,0) (2.1,0) (2.12,0) (2.14,0) (2.16,0) (2.18,0) (2.2,0) (2.22,0) (2.24,0) (2.26,0) (2.28,0) (2.3,0) (2.32,0) (2.34,0) (2.36,0) (2.38,0) (2.4,0) (2.42,0) (2.44,0) (2.46,0) (2.48,0) (2.5,0) (2.52,0) (2.54,0) (2.56,0) (2.58,0) (2.6,0) (2.62,0.00004) (2.64,0.00008) (2.66,0.00019) (2.68,0.00046) (2.7,0.00103) (2.72,0.00229) (2.74,0.00482) (2.76,0.00952) (2.78,0.01785) (2.8,0.03168) (2.82,0.05316) (2.84,0.08446) (2.86,0.127) (2.88,0.18) (2.9,0.242) (2.92,0.308) (2.94,0.371) (2.96,0.422) (2.98,0.454) (3,0.462) (3.02,0.445) (3.04,0.406) (3.06,0.35) (3.08,0.285) (3.1,0.22) (3.12,0.161) (3.14,0.111) (3.16,0.07311) (3.18,0.04659) (3.2,0.03034) (3.22,0.02347) (3.24,0.02561) (3.26,0.03795) (3.28,0.06306) (3.3,0.105) (3.32,0.167) (3.34,0.252) (3.36,0.362) (3.38,0.491) (3.4,0.63) (3.42,0.765) (3.44,0.878) (3.46,0.954) (3.48,0.98) (3.5,0.953) (3.52,0.876) (3.54,0.763) (3.56,0.628) (3.58,0.49) (3.6,0.363) (3.62,0.258) (3.64,0.181) (3.66,0.133) (3.68,0.116) (3.7,0.128) (3.72,0.171) (3.74,0.244) (3.76,0.346) (3.78,0.472) (3.8,0.611) (3.82,0.751) (3.84,0.873) (3.86,0.961) (3.88,1) (3.9,0.985) (3.92,0.917) (3.94,0.808) (3.96,0.673) (3.98,0.531) (4,0.396) (4.02,0.279) (4.04,0.187) (4.06,0.118) (4.08,0.07181) (4.1,0.04303) (4.12,0.02809) (4.14,0.02404) (4.16,0.02954) (4.18,0.0446) (4.2,0.07024) (4.22,0.108) (4.24,0.157) (4.26,0.218) (4.28,0.286) (4.3,0.355) (4.32,0.417) (4.34,0.463) (4.36,0.486) (4.38,0.483) (4.4,0.454) (4.42,0.403) (4.44,0.339) (4.46,0.27) (4.48,0.203) (4.5,0.145) (4.52,0.09738) (4.54,0.06203) (4.56,0.03738) (4.58,0.02133) (4.6,0.0115) (4.62,0.00585) (4.64,0.00283) (4.66,0.0013) (4.68,0.00057) (4.7,0.00023) (4.72,0.00008) (4.74,0.00004) (4.76,0) (4.78,0) (4.8,0) (4.82,0) (4.84,0) (4.86,0) (4.88,0) (4.9,0) (4.92,0) (4.94,0) (4.96,0) (4.98,0) (5,0)};
+\addplot[color=ink1,line width=0.9pt] coordinates {(1,0) (1.02,0) (1.04,0) (1.06,0) (1.08,0) (1.1,0) (1.12,0) (1.14,0) (1.16,0) (1.18,0) (1.2,0) (1.22,0) (1.24,0) (1.26,0) (1.28,0) (1.3,0) (1.32,0) (1.34,0) (1.36,0) (1.38,0) (1.4,0) (1.42,0) (1.44,0) (1.46,0) (1.48,0) (1.5,0) (1.52,0) (1.54,0) (1.56,0) (1.58,0) (1.6,0) (1.62,0) (1.64,0) (1.66,0) (1.68,0) (1.7,0.00003) (1.72,0.00005) (1.74,0.00016) (1.76,0.00039) (1.78,0.00091) (1.8,0.00194) (1.82,0.00399) (1.84,0.00772) (1.86,0.01415) (1.88,0.02457) (1.9,0.04032) (1.92,0.06263) (1.94,0.092) (1.96,0.128) (1.98,0.168) (2,0.209) (2.02,0.246) (2.04,0.273) (2.06,0.288) (2.08,0.287) (2.1,0.27) (2.12,0.24) (2.14,0.203) (2.16,0.162) (2.18,0.122) (2.2,0.08692) (2.22,0.05864) (2.24,0.03745) (2.26,0.0226) (2.28,0.01291) (2.3,0.00697) (2.32,0.00358) (2.34,0.00174) (2.36,0.00078) (2.38,0.00034) (2.4,0.00013) (2.42,0.00005) (2.44,0.00003) (2.46,0) (2.48,0.00003) (2.5,0.00003) (2.52,0.0001) (2.54,0.00026) (2.56,0.00062) (2.58,0.00153) (2.6,0.00345) (2.62,0.00739) (2.64,0.015) (2.66,0.02884) (2.68,0.05242) (2.7,0.0901) (2.72,0.147) (2.74,0.225) (2.76,0.328) (2.78,0.452) (2.8,0.588) (2.82,0.724) (2.84,0.844) (2.86,0.93) (2.88,0.97) (2.9,0.957) (2.92,0.892) (2.94,0.788) (2.96,0.658) (2.98,0.519) (3,0.388) (3.02,0.274) (3.04,0.183) (3.06,0.116) (3.08,0.06945) (3.1,0.03949) (3.12,0.02161) (3.14,0.01208) (3.16,0.0084) (3.18,0.00941) (3.2,0.0155) (3.22,0.02843) (3.24,0.05134) (3.26,0.08855) (3.28,0.145) (3.3,0.224) (3.32,0.327) (3.34,0.453) (3.36,0.593) (3.38,0.735) (3.4,0.861) (3.42,0.954) (3.44,1) (3.46,0.992) (3.48,0.93) (3.5,0.826) (3.52,0.693) (3.54,0.55) (3.56,0.413) (3.58,0.294) (3.6,0.197) (3.62,0.126) (3.64,0.07559) (3.66,0.04307) (3.68,0.02327) (3.7,0.01197) (3.72,0.00593) (3.74,0.0029) (3.76,0.00145) (3.78,0.00083) (3.8,0.00054) (3.82,0.00041) (3.84,0.00034) (3.86,0.00029) (3.88,0.00023) (3.9,0.00021) (3.92,0.00021) (3.94,0.00031) (3.96,0.0006) (3.98,0.00127) (4,0.0027) (4.02,0.00542) (4.04,0.01034) (4.06,0.01868) (4.08,0.032) (4.1,0.05183) (4.12,0.0794) (4.14,0.115) (4.16,0.158) (4.18,0.205) (4.2,0.251) (4.22,0.291) (4.24,0.32) (4.26,0.332) (4.28,0.326) (4.3,0.303) (4.32,0.267) (4.34,0.222) (4.36,0.175) (4.38,0.13) (4.4,0.09158) (4.42,0.06131) (4.44,0.03934) (4.46,0.02501) (4.48,0.01731) (4.5,0.01547) (4.52,0.0192) (4.54,0.02887) (4.56,0.0453) (4.58,0.06932) (4.6,0.101) (4.62,0.14) (4.64,0.184) (4.66,0.228) (4.68,0.267) (4.7,0.297) (4.72,0.312) (4.74,0.309) (4.76,0.291) (4.78,0.259) (4.8,0.217) (4.82,0.173) (4.84,0.13) (4.86,0.09282) (4.88,0.06258) (4.9,0.03996) (4.92,0.0242) (4.94,0.01397) (4.96,0.00783) (4.98,0.00446) (5,0.0029)};
+\addplot[color=ink2,line width=0.9pt] coordinates {(1,0) (1.02,0) (1.04,0) (1.06,0) (1.08,0) (1.1,0) (1.12,0.00002) (1.14,0.00006) (1.16,0.00014) (1.18,0.00032) (1.2,0.00072) (1.22,0.00157) (1.24,0.00318) (1.26,0.0061) (1.28,0.01105) (1.3,0.01899) (1.32,0.03083) (1.34,0.04732) (1.36,0.06874) (1.38,0.09445) (1.4,0.123) (1.42,0.151) (1.44,0.176) (1.46,0.193) (1.48,0.201) (1.5,0.198) (1.52,0.184) (1.54,0.162) (1.56,0.135) (1.58,0.107) (1.6,0.07959) (1.62,0.05615) (1.64,0.03747) (1.66,0.02366) (1.68,0.01413) (1.7,0.00797) (1.72,0.00427) (1.74,0.00215) (1.76,0.00103) (1.78,0.00046) (1.8,0.0002) (1.82,0.00008) (1.84,0.00004) (1.86,0.00002) (1.88,0) (1.9,0) (1.92,0) (1.94,0) (1.96,0) (1.98,0) (2,0) (2.02,0) (2.04,0) (2.06,0) (2.08,0) (2.1,0) (2.12,0.00002) (2.14,0.00004) (2.16,0.0001) (2.18,0.00024) (2.2,0.00062) (2.22,0.00149) (2.24,0.0034) (2.26,0.00731) (2.28,0.01484) (2.3,0.02851) (2.32,0.05187) (2.34,0.08921) (2.36,0.145) (2.38,0.223) (2.4,0.325) (2.42,0.448) (2.44,0.584) (2.46,0.72) (2.48,0.839) (2.5,0.926) (2.52,0.966) (2.54,0.953) (2.56,0.89) (2.58,0.786) (2.6,0.657) (2.62,0.519) (2.64,0.388) (2.66,0.274) (2.68,0.184) (2.7,0.116) (2.72,0.06956) (2.74,0.0394) (2.76,0.02112) (2.78,0.01073) (2.8,0.00523) (2.82,0.0026) (2.84,0.00169) (2.86,0.00205) (2.88,0.00389) (2.9,0.00805) (2.92,0.01621) (2.94,0.03097) (2.96,0.05607) (2.98,0.09604) (3,0.156) (3.02,0.238) (3.04,0.346) (3.06,0.474) (3.08,0.615) (3.1,0.755) (3.12,0.877) (3.14,0.963) (3.16,1) (3.18,0.983) (3.2,0.914) (3.22,0.803) (3.24,0.668) (3.26,0.526) (3.28,0.391) (3.3,0.276) (3.32,0.184) (3.34,0.116) (3.36,0.06898) (3.38,0.03892) (3.4,0.02084) (3.42,0.01071) (3.44,0.00558) (3.46,0.00354) (3.48,0.00364) (3.5,0.00568) (3.52,0.01001) (3.54,0.01744) (3.56,0.02903) (3.58,0.04583) (3.6,0.06844) (3.62,0.0967) (3.64,0.129) (3.66,0.163) (3.68,0.196) (3.7,0.221) (3.72,0.237) (3.74,0.24) (3.76,0.23) (3.78,0.208) (3.8,0.178) (3.82,0.145) (3.84,0.111) (3.86,0.08058) (3.88,0.05547) (3.9,0.03638) (3.92,0.02311) (3.94,0.01502) (3.96,0.0114) (3.98,0.01184) (4,0.01645) (4.02,0.02573) (4.04,0.04055) (4.06,0.06161) (4.08,0.08907) (4.1,0.122) (4.12,0.158) (4.14,0.195) (4.16,0.226) (4.18,0.249) (4.2,0.259) (4.22,0.255) (4.24,0.238) (4.26,0.21) (4.28,0.175) (4.3,0.138) (4.32,0.103) (4.34,0.07311) (4.36,0.04959) (4.38,0.0329) (4.4,0.02259) (4.42,0.018) (4.44,0.01842) (4.46,0.02334) (4.48,0.03225) (4.5,0.04464) (4.52,0.05958) (4.54,0.0757) (4.56,0.09123) (4.58,0.104) (4.6,0.113) (4.62,0.115) (4.64,0.112) (4.66,0.103) (4.68,0.09095) (4.7,0.07679) (4.72,0.06272) (4.74,0.05019) (4.76,0.04001) (4.78,0.03232) (4.8,0.02682) (4.82,0.02295) (4.84,0.02019) (4.86,0.01812) (4.88,0.01655) (4.9,0.01544) (4.92,0.01484) (4.94,0.0148) (4.96,0.01534) (4.98,0.01657) (5,0.01866)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink0] coordinates {(4.351,1.08)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink1] coordinates {(3.28,1.08)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink2] coordinates {(2.616,1.08)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~Naftaleno\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~Antraceno\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~Tetraceno}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering \begin{tikzpicture}\begin{axis}[unbounded coords=jump,axis on top,enlargelimits=false,scale only axis,width=6cm,height=4.60cm,xmin=1,xmax=5,ymin=0,ymax=1.15,xlabel={$\hbar$$\omega$ (eV)},ylabel={Absorción (unid. arb.)},tick label style={font=\footnotesize,/pgf/number format/fixed,/pgf/number format/precision=3},label style={font=\small}]
+\addplot[color=ink0,line width=0.9pt] coordinates {(1,0) (1.02,0) (1.04,0) (1.06,0) (1.08,0) (1.1,0) (1.12,0) (1.14,0) (1.16,0) (1.18,0) (1.2,0) (1.22,0) (1.24,0) (1.26,0) (1.28,0) (1.3,0) (1.32,0) (1.34,0) (1.36,0) (1.38,0) (1.4,0) (1.42,0) (1.44,0) (1.46,0) (1.48,0) (1.5,0) (1.52,0) (1.54,0) (1.56,0) (1.58,0) (1.6,0) (1.62,0) (1.64,0) (1.66,0) (1.68,0) (1.7,0) (1.72,0) (1.74,0) (1.76,0) (1.78,0) (1.8,0) (1.82,0) (1.84,0) (1.86,0) (1.88,0) (1.9,0) (1.92,0) (1.94,0) (1.96,0) (1.98,0) (2,0) (2.02,0) (2.04,0) (2.06,0) (2.08,0) (2.1,0) (2.12,0) (2.14,0) (2.16,0) (2.18,0) (2.2,0) (2.22,0) (2.24,0) (2.26,0) (2.28,0) (2.3,0) (2.32,0) (2.34,0) (2.36,0) (2.38,0) (2.4,0) (2.42,0) (2.44,0) (2.46,0) (2.48,0) (2.5,0.00004) (2.52,0.00008) (2.54,0.00016) (2.56,0.00043) (2.58,0.00107) (2.6,0.00245) (2.62,0.00537) (2.64,0.0112) (2.66,0.02209) (2.68,0.04119) (2.7,0.07263) (2.72,0.121) (2.74,0.191) (2.76,0.286) (2.78,0.404) (2.8,0.54) (2.82,0.682) (2.84,0.816) (2.86,0.923) (2.88,0.988) (2.9,1) (2.92,0.958) (2.94,0.867) (2.96,0.743) (2.98,0.602) (3,0.462) (3.02,0.335) (3.04,0.23) (3.06,0.149) (3.08,0.09165) (3.1,0.05322) (3.12,0.02923) (3.14,0.01523) (3.16,0.00757) (3.18,0.00375) (3.2,0.00217) (3.22,0.00213) (3.24,0.00359) (3.26,0.00718) (3.28,0.01412) (3.3,0.02655) (3.32,0.0473) (3.34,0.07973) (3.36,0.127) (3.38,0.192) (3.4,0.274) (3.42,0.37) (3.44,0.472) (3.46,0.57) (3.48,0.652) (3.5,0.704) (3.52,0.72) (3.54,0.697) (3.56,0.638) (3.58,0.552) (3.6,0.452) (3.62,0.35) (3.64,0.257) (3.66,0.178) (3.68,0.117) (3.7,0.07232) (3.72,0.04241) (3.74,0.02355) (3.76,0.01235) (3.78,0.00615) (3.8,0.00288) (3.82,0.00126) (3.84,0.00055) (3.86,0.0002) (3.88,0.00008) (3.9,0.00004) (3.92,0) (3.94,0) (3.96,0) (3.98,0) (4,0) (4.02,0) (4.04,0) (4.06,0) (4.08,0) (4.1,0) (4.12,0) (4.14,0) (4.16,0) (4.18,0) (4.2,0) (4.22,0.00004) (4.24,0.00008) (4.26,0.0002) (4.28,0.00051) (4.3,0.00118) (4.32,0.00264) (4.34,0.00556) (4.36,0.01109) (4.38,0.02099) (4.4,0.03756) (4.42,0.06364) (4.44,0.102) (4.46,0.155) (4.48,0.222) (4.5,0.303) (4.52,0.391) (4.54,0.48) (4.56,0.561) (4.58,0.627) (4.6,0.673) (4.62,0.7) (4.64,0.711) (4.66,0.712) (4.68,0.71) (4.7,0.706) (4.72,0.7) (4.74,0.688) (4.76,0.664) (4.78,0.623) (4.8,0.564) (4.82,0.49) (4.84,0.406) (4.86,0.32) (4.88,0.239) (4.9,0.17) (4.92,0.114) (4.94,0.07267) (4.96,0.04379) (4.98,0.02497) (5,0.01345)};
+\addplot[color=ink1,line width=0.9pt] coordinates {(1,0) (1.02,0) (1.04,0) (1.06,0) (1.08,0) (1.1,0) (1.12,0) (1.14,0) (1.16,0) (1.18,0) (1.2,0) (1.22,0) (1.24,0) (1.26,0) (1.28,0) (1.3,0) (1.32,0) (1.34,0) (1.36,0) (1.38,0) (1.4,0) (1.42,0) (1.44,0) (1.46,0) (1.48,0) (1.5,0) (1.52,0) (1.54,0) (1.56,0) (1.58,0) (1.6,0) (1.62,0) (1.64,0) (1.66,0) (1.68,0) (1.7,0) (1.72,0) (1.74,0) (1.76,0) (1.78,0) (1.8,0) (1.82,0) (1.84,0) (1.86,0) (1.88,0) (1.9,0) (1.92,0) (1.94,0) (1.96,0) (1.98,0) (2,0) (2.02,0) (2.04,0) (2.06,0) (2.08,0) (2.1,0.00003) (2.12,0.00005) (2.14,0.00019) (2.16,0.00048) (2.18,0.00114) (2.2,0.00266) (2.22,0.00582) (2.24,0.01204) (2.26,0.0236) (2.28,0.04377) (2.3,0.07678) (2.32,0.127) (2.34,0.2) (2.36,0.297) (2.38,0.417) (2.4,0.555) (2.42,0.697) (2.44,0.829) (2.46,0.933) (2.48,0.993) (2.5,1) (2.52,0.954) (2.54,0.861) (2.56,0.739) (2.58,0.604) (2.6,0.474) (2.62,0.363) (2.64,0.28) (2.66,0.225) (2.68,0.196) (2.7,0.186) (2.72,0.187) (2.74,0.193) (2.76,0.196) (2.78,0.192) (2.8,0.18) (2.82,0.161) (2.84,0.138) (2.86,0.113) (2.88,0.09042) (2.9,0.07274) (2.92,0.06177) (2.94,0.05813) (2.96,0.06142) (2.98,0.07043) (3,0.08343) (3.02,0.09831) (3.04,0.113) (3.06,0.126) (3.08,0.135) (3.1,0.139) (3.12,0.139) (3.14,0.134) (3.16,0.124) (3.18,0.111) (3.2,0.09547) (3.22,0.07902) (3.24,0.06288) (3.26,0.04835) (3.28,0.03647) (3.3,0.02815) (3.32,0.02421) (3.34,0.02554) (3.36,0.03304) (3.38,0.0476) (3.4,0.07001) (3.42,0.1) (3.44,0.137) (3.46,0.178) (3.48,0.22) (3.5,0.256) (3.52,0.282) (3.54,0.295) (3.56,0.292) (3.58,0.275) (3.6,0.247) (3.62,0.213) (3.64,0.18) (3.66,0.154) (3.68,0.138) (3.7,0.133) (3.72,0.141) (3.74,0.16) (3.76,0.187) (3.78,0.22) (3.8,0.256) (3.82,0.293) (3.84,0.328) (3.86,0.36) (3.88,0.386) (3.9,0.401) (3.92,0.404) (3.94,0.392) (3.96,0.366) (3.98,0.326) (4,0.278) (4.02,0.226) (4.04,0.174) (4.06,0.128) (4.08,0.09071) (4.1,0.06214) (4.12,0.04245) (4.14,0.03033) (4.16,0.024) (4.18,0.02166) (4.2,0.02169) (4.22,0.02283) (4.24,0.02435) (4.26,0.0261) (4.28,0.02857) (4.3,0.03296) (4.32,0.04109) (4.34,0.05528) (4.36,0.07787) (4.38,0.111) (4.4,0.154) (4.42,0.207) (4.44,0.266) (4.46,0.324) (4.48,0.375) (4.5,0.412) (4.52,0.429) (4.54,0.423) (4.56,0.396) (4.58,0.353) (4.6,0.301) (4.62,0.247) (4.64,0.2) (4.66,0.165) (4.68,0.144) (4.7,0.14) (4.72,0.149) (4.74,0.169) (4.76,0.197) (4.78,0.227) (4.8,0.256) (4.82,0.281) (4.84,0.298) (4.86,0.308) (4.88,0.309) (4.9,0.303) (4.92,0.29) (4.94,0.272) (4.96,0.253) (4.98,0.233) (5,0.216)};
+\addplot[color=ink2,line width=0.9pt] coordinates {(1,0) (1.02,0) (1.04,0) (1.06,0) (1.08,0) (1.1,0) (1.12,0) (1.14,0) (1.16,0) (1.18,0) (1.2,0) (1.22,0) (1.24,0) (1.26,0) (1.28,0) (1.3,0) (1.32,0) (1.34,0) (1.36,0) (1.38,0) (1.4,0) (1.42,0) (1.44,0) (1.46,0) (1.48,0) (1.5,0) (1.52,0) (1.54,0) (1.56,0) (1.58,0) (1.6,0) (1.62,0) (1.64,0) (1.66,0) (1.68,0) (1.7,0) (1.72,0) (1.74,0) (1.76,0) (1.78,0) (1.8,0) (1.82,0) (1.84,0) (1.86,0) (1.88,0) (1.9,0.00002) (1.92,0.00008) (1.94,0.00023) (1.96,0.00059) (1.98,0.00142) (2,0.00321) (2.02,0.00697) (2.04,0.01423) (2.06,0.02754) (2.08,0.05039) (2.1,0.08725) (2.12,0.143) (2.14,0.221) (2.16,0.324) (2.18,0.45) (2.2,0.59) (2.22,0.731) (2.24,0.858) (2.26,0.952) (2.28,1) (2.3,0.993) (2.32,0.933) (2.34,0.829) (2.36,0.697) (2.38,0.555) (2.4,0.418) (2.42,0.298) (2.44,0.202) (2.46,0.131) (2.48,0.08374) (2.5,0.05637) (2.52,0.04509) (2.54,0.04667) (2.56,0.05854) (2.58,0.07861) (2.6,0.105) (2.62,0.134) (2.64,0.163) (2.66,0.188) (2.68,0.205) (2.7,0.211) (2.72,0.206) (2.74,0.191) (2.76,0.167) (2.78,0.14) (2.8,0.113) (2.82,0.09062) (2.84,0.07601) (2.86,0.07217) (2.88,0.08118) (2.9,0.104) (2.92,0.142) (2.94,0.194) (2.96,0.256) (2.98,0.324) (3,0.39) (3.02,0.447) (3.04,0.486) (3.06,0.502) (3.08,0.491) (3.1,0.456) (3.12,0.401) (3.14,0.334) (3.16,0.264) (3.18,0.198) (3.2,0.14) (3.22,0.09474) (3.24,0.06135) (3.26,0.03918) (3.28,0.02653) (3.3,0.02169) (3.32,0.02336) (3.34,0.03064) (3.36,0.04287) (3.38,0.05922) (3.4,0.0785) (3.42,0.09888) (3.44,0.118) (3.46,0.133) (3.48,0.142) (3.5,0.144) (3.52,0.138) (3.54,0.125) (3.56,0.107) (3.58,0.08678) (3.6,0.0668) (3.62,0.04904) (3.64,0.03491) (3.66,0.0252) (3.68,0.02032) (3.7,0.02063) (3.72,0.02659) (3.74,0.0389) (3.76,0.05831) (3.78,0.08547) (3.8,0.12) (3.82,0.162) (3.84,0.209) (3.86,0.256) (3.88,0.301) (3.9,0.338) (3.92,0.363) (3.94,0.373) (3.96,0.367) (3.98,0.347) (4,0.316) (4.02,0.28) (4.04,0.244) (4.06,0.215) (4.08,0.196) (4.1,0.191) (4.12,0.199) (4.14,0.216) (4.16,0.239) (4.18,0.264) (4.2,0.285) (4.22,0.3) (4.24,0.311) (4.26,0.318) (4.28,0.325) (4.3,0.333) (4.32,0.344) (4.34,0.355) (4.36,0.365) (4.38,0.369) (4.4,0.365) (4.42,0.35) (4.44,0.326) (4.46,0.294) (4.48,0.256) (4.5,0.217) (4.52,0.178) (4.54,0.142) (4.56,0.11) (4.58,0.08325) (4.6,0.06254) (4.62,0.04794) (4.64,0.03949) (4.66,0.03702) (4.68,0.04006) (4.7,0.04807) (4.72,0.06021) (4.74,0.07565) (4.76,0.0935) (4.78,0.113) (4.8,0.133) (4.82,0.153) (4.84,0.172) (4.86,0.19) (4.88,0.204) (4.9,0.214) (4.92,0.219) (4.94,0.219) (4.96,0.216) (4.98,0.212) (5,0.207)};
+\addplot[color=ink3,line width=0.9pt] coordinates {(1,0) (1.02,0) (1.04,0) (1.06,0) (1.08,0) (1.1,0) (1.12,0) (1.14,0) (1.16,0) (1.18,0) (1.2,0) (1.22,0) (1.24,0) (1.26,0) (1.28,0) (1.3,0) (1.32,0) (1.34,0) (1.36,0) (1.38,0) (1.4,0) (1.42,0) (1.44,0) (1.46,0) (1.48,0) (1.5,0) (1.52,0) (1.54,0) (1.56,0) (1.58,0) (1.6,0) (1.62,0) (1.64,0) (1.66,0) (1.68,0) (1.7,0) (1.72,0) (1.74,0) (1.76,0) (1.78,0.00002) (1.8,0.00006) (1.82,0.00017) (1.84,0.00044) (1.86,0.00111) (1.88,0.00257) (1.9,0.00566) (1.92,0.01174) (1.94,0.02307) (1.96,0.04285) (1.98,0.07534) (2,0.125) (2.02,0.197) (2.04,0.293) (2.06,0.413) (2.08,0.55) (2.1,0.692) (2.12,0.825) (2.14,0.93) (2.16,0.991) (2.18,1) (2.2,0.954) (2.22,0.861) (2.24,0.735) (2.26,0.594) (2.28,0.454) (2.3,0.328) (2.32,0.225) (2.34,0.146) (2.36,0.09015) (2.38,0.05362) (2.4,0.03183) (2.42,0.02078) (2.44,0.01749) (2.46,0.02033) (2.48,0.02876) (2.5,0.04307) (2.52,0.06394) (2.54,0.09214) (2.56,0.128) (2.58,0.172) (2.6,0.223) (2.62,0.28) (2.64,0.34) (2.66,0.402) (2.68,0.461) (2.7,0.513) (2.72,0.554) (2.74,0.58) (2.76,0.586) (2.78,0.572) (2.8,0.54) (2.82,0.493) (2.84,0.437) (2.86,0.379) (2.88,0.325) (2.9,0.276) (2.92,0.234) (2.94,0.199) (2.96,0.168) (2.98,0.141) (3,0.116) (3.02,0.0932) (3.04,0.07296) (3.06,0.05586) (3.08,0.04244) (3.1,0.03305) (3.12,0.02784) (3.14,0.0268) (3.16,0.02983) (3.18,0.03676) (3.2,0.04732) (3.22,0.06111) (3.24,0.07763) (3.26,0.09628) (3.28,0.117) (3.3,0.138) (3.32,0.161) (3.34,0.184) (3.36,0.207) (3.38,0.229) (3.4,0.249) (3.42,0.263) (3.44,0.27) (3.46,0.268) (3.48,0.258) (3.5,0.24) (3.52,0.218) (3.54,0.194) (3.56,0.171) (3.58,0.15) (3.6,0.133) (3.62,0.119) (3.64,0.107) (3.66,0.09915) (3.68,0.0939) (3.7,0.09196) (3.72,0.0934) (3.74,0.09778) (3.76,0.104) (3.78,0.111) (3.8,0.116) (3.82,0.118) (3.84,0.118) (3.86,0.115) (3.88,0.112) (3.9,0.112) (3.92,0.116) (3.94,0.128) (3.96,0.148) (3.98,0.177) (4,0.213) (4.02,0.253) (4.04,0.293) (4.06,0.329) (4.08,0.356) (4.1,0.372) (4.12,0.377) (4.14,0.371) (4.16,0.358) (4.18,0.344) (4.2,0.333) (4.22,0.33) (4.24,0.336) (4.26,0.352) (4.28,0.373) (4.3,0.395) (4.32,0.412) (4.34,0.422) (4.36,0.42) (4.38,0.406) (4.4,0.382) (4.42,0.349) (4.44,0.31) (4.46,0.27) (4.48,0.23) (4.5,0.194) (4.52,0.163) (4.54,0.138) (4.56,0.12) (4.58,0.107) (4.6,0.09843) (4.62,0.09384) (4.64,0.09175) (4.66,0.09111) (4.68,0.09122) (4.7,0.09161) (4.72,0.09211) (4.74,0.0927) (4.76,0.09362) (4.78,0.0953) (4.8,0.09846) (4.82,0.104) (4.84,0.113) (4.86,0.128) (4.88,0.148) (4.9,0.174) (4.92,0.204) (4.94,0.238) (4.96,0.271) (4.98,0.299) (5,0.319)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink0] coordinates {(4.066,1.08)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink1] coordinates {(3.493,1.08)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink2] coordinates {(3.171,1.08)};
+\addplot[only marks,mark=*,mark size=2.5pt,color=ink3] coordinates {(2.988,1.08)};
+\end{axis}\end{tikzpicture}
+
+{\footnotesize \textcolor{ink0}{\rule[0.5ex]{1.1em}{1.1pt}}~$\alpha$-2T\quad \textcolor{ink1}{\rule[0.5ex]{1.1em}{1.1pt}}~$\alpha$-3T\quad \textcolor{ink2}{\rule[0.5ex]{1.1em}{1.1pt}}~$\alpha$-4T\quad \textcolor{ink3}{\rule[0.5ex]{1.1em}{1.1pt}}~$\alpha$-5T}\end{minipage}
+\caption{Absorción calculada con K = 1,75. Oligoacenos. Los puntos de arriba son el último pico medido de cada molécula. $\alpha$-Oligotiofenos. Los puntos de arriba son el último pico medido de cada molécula.}
+\end{figure}
+
+El color va hacia el rojo cuando la molécula crece, como en las Figs. 4 y 5 del artículo. Pero no son las curvas medidas. Los picos quedan desplazados hacia energías menores. También faltan las ondulaciones del antraceno y del tetraceno, porque vienen de las vibraciones de la molécula, que no entran en esta cuenta.
+
+\section{El código}
+
+Un programa corto, con la molécula entera escrita átomo por átomo:
+
+\begin{footnotesize}\begin{verbatim}
+# organic-short.velo - one molecule from its atoms to its gap and its color
+#   velo run --release papers/organic-short.velo
+use tightbinding as tb
+
+# 1. the molecule: 2,2'-bithiophene, atom by atom, in angstrom
+let bithiophene = {
+  cell: [[40, 0, 0], [0, 40, 0], [0, 0, 40]], pbc: [false, false, false],
+  atoms: [
+    ["C", 1.622, -0.988, 0], ["C", 2.957, -0.543, 0], ["C", 3.061, 0.811, 0],
+    ["S", 1.524, 1.579, 0], ["C", 0.713, 0.037, 0], ["C", -0.713, -0.037, 0],
+    ["C", -1.622, 0.988, 0], ["C", -2.957, 0.543, 0], ["C", -3.061, -0.811, 0],
+    ["S", -1.524, -1.579, 0], ["H", 1.33, -2.024, 0], ["H", 3.803, -1.206, 0],
+    ["H", 3.948, 1.412, 0], ["H", -1.33, 2.024, 0], ["H", -3.803, 1.206, 0],
+    ["H", -3.948, -1.412, 0]
+  ]
+}
+
+# 2. the model: orbitals s and p of each element, from the table of the library
+let run = async (K) => {
+  return await tb.study({
+    model: {use: "extended-huckel", integrals: {from: "orbitals", K: K, weighted: true}},
+    structure: bithiophene,
+    study: {optics: {on: true, axes: [0, 1, 2], max: 6.0}}
+  }, tb.local_pool())
+}
+
+# 3. the gap as the model comes (K = 1.75) and with K = 1.9. Measured by Costa et al.: 3.50 eV
+for K in [1.75, 1.9] {
+  let r = await run(K)
+  print("K =", K, " gap =", r.gap.value.toFixed(2), "eV") }
+
+# 4. the first color it absorbs, with light along the molecule
+let r = await run(1.75)
+let light = r.optics.axes[0]
+let top = Math.max(...light.sigma)
+let first = light.sigma.findIndex((x, i) => x > top / 5 and x > light.sigma[i + 1])
+let e = light.omegas[first]
+print("first peak:", e.toFixed(2), "eV, or", (1240 / e).toFixed(0), "nm")
+
+# Another molecule: tb.read_structure(text) reads an XYZ file, like those of papers/molecules
+\end{verbatim}\end{footnotesize}
+
+\begin{quote}\footnotesize En la IDE: \textbf{Nuevo > Antraceno}, \textbf{Tertiofeno} o \textbf{Alq3}, y luego \textbf{Correr}. Para otra molécula, abra un archivo XYZ en \textbf{Estructura > Archivos} y elija \textbf{Any element, from its orbitals (extended Hückel)} en \textbf{Modelo}.\end{quote}
+
+El programa que hizo todos los números de la página es \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/organic.velo}{papers/organic.velo}.
+
+\section{Lo que esta comparación muestra y lo que no}
+
+\begin{itemize}
+\item \textbf{Muestra} que un modelo general, sin ningún ajuste, ordena bien las moléculas de una misma familia.
+\item \textbf{Muestra} que el tamaño de la molécula, la forma $\alpha$ o $\beta$ y la torsión quedan bien descritos.
+\item \textbf{No muestra} que el modelo dé el gap de una molécula nueva. Un error de 0,6 eV es la diferencia entre absorber luz azul y absorber luz amarilla.
+\item \textbf{No sirve} para comparar metales, ni para grupos que atraen mucha carga, como el nitro.
+\item \textbf{Para un valor fiable}, use DFT dependiente del tiempo o la medida.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{costa2016} J. C. S. Costa, R. J. S. Taveira, C. F. R. A. C. Lima, A. Mendes \& L. M. N. B. F. Santos. Optical band gaps of organic semiconductor materials. \emph{Opt. Mater.} \textbf{58}, 51 (2016). \href{https://doi.org/10.1016/j.optmat.2016.03.041}{doi:10.1016/j.optmat.2016.03.041}
+\bibitem{hoffmann1963} R. Hoffmann. An Extended Hückel Theory. I. Hydrocarbons. \emph{J. Chem. Phys.} \textbf{39}, 1397 (1963). \href{https://doi.org/10.1063/1.1734456}{doi:10.1063/1.1734456}
+\bibitem{bannwarth2019} C. Bannwarth, S. Ehlert \& S. Grimme. GFN2-xTB—An Accurate and Broadly Parametrized Self-Consistent Tight-Binding Quantum Chemical Method with Multipole Electrostatics and Density-Dependent Dispersion Contributions. \emph{J. Chem. Theory Comput.} \textbf{15}, 1652 (2019). \href{https://doi.org/10.1021/acs.jctc.8b01176}{doi:10.1021/acs.jctc.8b01176}
+\bibitem{wolfsberg1952} M. Wolfsberg \& L. Helmholz. The Spectra and Electronic Structure of the Tetrahedral Ions MnO\textsubscript{4}\textsuperscript{$-$}, CrO\textsubscript{4}\textsuperscript{2$-$}, and ClO\textsubscript{4}\textsuperscript{$-$}. \emph{J. Chem. Phys.} \textbf{20}, 837 (1952). \href{https://doi.org/10.1063/1.1700580}{doi:10.1063/1.1700580}
+\bibitem{ammeter1978} J. H. Ammeter, H.-B. Bürgi, J. C. Thibeault \& R. Hoffmann. Counterintuitive Orbital Mixing in Semiempirical and ab Initio Molecular Orbital Calculations. \emph{J. Am. Chem. Soc.} \textbf{100}, 3686 (1978). \href{https://doi.org/10.1021/ja00480a005}{doi:10.1021/ja00480a005}
+\bibitem{bredas2014} J.-L. Bredas. Mind the gap!. \emph{Mater. Horiz.} \textbf{1}, 17 (2014). \href{https://doi.org/10.1039/C3MH00098B}{doi:10.1039/C3MH00098B}
+\bibitem{becke1993} A. D. Becke. Density-functional thermochemistry. III. The role of exact exchange. \emph{J. Chem. Phys.} \textbf{98}, 5648 (1993). \href{https://doi.org/10.1063/1.464913}{doi:10.1063/1.464913}
+\end{thebibliography}
+\end{document}

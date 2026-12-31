@@ -24,8 +24,8 @@ main.doc p code,main.doc li code\{font-size:.92em;background:var(--face);border:
 </style>"""
 # the few words inside equations
 let WORDS = {
-  pt: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(camada \}"], ["\\text\{or\}", "\\text\{ou\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{célula\}\}"], ["\\text\{out\}", "\\text\{sai\}"], ["\\text\{with spin\}", "\\text\{com spin\}"], ["\\text\{without spin\}", "\\text\{sem spin\}"], ["\\text\{atom\}", "\\text\{átomo\}"], ["\\text\{left\}", "\\text\{esquerda\}"], ["\\text\{right\}", "\\text\{direita\}"]],
-  es: [["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(capa \}"], ["\\text\{or\}", "\\text\{o\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{celda\}\}"], ["\\text\{out\}", "\\text\{sale\}"], ["\\text\{with spin\}", "\\text\{con espín\}"], ["\\text\{without spin\}", "\\text\{sin espín\}"], ["\\text\{atom\}", "\\text\{átomo\}"], ["\\text\{left\}", "\\text\{izquierda\}"], ["\\text\{right\}", "\\text\{derecha\}"]]
+  pt: [["\\text\{level \}", "\\text\{nível \}"], ["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(camada \}"], ["\\text\{or\}", "\\text\{ou\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{célula\}\}"], ["\\text\{out\}", "\\text\{sai\}"], ["\\text\{with spin\}", "\\text\{com spin\}"], ["\\text\{without spin\}", "\\text\{sem spin\}"], ["\\text\{atom\}", "\\text\{átomo\}"], ["\\text\{left\}", "\\text\{esquerda\}"], ["\\text\{right\}", "\\text\{direita\}"]],
+  es: [["\\text\{level \}", "\\text\{nivel \}"], ["\\text\{constant:\}", "\\text\{constante:\}"], ["\\text\{exponential:\}", "\\text\{exponencial:\}"], ["\\text\{polynomial:\}", "\\text\{polinomial:\}"], ["\\text\{(shell \}", "\\text\{(capa \}"], ["\\text\{or\}", "\\text\{o\}"], ["A_\{\\text\{cell\}\}", "A_\{\\text\{celda\}\}"], ["\\text\{out\}", "\\text\{sale\}"], ["\\text\{with spin\}", "\\text\{con espín\}"], ["\\text\{without spin\}", "\\text\{sin espín\}"], ["\\text\{atom\}", "\\text\{átomo\}"], ["\\text\{left\}", "\\text\{izquierda\}"], ["\\text\{right\}", "\\text\{derecha\}"]]
 }
 pub fn load(name, lang, numbers = {}) {
   let eqs = {}
@@ -88,7 +88,7 @@ pub fn to_html(p, parts) {
 
 # ---------- LaTeX ----------
 let INK = ["1B7F6E", "C4561D", "2F6FB3", "8A5BB5", "B8860B", "B03A5B", "4C4C4C"]
-let SIGNS = [["β", "$\\beta$"], ["χ", "$\\chi$"], ["¹", "\\textsuperscript\{1\}"], ["°", "$^\\circ$"], ["₋", "\\textsubscript\{$-$\}"], ["μ", "$\\mu$"], ["π", "$\\pi$"], ["σ", "$\\sigma$"], ["²", "\\textsuperscript\{2\}"], ["³", "\\textsuperscript\{3\}"], ["⁵", "\\textsuperscript\{5\}"], ["⁷", "\\textsuperscript\{7\}"], ["⁻⁻", "\\textsuperscript\{2$-$\}"], ["⁻", "\\textsuperscript\{$-$\}"], ["·", "$\\cdot$"], ["Å", "\\AA\{\}"], ["−", "$-$"], ["×", "$\\times$"], ["′", "$^\\prime$"], ["≈", "$\\approx$"], ["±", "$\\pm$"], ["Γ", "$\\Gamma$"], ["“", "``"], ["”", "''"], ["∝", "$\\propto$"], ["γ", "$\\gamma$"]] + Array.from("₀₁₂₃₄₅₆₇₈₉").map((x, i) => [x, "\\textsubscript\{{i}\}"])
+let SIGNS = [["ħ", "$\\hbar$"], ["ω", "$\\omega$"], ["α", "$\\alpha$"], ["β", "$\\beta$"], ["χ", "$\\chi$"], ["¹", "\\textsuperscript\{1\}"], ["°", "$^\\circ$"], ["₋", "\\textsubscript\{$-$\}"], ["μ", "$\\mu$"], ["π", "$\\pi$"], ["σ", "$\\sigma$"], ["²", "\\textsuperscript\{2\}"], ["³", "\\textsuperscript\{3\}"], ["⁵", "\\textsuperscript\{5\}"], ["⁷", "\\textsuperscript\{7\}"], ["⁻⁻", "\\textsuperscript\{2$-$\}"], ["⁻", "\\textsuperscript\{$-$\}"], ["·", "$\\cdot$"], ["Å", "\\AA\{\}"], ["−", "$-$"], ["×", "$\\times$"], ["′", "$^\\prime$"], ["≈", "$\\approx$"], ["±", "$\\pm$"], ["Γ", "$\\Gamma$"], ["“", "``"], ["”", "''"], ["∝", "$\\propto$"], ["γ", "$\\gamma$"]] + Array.from("₀₁₂₃₄₅₆₇₈₉").map((x, i) => [x, "\\textsubscript\{{i}\}"])
 fn plain(s) { var x = str(s).replace(RegExp("\"([^\"]*)\"", "g"), "“$1”").replace(RegExp("[&%#_\{\}]", "g"), "\\$&").replaceAll("^", "\\^\{\}").replaceAll("~", "\\~\{\}")
   for q in SIGNS { x = x.replaceAll(q[0], q[1]) }
   return x }
@@ -99,7 +99,7 @@ fn tex_inline(text, p, root) {
   var s = text.replace(RegExp("`([^`]+)`", "g"), (_, x) => keep("\\texttt\{{plain(x)}\}")).replace(RegExp("\\$([^$]+)\\$", "g"), (_, x) => keep("${x}$"))
   s = s.replace(RegExp("\\(eq:([\\w-]+)\\)", "g"), (_, e) => keep("\\eqref\{eq:{e}\}")).replace(RegExp(" ?\\[@([\\w,]+)\\]", "g"), (_, k) => { for q in k.split(",") { number_of(p, q) }
     return keep("~\\cite\{{k}\}") })
-  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{to.replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words).replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")}\}"))
+  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{to.replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words).replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")}\}"))
   s = plain(s)
   s = s.replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")
   while s.includes("\u0001") { s = s.replace(RegExp("\u0001(\\d+)\u0002", "g"), (_, i) => kept[Number(i)]) }

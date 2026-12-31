@@ -1,0 +1,59 @@
+# The molecules of J. C. S. Costa et al., Opt. Mater. 58, 51 (2016), with the extended Hückel model that comes with the
+# library. No parameter is fitted and no line of the library was changed for them.
+#   velo run --release papers/organic.velo            every part (about a minute)
+#   velo run --release papers/organic.velo molecules  one part: molecules, setting
+# Each part writes papers/data/organic-NAME.json. papers/data/organic-read.json holds the values of Tables 2 to 5 of the
+# paper: optical gap, DFT gap (eV) and the last absorption peak (nm). papers/molecules has the shapes, relaxed by us.
+use fs
+use "../src/tb/tightbinding" as tb
+
+let READ = JSON.parse(fs.read("papers/data/organic-read.json"))
+let P = tb.local_pool()
+let short = (x, d = 4) => Number(x.toFixed(d))
+fn molecule(file) = tb.read_structure(fs.read("papers/molecules/{file}.xyz"), file)
+fn atoms_of(s) = Array.from({length: s.count()}, (_, i) => [s.el[i], ...Array.from(s.at(i))])
+# highest filled level, lowest empty one
+fn gap_of(s, model) {
+  let sys = tb.assemble(s, model)
+  let e = Array.from(tb.levels_at(sys, [0, 0, 0], 0, false, false).e).sort((a, b) => a - b)
+  let filled = Math.round(s.el.reduce((q, el) => q + model.species[el].electrons, 0) / 2)
+  return e[filled] - e[filled - 1]
+}
+# the atoms of the nitro groups: a nitrogen with two oxygens at 1.3 Å or less
+fn nitro(s) {
+  let near = (i, el) => s.el.map((_, j) => j).filter(j => s.el[j] == el and Math.hypot(...[0, 1, 2].map(a => s.at(i)[a] - s.at(j)[a])) < 1.3)
+  return s.el.map((_, i) => i).filter(i => s.el[i] == "N" and near(i, "O").length == 2).flatMap(i => [i] + near(i, "O"))
+}
+let part = {
+  molecules: async () => {
+    let out = []
+    for m in READ {
+      let s = molecule(m.file)
+      let cell = {cell: [[60, 0, 0], [0, 60, 0], [0, 0, 60]], pbc: [false, false, false], atoms: atoms_of(s)}
+      let R = await tb.study({name: m.name, model: "extended-huckel", structure: cell, solver: {kind: "dense"}, study: {dos: false, charges: false, transport: false, energy: false, states: {on: true, at: "edges", count: 1}, optics: {on: true, axes: [0, 1, 2], max: 6.0, points: 301, width: 0.12}}}, P)
+      let on = (name, list) => { let w = R.states.find(x => x.name == name).w
+        return short(list.reduce((a, i) => a + w[i], 0.0), 3) }
+      let metal = [0].filter(i => ["Al", "Ga", "In"].includes(s.el[i]) or s.el.some(e => ["Al", "Ga", "In"].includes(e))).map(_ => s.el.findIndex(e => ["Al", "Ga", "In"].includes(e)))
+      let light = Array.from(R.optics.axes[0].sigma, (x, i) => x + R.optics.axes[1].sigma[i] + R.optics.axes[2].sigma[i])
+      let row = {file: m.file, atoms: s.count(), orbitals: R.plan.orbitals, gap: short(R.gap.value), nitro: on("CB", nitro(s)), metal: [on("VB", metal), on("CB", metal)]}
+      if ["acenes", "thiophenes"].includes(m.family) {
+        row.light = light.map(x => short(x, 3))
+        row.stretched = m.family == "acenes" ? short((await tb.study({model: "graphene-pz-strain", structure: cell, study: {dos: false, charges: false, transport: false, energy: false, states: false, optics: false}}, P)).gap.value) : nil }
+      out.push(row)
+      print(m.name, row.orbitals, row.gap.toFixed(3), row.nitro, row.metal.join(" "), row.stretched ?? "")
+    }
+    return {energies: Array.from({length: 301}, (_, i) => short(i * 0.02)), rows: out}
+  },
+  # one number of the model, K, changed for every molecule
+  setting: async () => {
+    let Ks = [1.75, 1.8, 1.85, 1.9, 1.95, 2.0, 2.1, 2.2]
+    let gaps = READ.map(_ => [])
+    for K in Ks {
+      let model = tb.model_of({use: "extended-huckel", integrals: {from: "orbitals", K: K, weighted: true}})
+      for i, m in READ { gaps[i].push(short(gap_of(molecule(m.file), model))) }
+      print("K", K)
+    }
+    return {K: Ks, gaps: gaps}
+  }
+}
+for name in argv.length > 0 ? argv : keys(part) { fs.write("papers/data/organic-{name}.json", JSON.stringify(await part[name]())) }

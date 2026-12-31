@@ -1,0 +1,293 @@
+[
+{
+"file": "8-hq",
+"name": "8-Hq",
+"family": "quinolinates",
+"gap": 3.38,
+"film": null,
+"dft": 4.36,
+"peak": 288
+},
+{
+"file": "al-q",
+"name": "Alq₃",
+"family": "quinolinates",
+"gap": 2.79,
+"film": [
+2.75,
+0.04
+],
+"dft": 3.07,
+"peak": 387
+},
+{
+"file": "ga-q",
+"name": "Gaq₃",
+"family": "quinolinates",
+"gap": 2.76,
+"film": [
+2.68,
+0.14
+],
+"dft": 3.14,
+"peak": 394
+},
+{
+"file": "in-q",
+"name": "Inq₃",
+"family": "quinolinates",
+"gap": 2.74,
+"film": null,
+"dft": 3.28,
+"peak": 395
+},
+{
+"file": "al-qno2",
+"name": "Al(qNO₂)₃",
+"family": "quinolinates",
+"gap": 2.81,
+"film": null,
+"dft": 3.01,
+"peak": 413
+},
+{
+"file": "al-qcl",
+"name": "Al(qCl)₃",
+"family": "quinolinates",
+"gap": 2.7,
+"film": null,
+"dft": 3.0,
+"peak": 397
+},
+{
+"file": "al-qbr",
+"name": "Al(qBr)₃",
+"family": "quinolinates",
+"gap": 2.83,
+"film": null,
+"dft": 3.04,
+"peak": 383
+},
+{
+"file": "in-qno2",
+"name": "In(qNO₂)₃",
+"family": "quinolinates",
+"gap": 2.72,
+"film": null,
+"dft": 3.3,
+"peak": 422
+},
+{
+"file": "in-qcl",
+"name": "In(qCl)₃",
+"family": "quinolinates",
+"gap": 2.64,
+"film": null,
+"dft": 3.31,
+"peak": 401
+},
+{
+"file": "in-qbr",
+"name": "In(qBr)₃",
+"family": "quinolinates",
+"gap": 2.75,
+"film": null,
+"dft": 3.32,
+"peak": 390
+},
+{
+"file": "ddp",
+"name": "DDP",
+"family": "amines",
+"gap": 3.19,
+"film": null,
+"dft": 3.97,
+"peak": 315
+},
+{
+"file": "p-ttp",
+"name": "p-TTP",
+"family": "amines",
+"gap": 3.19,
+"film": null,
+"dft": 3.91,
+"peak": 315
+},
+{
+"file": "tpb",
+"name": "TPB",
+"family": "amines",
+"gap": 3.11,
+"film": null,
+"dft": 3.92,
+"peak": 351
+},
+{
+"file": "tpd",
+"name": "TPD",
+"family": "amines",
+"gap": 3.11,
+"film": [
+3.17,
+0.09
+],
+"dft": 3.81,
+"peak": 353
+},
+{
+"file": "tdab",
+"name": "TDAB",
+"family": "amines",
+"gap": 3.31,
+"film": null,
+"dft": 4.12,
+"peak": 304
+},
+{
+"file": "m-mtdab",
+"name": "m-MTDAB",
+"family": "amines",
+"gap": 3.31,
+"film": null,
+"dft": 4.34,
+"peak": 305
+},
+{
+"file": "npb",
+"name": "NPB",
+"family": "amines",
+"gap": 2.99,
+"film": [
+3.06,
+0.06
+],
+"dft": null,
+"peak": 340
+},
+{
+"file": "a-npd",
+"name": "α-NPD",
+"family": "amines",
+"gap": 3.11,
+"film": null,
+"dft": null,
+"peak": 355
+},
+{
+"file": "naphthalene",
+"name": "Naphthalene",
+"family": "acenes",
+"gap": 4.14,
+"film": null,
+"dft": 4.75,
+"peak": 285
+},
+{
+"file": "anthracene",
+"name": "Anthracene",
+"family": "acenes",
+"gap": 3.2,
+"film": null,
+"dft": 3.58,
+"peak": 378
+},
+{
+"file": "tetracene",
+"name": "Tetracene",
+"family": "acenes",
+"gap": 2.54,
+"film": null,
+"dft": 2.75,
+"peak": 474
+},
+{
+"file": "rubrene",
+"name": "Rubrene",
+"family": "acenes",
+"gap": 2.2,
+"film": [
+2.26,
+0.05
+],
+"dft": null,
+"peak": 528
+},
+{
+"file": "pentacene",
+"name": "Pentacene",
+"family": "acenes",
+"gap": null,
+"film": [
+1.84,
+0.09
+],
+"dft": 2.19,
+"peak": null
+},
+{
+"file": "a-2t",
+"name": "α-2T",
+"family": "thiophenes",
+"gap": 3.5,
+"film": null,
+"dft": 4.33,
+"peak": 305
+},
+{
+"file": "b-2t",
+"name": "β-2T",
+"family": "thiophenes",
+"gap": 4.01,
+"film": null,
+"dft": 5.03,
+"peak": 263
+},
+{
+"file": "a-3t",
+"name": "α-3T",
+"family": "thiophenes",
+"gap": 2.99,
+"film": null,
+"dft": 3.58,
+"peak": 355
+},
+{
+"file": "b-3t",
+"name": "β-3T",
+"family": "thiophenes",
+"gap": 3.31,
+"film": null,
+"dft": 3.98,
+"peak": 328
+},
+{
+"file": "a-4t",
+"name": "α-4T",
+"family": "thiophenes",
+"gap": 2.7,
+"film": [
+2.8,
+0.11
+],
+"dft": 3.16,
+"peak": 391
+},
+{
+"file": "a-5t",
+"name": "α-5T",
+"family": "thiophenes",
+"gap": 2.52,
+"film": null,
+"dft": 2.91,
+"peak": 415
+},
+{
+"file": "a-6t",
+"name": "α-6T",
+"family": "thiophenes",
+"gap": null,
+"film": null,
+"dft": 2.74,
+"peak": null
+}
+]
