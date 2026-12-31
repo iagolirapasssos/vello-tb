@@ -77,6 +77,10 @@ let sheet = tb.build({
 print(sheet.count(), "atoms in the cell")
 \end{verbatim}\end{footnotesize}
 
+
+\noindent On a computer: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}penta-\allowbreak{}sheet.\allowbreak{}velo}. First, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{install VelloTB}.
+
+
 \section{What the work of 2020 did}
 
 According to the abstract, the authors built a model with parameters fitted to first-principles calculations. They compared it with earlier models, added neighbours further away and tested how the on-site energies, the hoppings and the overlap change the bands. They chose a set that repeats the bands near the Fermi level and used it with a vertical electric field. Two results stand out: the field changes the gap a lot, and the intrinsic Seebeck coefficient is about 67 times that of graphene.
@@ -217,7 +221,7 @@ Bands and gap (section 4) & \textbf{New > Penta-graphene} & Already set: Bands a
 Neighbours (section 5) & The same project & \textbf{Model > Range and basis > Radius}, with \emph{rc} from 2 to 6 \AA{}, one value at a time & The rest \\
 Without overlap (section 5) & The same project & Bands & \textbf{Model > Range and basis > Orbitals that overlap} \\
 Electric field (section 6) & The same project & \textbf{Study > Sweep of the gap: On}. In Options, \emph{Field along z (V/\AA{})}, from 0 to 2, step 0.5. For a single field, \textbf{Model > Fields and charge > Ez} & Density of states, to go faster \\
-Seebeck (section 7) & Only on the computer & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}penta.\allowbreak{}velo}. In the IDE, Conductance is for wires and ribbons, not for sheets & – \\
+Seebeck (section 7) & Only on the computer & \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}penta.\allowbreak{}velo}. In the IDE, Conductance is for wires and ribbons, not for sheets & – \\
 \bottomrule\end{tabularx}\end{center}
 
 Then press \textbf{Run}. The values of a paper go in through \textbf{Model > Hoppings > Paste values already calculated}.
@@ -236,6 +240,10 @@ for E in [0, 0.5, 1, 1.5, 2] {
   print("{E} V/A: {gap.toFixed(3)} eV")
 }
 \end{verbatim}\end{footnotesize}
+
+
+\noindent On a computer: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}penta-\allowbreak{}field.\allowbreak{}velo}. First, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{install VelloTB}.
+
 
 The program that made every number of this page is \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/penta.velo}{papers/penta.velo}.
 

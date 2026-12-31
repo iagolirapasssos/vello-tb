@@ -120,7 +120,7 @@ Then press **Run**. The plot of the light is in **Results**, in units of $e^2/4\
 
 @@ This program runs in the **VelloScript** tab of the IDE and on your computer.
 
-The program that made every number of the page is [papers/tmd.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/tmd.velo): `velo run --release papers/tmd.velo bands` and `velo run --release papers/tmd.velo light MoS2`.
+The program that made every number of the page is [papers/tmd.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/tmd.velo): `npx velo run --release papers/tmd.velo bands` and `npx velo run --release papers/tmd.velo light MoS2`.
 
 ## 10. What this comparison shows and what it does not
 

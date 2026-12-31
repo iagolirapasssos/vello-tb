@@ -102,7 +102,7 @@ Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line 
 | Neighbours (section 5) | The same project | **Model > Range and basis > Radius**, with *rc* from 2 to 6 Å, one value at a time | The rest |
 | Without overlap (section 5) | The same project | Bands | **Model > Range and basis > Orbitals that overlap** |
 | Electric field (section 6) | The same project | **Study > Sweep of the gap: On**. In Options, *Field along z (V/Å)*, from 0 to 2, step 0.5. For a single field, **Model > Fields and charge > Ez** | Density of states, to go faster |
-| Seebeck (section 7) | Only on the computer | `velo run --release papers/penta.velo`. In the IDE, Conductance is for wires and ribbons, not for sheets | – |
+| Seebeck (section 7) | Only on the computer | `npx velo run --release papers/penta.velo`. In the IDE, Conductance is for wires and ribbons, not for sheets | – |
 
 Then press **Run**. The values of a paper go in through **Model > Hoppings > Paste values already calculated**.
 

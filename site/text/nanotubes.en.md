@@ -191,7 +191,7 @@ Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line 
 | Gap against the field, Figs. 5 and 12 | **New > Gap of a tube against the field** | Already set: Sweep of the gap, *Magnetic field (T)*, from 0 to 2,600, step 100 | Zeeman, Light and Density of states are already off |
 | Field along the tube, section 11 | **New > Magnetic flux along a tube** | Already set: direction z, k·p to first order, Levels up to 3,000 T | Zeeman, Light and Density of states are already off |
 | The model of the paper in a tube of yours | **Structure > Shape > Nanotube** | **Model > Range and basis > Axes of the orbitals: no angles** | **Fields and charge > Zeeman splitting** |
-| Fig. 11 | Only on the computer | `velo run --release papers/ajiki.velo` | – |
+| Fig. 11 | Only on the computer | `npx velo run --release papers/ajiki.velo` | – |
 
 Step by step, for the first figures:
 

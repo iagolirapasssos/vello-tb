@@ -239,7 +239,7 @@ Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line 
 | The free atom (sections 6 and 7) | Either of the two | **Options > Wave of the electron that leaves: worked out from each atom** | The same |
 | The neighbours (section 8) | Either of the two | **Options > Scattering by the other atoms: once, by the first neighbours** | Go back to *none* to compare |
 | Another photon energy or map energy | Either of the two | **Options > Photon energy** and **Energy of the map** | The same |
-| Calibration curve and noise (sections 10 and 11) | Only on the computer | `velo run --release papers/arpes.velo gauge` and `velo run --release papers/arpes.velo pieces` | – |
+| Calibration curve and noise (sections 10 and 11) | Only on the computer | `npx velo run --release papers/arpes.velo gauge` and `npx velo run --release papers/arpes.velo pieces` | – |
 
 Then press **Run**. The bands as the detector sees them and the map are in **Results**.
 

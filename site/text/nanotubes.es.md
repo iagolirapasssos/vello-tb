@@ -191,7 +191,7 @@ Abra la [IDE](https://iagolirapasssos.github.io/vello-tb/) y siga la línea del 
 | Gap en función del campo, Figs. 5 y 12 | **Nuevo > Gap de un tubo por el campo** | Ya viene listo: Barrido del gap, *Campo magnético (T)*, de 0 a 2.600, paso 100 | Zeeman, Luz y Densidad de estados ya vienen desactivados |
 | Campo a lo largo del tubo, sección 11 | **Nuevo > Flujo magnético a lo largo de un tubo** | Ya viene listo: dirección z, k·p de primer orden, Niveles hasta 3.000 T | Zeeman, Luz y Densidad de estados ya vienen desactivados |
 | El modelo del artículo en un tubo suyo | **Estructura > Forma > Nanotubo** | **Modelo > Alcance y base > Ejes de los orbitales: sin ángulos** | **Campos y carga > Desdoblamiento Zeeman** |
-| Fig. 11 | Solo en el computador | `velo run --release papers/ajiki.velo` | – |
+| Fig. 11 | Solo en el computador | `npx velo run --release papers/ajiki.velo` | – |
 
 Paso a paso, para las primeras figuras:
 

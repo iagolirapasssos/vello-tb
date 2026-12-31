@@ -321,6 +321,10 @@ for i, w in light.omegas { if i % 50 == 0 {
     "  shift", current.sigma[i].toFixed(1), current.unit) } }
 \end{verbatim}\end{footnotesize}
 
+
+\noindent En el computador: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}light-\allowbreak{}short.\allowbreak{}velo}. Antes, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{instale VelloTB}.
+
+
 Lo mismo con un archivo de Wannier90, para correr en el computador:
 
 \begin{footnotesize}\begin{verbatim}
@@ -344,6 +348,10 @@ let r = await tb.study({
 }, tb.local_pool())
 print("gap", r.gap.value.toFixed(3), "eV")
 \end{verbatim}\end{footnotesize}
+
+
+\noindent En el computador: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}light-\allowbreak{}files.\allowbreak{}velo}. Antes, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{instale VelloTB}.
+
 
 Los siete modelos y las comparaciones están en \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/light.velo}{papers/light.velo}, el DFT en \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/light-gpaw.py}{papers/light-gpaw.py}, y los archivos de Wannier en \href{https://github.com/iagolirapasssos/vello-tb/tree/main/papers/wannier}{papers/wannier}.
 

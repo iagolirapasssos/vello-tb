@@ -1,5 +1,6 @@
 # text.velo - a page written as plain text: headings, lists, tables, **bold**, *slanted*, `code`, [links](address),
 # formulas between $ signs, and blocks of code with their colors. Formulas become HTML here, so the page needs no script.
+use fs
 use "./page" { esc }
 use js "katex" as katex_module
 
@@ -20,6 +21,13 @@ pub fn colored(code) {
   }
   out.push(esc(code.slice(at)))
   return out.join("")
+}
+# the line under a program that says how to run it on a computer, in Markdown; nothing for a program that is not in papers/
+pub fn on_computer(title, lang) {
+  if not title.endsWith(".velo") or not fs.exists("papers/{title}") { return "" }
+  let command = "`npx velo run --release papers/{title}`"
+  let at = "https://github.com/iagolirapasssos/vello-tb#run-it-on-your-computer"
+  return lang == "pt" ? "No computador: {command}. Antes, [instale o VelloTB]({at})." : lang == "es" ? "En el computador: {command}. Antes, [instale VelloTB]({at})." : "On a computer: {command}. First, [install VelloTB]({at})."
 }
 pub fn listing(code, title = "") = "<div class=\"listing\">{title == "" ? "" : "<p>{title}</p>"}<pre><code>{colored(code.trimEnd())}</code></pre></div>"
 

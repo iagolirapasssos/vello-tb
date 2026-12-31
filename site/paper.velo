@@ -5,7 +5,7 @@
 #   [[fig:name]], [[table:name]], [[references]], [[downloads]]   parts made by the page
 use fs
 use "./page" { t3, esc }
-use "./text" { from_text, formula, inline, listing }
+use "./text" { from_text, formula, inline, listing, on_computer }
 use "./refs" { work }
 use "../src/ide/plots" { svg_of }
 
@@ -64,6 +64,7 @@ pub fn html_figure(f, w, h, p) {
   let keys_ = (f.keys ?? []).map(k => "<span><i{k.at(2) == true ? " class=\"line\" style=\"border-color:var(--s{k[0] + 1})\"" : k.at(3) == true ? " style=\"background:var(--s{k[0] + 1});border-radius:50%\"" : " style=\"background:var(--s{k[0] + 1})\""}></i>{esc(k[1])}</span>").join("")
   return "<figure><h3>{esc(f.title)}</h3>{keys_ == "" ? "" : "<div class=\"keys\">{keys_}</div>"}{svg_of({title: f.title, lines: [], dots: []} + f.spec, {w: f.w ?? w, h: f.h ?? h})}{f.note == nil ? "" : "<p>{inline(with_numbers(f.note, p))}</p>"}</figure>"
 }
+fn title_of(parts, what) = (parts.code_title is str ? parts.code_title : (parts.code_title ?? {})[what]) ?? ""
 # parts: {figures: name => [figures], tables: name => rows, downloads: html, more: name => html}
 pub fn to_html(p, parts) {
   let place = {}
@@ -81,7 +82,9 @@ pub fn to_html(p, parts) {
       return "<div class=\"figs{kind_}\">{list.map(f => html_figure(f, w, h, p)).join("")}</div>" }
     if kind == "table" { let rows = parts.tables(what)
       return "<div class=\"tab words\"><table><tr>{rows[0].map(c => "<th>{inline(with_numbers(c, p))}</th>").join("")}</tr>{rows.slice(1).map(r => "<tr>{r.map(c => "<td>{inline(with_numbers(c, p))}</td>").join("")}</tr>").join("")}</table></div>" }
-    if kind == "code" { return listing(parts.code[what], (parts.code_title is str ? parts.code_title : (parts.code_title ?? {})[what]) ?? "") }
+    if kind == "code" { let title = title_of(parts, what)
+      let how = on_computer(title, p.lang)
+      return listing(parts.code[what], title) + (how == "" ? "" : "<p>{inline(how)}</p>") }
     return parts.more(name)
   }).replaceAll("\u0003", "[").replaceAll("\u0004", "]")
 }
@@ -159,7 +162,9 @@ pub fn to_latex(p, parts, about) {
         body.push("\\begin\{figure\}[htbp]\\centering\n{list.map(f => list.length == 1 ? tex_figure(f, true, p) : list.length > 2 ? "\\begin\{minipage\}[t]\{{list.length == 4 ? "0.49" : "0.325"}\\textwidth\}\\centering\{\\footnotesize {say(f.title)}\}\\par {tex_figure(f, false, p, list.length == 4 ? 0 : list.length > 12 ? 2.75 : 3.3)}\\end\{minipage\}" : "\\begin\{minipage\}[t]\{0.49\\textwidth\}\\centering {tex_figure(f, false, p)}\\end\{minipage\}").join("\\hfill\n")}\n\\caption\{{list[0].about == nil ? "" : say(list[0].about) + " "}{list.map(f => say(f.title) + "." + (f.note == nil ? "" : " " + say(f.note))).join(" ")}\}\n\\end\{figure\}") }
       else if kind == "table" { let rows = parts.tables(what)
         body.push("\\begin\{center\}\\small{rows[0].length > 5 ? "\\setlength\{\\tabcolsep\}\{3.5pt\}" : ""}\\begin\{tabularx\}\{\\textwidth\}\{@\{\}>\{\\raggedright\\arraybackslash\}X{rows[0].length > 4 ? (rows[0].join("").length > 80 ? ">\{\\raggedright\\arraybackslash\}p\{{(0.62 / (rows[0].length - 1)).toFixed(3)}\\textwidth\}" : "l").repeat(rows[0].length - 1) : (rows[0].map((_, q) => Math.max(...rows.map(r => r[q].length))).slice(1, -1).reduce((x, y) => x + y, 0) > 48 ? ">\{\\raggedright\\arraybackslash\}p\{0.21\\textwidth\}".repeat(rows[0].length - 1) : "l".repeat(rows[0].length - 2) + "p\{0.27\\textwidth\}")}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(1).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}") }
-      else if kind == "code" { body.push("\\begin\{footnotesize\}\\begin\{verbatim\}\n{parts.code[what].trimEnd().replaceAll("Å", "A").replaceAll("A√3", "A sqrt(3)").replaceAll("√", "sqrt ").replaceAll("π", "pi").replaceAll("σ", "sigma").replaceAll("ħ", "hbar").replaceAll("−", "-").replaceAll("μ", "u").replaceAll("é", "e").replaceAll("\t", "  ")}\n\\end\{verbatim\}\\end\{footnotesize\}") }
+      else if kind == "code" { body.push("\\begin\{footnotesize\}\\begin\{verbatim\}\n{parts.code[what].trimEnd().replaceAll("Å", "A").replaceAll("A√3", "A sqrt(3)").replaceAll("√", "sqrt ").replaceAll("π", "pi").replaceAll("σ", "sigma").replaceAll("ħ", "hbar").replaceAll("−", "-").replaceAll("μ", "u").replaceAll("é", "e").replaceAll("\t", "  ")}\n\\end\{verbatim\}\\end\{footnotesize\}")
+        let how = on_computer(title_of(parts, what), p.lang)
+        if how != "" { body.push("\n\\noindent " + say(how) + "\n") } }
       continue }
     if l.startsWith("# ") { title = l.slice(2)
       i += 1

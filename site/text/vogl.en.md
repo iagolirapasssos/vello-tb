@@ -127,7 +127,7 @@ GaAs with the numbers of the paper written by hand. Paste it into the **VelloScr
 
 [[code:short]]
 
-The program that made every number of this page, with the sixteen materials, is [papers/vogl.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/vogl.velo). It runs in a few seconds with `velo run --release papers/vogl.velo`.
+The program that made every number of this page, with the sixteen materials, is [papers/vogl.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/vogl.velo). It runs in a few seconds with `npx velo run --release papers/vogl.velo`.
 
 ## 11. What the model does not do
 

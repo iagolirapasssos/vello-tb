@@ -239,7 +239,7 @@ Abra a [IDE](https://iagolirapasssos.github.io/vello-tb/) e siga a linha do resu
 | O átomo livre (seções 6 e 7) | Qualquer um dos dois | **Opções > Onda do elétron que sai: calculada em cada átomo** | O mesmo |
 | Os vizinhos (seção 8) | Qualquer um dos dois | **Opções > Espalhamento nos outros átomos: uma vez, nos primeiros vizinhos** | Volte a *nenhum* para comparar |
 | Outra energia de fóton ou de mapa | Qualquer um dos dois | **Opções > Energia do fóton** e **Energia do mapa** | O mesmo |
-| Curva de calibração e ruído (seções 10 e 11) | Só no computador | `velo run --release papers/arpes.velo gauge` e `velo run --release papers/arpes.velo pieces` | – |
+| Curva de calibração e ruído (seções 10 e 11) | Só no computador | `npx velo run --release papers/arpes.velo gauge` e `npx velo run --release papers/arpes.velo pieces` | – |
 
 Depois aperte **Rodar**. As bandas como o detector as vê e o mapa ficam em **Resultados**.
 

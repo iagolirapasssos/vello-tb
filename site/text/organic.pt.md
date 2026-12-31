@@ -129,7 +129,7 @@ Abra a [IDE](https://iagolirapasssos.github.io/vello-tb/) e siga a linha do resu
 | As outras 27 moléculas | **Estrutura > Arquivos > Abrir XYZ, CIF, POSCAR**, com um arquivo de [papers/molecules](https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules). Em **Modelo > Escolher modelo**, *Any element, from its orbitals (extended Hückel)* | **Estudo > Luz: Sim**, com x, y e z marcados, e **Estados nos átomos: Sim** | **Energia total** |
 | Parte do nitro no primeiro nível vazio (seção 8) | Uma das moléculas com nitro, como acima | **Estados nos átomos**, vistos em Γ | O resto |
 | Gap com K = 1,9 (seção 9) | Qualquer uma delas | **Modelo > Hoppings > K**, com 1,9 | O resto |
-| Erro médio em função de K (seção 9) | Só no computador | `velo run --release papers/organic.velo setting` | – |
+| Erro médio em função de K (seção 9) | Só no computador | `npx velo run --release papers/organic.velo setting` | – |
 
 Depois aperte **Rodar**. O gap aparece no topo de **Resultados**.
 

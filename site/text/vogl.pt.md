@@ -127,7 +127,7 @@ O GaAs com os números do artigo escritos à mão. Cole na aba **VelloScript** d
 
 [[code:short]]
 
-O programa que fez todos os números desta página, com os dezesseis materiais, é [papers/vogl.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/vogl.velo). Ele roda em poucos segundos com `velo run --release papers/vogl.velo`.
+O programa que fez todos os números desta página, com os dezesseis materiais, é [papers/vogl.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/vogl.velo). Ele roda em poucos segundos com `npx velo run --release papers/vogl.velo`.
 
 ## 11. O que o modelo não faz
 

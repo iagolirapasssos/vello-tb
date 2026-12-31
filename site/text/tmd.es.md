@@ -120,7 +120,7 @@ Después pulse **Correr**. El gráfico de la luz está en **Resultados**, en uni
 
 @@ Este programa corre en la pestaña **VelloScript** de la IDE y en el computador.
 
-El programa que hizo todos los números de la página es [papers/tmd.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/tmd.velo): `velo run --release papers/tmd.velo bands` y `velo run --release papers/tmd.velo light MoS2`.
+El programa que hizo todos los números de la página es [papers/tmd.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/tmd.velo): `npx velo run --release papers/tmd.velo bands` y `npx velo run --release papers/tmd.velo light MoS2`.
 
 ## 10. Lo que esta comparación muestra y lo que no
 

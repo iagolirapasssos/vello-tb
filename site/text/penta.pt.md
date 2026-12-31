@@ -102,7 +102,7 @@ Abra a [IDE](https://iagolirapasssos.github.io/vello-tb/) e siga a linha do resu
 | Vizinhos (seção 5) | O mesmo projeto | **Modelo > Alcance e base > Raio de corte**, com *rc* de 2 a 6 Å, um valor de cada vez | O resto |
 | Sem overlap (seção 5) | O mesmo projeto | Bandas | **Modelo > Alcance e base > Orbitais com overlap** |
 | Campo elétrico (seção 6) | O mesmo projeto | **Estudo > Varredura do gap: Sim**. Em Opções, *Campo em z (V/Å)*, de 0 a 2, passo 0,5. Para um campo só, **Modelo > Campos e carga > Ez** | Densidade de estados, para ir mais rápido |
-| Seebeck (seção 7) | Só no computador | `velo run --release papers/penta.velo`. Na IDE, a Condutância é para fios e fitas, e não para folhas | – |
+| Seebeck (seção 7) | Só no computador | `npx velo run --release papers/penta.velo`. Na IDE, a Condutância é para fios e fitas, e não para folhas | – |
 
 Depois aperte **Rodar**. Os valores de um artigo entram em **Modelo > Hoppings > Colar valores já calculados**.
 

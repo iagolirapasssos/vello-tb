@@ -115,6 +115,10 @@ if argv.includes("show") {
 }
 \end{verbatim}\end{footnotesize}
 
+
+\noindent No computador: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes-\allowbreak{}graphene.\allowbreak{}velo}. Antes, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{instale o VelloTB}.
+
+
 \section{Quanto brilha cada estado}
 
 A amplitude soma o que sai de cada orbital. Se as ondas dos dois átomos chegam juntas, o estado brilha; se chegam opostas, ele some:
@@ -628,6 +632,10 @@ for e in [28, 36, 47, 60] {
   print(e, "eV:", ((s.i[0] - s.i[1]) / (s.i[0] + s.i[1])).toFixed(2)) }
 \end{verbatim}\end{footnotesize}
 
+
+\noindent No computador: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes-\allowbreak{}short.\allowbreak{}velo}. Antes, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{instale o VelloTB}.
+
+
 \begin{quote}\footnotesize Na IDE, abra \textbf{Estudo}, ligue \textbf{Fotoemissão (ARPES)} e rode. O resultado traz as bandas como o detector as vê e um mapa em uma energia. Fóton, luz, ângulos, onda e espalhamento ficam em \textbf{Opções}. Vem desligada, e sem ela nada muda nos outros estudos. No arquivo do projeto, é \texttt{study.\allowbreak{}arpes}.\end{quote}
 
 O programa que fez todos os números da página está em \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/arpes.velo}{papers/arpes.velo}.
@@ -643,7 +651,7 @@ Luz circular na zona inteira (seção 7) & \textbf{Novo > Luz circular no grafen
 O átomo livre (seções 6 e 7) & Qualquer um dos dois & \textbf{Opções > Onda do elétron que sai: calculada em cada átomo} & O mesmo \\
 Os vizinhos (seção 8) & Qualquer um dos dois & \textbf{Opções > Espalhamento nos outros átomos: uma vez, nos primeiros vizinhos} & Volte a \emph{nenhum} para comparar \\
 Outra energia de fóton ou de mapa & Qualquer um dos dois & \textbf{Opções > Energia do fóton} e \textbf{Energia do mapa} & O mesmo \\
-Curva de calibração e ruído (seções 10 e 11) & Só no computador & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo gauge} e \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo pieces} & – \\
+Curva de calibração e ruído (seções 10 e 11) & Só no computador & \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo gauge} e \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo pieces} & – \\
 \bottomrule\end{tabularx}\end{center}
 
 Depois aperte \textbf{Rodar}. As bandas como o detector as vê e o mapa ficam em \textbf{Resultados}.

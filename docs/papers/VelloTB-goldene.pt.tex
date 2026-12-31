@@ -109,6 +109,10 @@ fn ribbon(name, length, atoms) = tb.build({
 })
 \end{verbatim}\end{footnotesize}
 
+
+\noindent No computador: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}goldene-\allowbreak{}structures.\allowbreak{}velo}. Antes, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{instale o VelloTB}.
+
+
 \begin{quote}\footnotesize Na IDE, a aba \textbf{VelloScript} aceita este código, e \textbf{Novo projeto} já traz quatro destas estruturas. As geometrias são ideais: as posições relaxadas do artigo não estão publicadas em tabela.\end{quote}
 
 \section{O modelo}
@@ -562,6 +566,10 @@ for s in [goldene(), armchair(8), zigzag(4)] {
 }
 \end{verbatim}\end{footnotesize}
 
+
+\noindent No computador: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}goldene-\allowbreak{}bands.\allowbreak{}velo}. Antes, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{instale o VelloTB}.
+
+
 \section{Spin}
 
 O artigo encontra três fitas magnéticas: 5-Z, 8-Z e 13-Z. Para repetir isso, o modelo precisa de uma energia de troca. Foi acrescentada à biblioteca a forma de Stoner~\cite{stoner1938}, em que cada elétron sente o momento $m_i$ do seu átomo:
@@ -679,6 +687,10 @@ let magnetic = await tb.ground(tb.assemble(s, model, terms), how + {terms: terms
 print("moment of each atom (uB):", magnetic.moment.map(m => m.toFixed(2)).join(" "))
 print("E_mag = {((magnetic.energy.free - plain.energy.free) * 1000).toFixed(1)} meV")
 \end{verbatim}\end{footnotesize}
+
+
+\noindent No computador: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}goldene-\allowbreak{}spin.\allowbreak{}velo}. Antes, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{instale o VelloTB}.
+
 
 \begin{quote}\footnotesize Na IDE: \textbf{Modelo > Física a incluir > Hubbard U}, depois \textbf{Como age > Troca I no momento do átomo}. Vem desligada, e sem ela nada muda nos outros estudos.\end{quote}
 

@@ -292,7 +292,7 @@ Gap and absorption of one molecule (sections 4 to 6 and 10) & \textbf{New > Anth
 The other 27 molecules & \textbf{Structure > Files > Open XYZ, CIF, POSCAR}, with a file from \href{https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules}{papers/molecules}. In \textbf{Model > Choose a model}, \emph{Any element, from its orbitals (extended Hückel)} & \textbf{Study > Light: On}, with x, y and z marked, and \textbf{States on the atoms: On} & \textbf{Total energy} \\
 Share of the nitro groups in the first empty level (section 8) & One of the molecules with nitro, as above & \textbf{States on the atoms}, seen at $\Gamma$ & The rest \\
 Gap with K = 1.9 (section 9) & Any of them & \textbf{Model > Hoppings > K}, with 1.9 & The rest \\
-Mean error against K (section 9) & Only on the computer & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}organic.\allowbreak{}velo setting} & – \\
+Mean error against K (section 9) & Only on the computer & \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}organic.\allowbreak{}velo setting} & – \\
 \bottomrule\end{tabularx}\end{center}
 
 Then press \textbf{Run}. The gap appears at the top of \textbf{Results}.
@@ -343,6 +343,10 @@ print("first peak:", e.toFixed(2), "eV, or", (1240 / e).toFixed(0), "nm")
 
 # Another molecule: tb.read_structure(text) reads an XYZ file, like those of papers/molecules
 \end{verbatim}\end{footnotesize}
+
+
+\noindent On a computer: \texttt{npx velo run -{}-\allowbreak{}release papers/\allowbreak{}organic-\allowbreak{}short.\allowbreak{}velo}. First, \href{https://github.com/iagolirapasssos/vello-tb\#run-it-on-your-computer}{install VelloTB}.
+
 
 \begin{quote}\footnotesize In the IDE: \textbf{New > Anthracene}, \textbf{Terthiophene} or \textbf{Alq3}, then \textbf{Run}. For another molecule, open an XYZ file in \textbf{Structure > Files} and choose \textbf{Any element, from its orbitals (extended Hückel)} in \textbf{Model}.\end{quote}
 
