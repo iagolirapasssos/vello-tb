@@ -102,7 +102,7 @@ fn tex_inline(text, p, root) {
   var s = text.replace(RegExp("`([^`]+)`", "g"), (_, x) => keep("\\texttt\{{plain(x).replace(RegExp("([/.]|\\\\_|-)(?=[a-zA-Z0-9])", "g"), "$1\\allowbreak\{\}").replaceAll("--", "-\{\}-")}\}")).replace(RegExp("\\$([^$]+)\\$", "g"), (_, x) => keep("${x}$"))
   s = s.replace(RegExp("\\(eq:([\\w-]+)\\)", "g"), (_, e) => keep("\\eqref\{eq:{e}\}")).replace(RegExp(" ?\\[@([\\w,]+)\\]", "g"), (_, k) => { for q in k.split(",") { number_of(p, q) }
     return keep("~\\cite\{{k}\}") })
-  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{(to.startsWith("../") ? "https://iagolirapasssos.github.io/vello-tb/{to.replace(RegExp("^(\\.\\./)+"), "")}{p.lang == "en" ? "" : "{p.lang}/"}" : to).replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words).replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")}\}"))
+  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{(to.startsWith("../") ? "https://iagolirapasssos.github.io/vello-tb/{to.replace(RegExp("^(\\.\\./)+"), "")}" : to).replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words).replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")}\}"))
   s = plain(s)
   s = s.replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")
   while s.includes("\u0001") { s = s.replace(RegExp("\u0001(\\d+)\u0002", "g"), (_, i) => kept[Number(i)]) }

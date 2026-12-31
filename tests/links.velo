@@ -1,0 +1,27 @@
+# Every link of the built site must lead to a file or to a place in the page. Build first: velo run build.velo
+use fs
+use path
+use test
+
+fn pages(folder) {
+  let out = []
+  for name in fs.list(folder) { let at = "{folder}/{name}"
+    if fs.is_dir(at) { for x in pages(at) { out.push(x) } } else if name.endsWith(".html") { out.push(at) } }
+  return out
+}
+test.run("every link inside the site leads somewhere", fn() {
+  let lost = []
+  for file in pages("dist") {
+    let text = fs.read(file)
+    for m in Array.from(text.matchAll(RegExp("(?:href|src)=\"([^\"]*)\"", "g"))) {
+      let link = m[1]
+      if link == "" or RegExp("^(https?|data|mailto):").test(link) { continue }
+      let [to, place] = link.split("#")
+      if to == "" { if (place ?? "") != "" and not text.includes("id=\"{place}\"") { lost.push("{file}: {link}") }
+        continue }
+      let target = path.join(path.dir(file), to.split("?")[0])
+      if not fs.exists(target) or (fs.is_dir(target) and not fs.exists("{target}/index.html")) { lost.push("{file}: {link}") }
+    }
+  }
+  test.equal(lost, [])
+})

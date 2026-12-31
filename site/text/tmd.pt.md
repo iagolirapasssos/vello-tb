@@ -96,7 +96,7 @@ Conferimos a nossa altura de duas maneiras:
 
 O nosso primeiro degrau fica entre {{low}} e {{high}} $e^2/h$. É um pouco mais, como se espera quando as bandas não são cones perfeitos. O do artigo fica entre 0,1 e 0,4.
 
-**Com um DFT próprio.** Calculamos o MoS₂ com DFT, sem usar tight binding. Um pouco acima do gap a condutividade dá {{dft}} $e^2/h$, e o modelo dá {{sk}}, os dois sem spin-órbita. No artigo, depois do segundo degrau, ela fica em cerca de 0,9. Os detalhes estão em [outra página](../light/).
+**Com um DFT próprio.** Calculamos o MoS₂ com DFT, sem usar tight binding. Um pouco acima do gap a condutividade dá {{dft}} $e^2/h$, e o modelo dá {{sk}}, os dois sem spin-órbita. No artigo, depois do segundo degrau, ela fica em cerca de 0,9. Os detalhes estão em [outra página](../../light/pt/).
 
 A nossa altura fica acima do DFT, mas na mesma escala dele e da teoria. Por isso confiamos nela. Não sabemos de onde vem a do artigo. Pode ser uma questão de unidades ou de escala do gráfico, e só os autores podem responder. As conclusões deles sobre os degraus não dependem disso.
 

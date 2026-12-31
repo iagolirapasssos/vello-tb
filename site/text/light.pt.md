@@ -26,7 +26,7 @@ Tudo o que segue é comparado com esse cálculo. Ele não é o experimento: o DF
 - **Cinco orbitais, Wannier.** Só os d, também em duas versões.
 - **Três bandas.** O modelo de Liu e colaboradores, com $d_{z^2}$, $d_{xy}$ e $d_{x^2-y^2}$ e hoppings até os terceiros vizinhos [@liu2013].
 - **Cinco bandas.** O de Wu, Qu e MacDonald, que acrescenta $d_{xz}$ e $d_{yz}$ [@wu2015].
-- **Onze orbitais, Slater-Koster.** O de Silva-Guillén e colaboradores, com sete hoppings e cinco energias [@silva2016]. Ele tem [uma página própria](../tmd/).
+- **Onze orbitais, Slater-Koster.** O de Silva-Guillén e colaboradores, com sete hoppings e cinco energias [@silva2016]. Ele tem [uma página própria](../../tmd/pt/).
 
 Os modelos de Wannier [@marzari1997] saem das próprias funções de onda. Projetamos os estados do DFT nos orbitais atômicos $g_j$, tornamos o resultado ortogonal e somamos as fases:
 

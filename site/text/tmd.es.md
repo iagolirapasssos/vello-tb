@@ -96,7 +96,7 @@ Comprobamos nuestra altura de dos maneras.
 
 Nuestro primer escalón está entre {{low}} y {{high}} $e^2/h$. Es un poco más, como se espera cuando las bandas no son conos perfectos. El del artículo está entre 0,1 y 0,4.
 
-**Con un DFT propio.** Calculamos MoS₂ con DFT, sin usar tight binding. Un poco por encima del gap la conductividad da {{dft}} $e^2/h$, y el modelo da {{sk}}, los dos sin espín-órbita. En el artículo, después del segundo escalón, está cerca de 0,9. Los detalles están en [otra página](../light/).
+**Con un DFT propio.** Calculamos MoS₂ con DFT, sin usar tight binding. Un poco por encima del gap la conductividad da {{dft}} $e^2/h$, y el modelo da {{sk}}, los dos sin espín-órbita. En el artículo, después del segundo escalón, está cerca de 0,9. Los detalles están en [otra página](../../light/es/).
 
 Nuestra altura queda por encima del DFT, pero en la misma escala que él y que la teoría. Por eso confiamos en ella. No sabemos de dónde viene la del artículo. Puede ser una cuestión de unidades o de la escala del gráfico, y solo los autores pueden responder. Sus conclusiones sobre los escalones no dependen de eso.
 
