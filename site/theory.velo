@@ -37,7 +37,7 @@ pub fn theory_parts(lang) {
       [t("Chern number of Haldane's model", "Número de Chern do modelo de Haldane", "Número de Chern del modelo de Haldane"), t("1 and 0", "1 e 0", "1 y 0"), t("±1 and 0", "±1 e 0", "±1 y 0"), "[@haldane1988]"]
     ]
   }
-  return {figures: figures, tables: tables}
+  return {figures: figures, tables: tables, code: {first: fs.read("papers/theory-short.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")}, code_title: {first: "theory-short.velo"}}
 }
 pub fn theory_paper(lang, root) { set_lang(lang)
   let p = load("theory", lang)

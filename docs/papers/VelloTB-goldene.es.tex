@@ -29,7 +29,7 @@ No se copió ninguna figura del original. Los dibujos, las curvas y los textos s
 
 \section{El resultado en una tabla}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Magnitud & VelloTB & Artículo (DFT) & ¿Usado en el ajuste? \\ \midrule
 Bandas de la lámina, distancia media (eV) & 0,04 & 0 (referencia) & sí \\
 Bandas de 3-A, 6-A, 4-Z, 8-Z (eV) & 0,07; 0,08; 0,06; 0,05 & 0 (referencia) & sí \\
@@ -109,7 +109,7 @@ fn ribbon(name, length, atoms) = tb.build({
 })
 \end{verbatim}\end{footnotesize}
 
-\begin{quote}\footnotesize En la IDE, la pestaña \textbf{Script} acepta este código, y \textbf{Nuevo proyecto} ya trae cuatro de estas estructuras. Las geometrías son ideales: el artículo no trae una tabla con sus posiciones relajadas.\end{quote}
+\begin{quote}\footnotesize En la IDE, la pestaña \textbf{VelloScript} acepta este código, y \textbf{Nuevo proyecto} ya trae cuatro de estas estructuras. Las geometrías son ideales: el artículo no trae una tabla con sus posiciones relajadas.\end{quote}
 
 \section{El modelo}
 
@@ -134,7 +134,7 @@ La energía de cada orbital depende de cuántos vecinos tiene el átomo, y por e
 Se usan dos conjuntos de números:
 
 \begin{itemize}
-\item \textbf{\texttt{gold-nrl}}, publicado en 1996 para el oro macizo~\cite{mehl1996}. No se cambió nada. Da energías totales y se usa en la sección 4.
+\item \textbf{\texttt{gold-\allowbreak{}nrl}}, publicado en 1996 para el oro macizo~\cite{mehl1996}. No se cambió nada. Da energías totales y se usa en la sección 4.
 \item \textbf{\texttt{goldene}}, hecho aquí. Partimos de los números de 1996 y los cambiamos para que las bandas pasen por los puntos leídos del artículo, en cuatro cintas y en la lámina:
 \end{itemize}
 
@@ -144,7 +144,7 @@ Se usan dos conjuntos de números:
 
 El segundo término impide que los números se alejen mucho de los originales. Entraron las cintas 3-A, 6-A, 4-Z y 8-Z. Las otras 25 son predicciones.
 
-\begin{quote}\footnotesize Los dos están en la lista de modelos de la IDE y en \texttt{tb.MODELS}. El segundo solo vale para oro plano: no da energías ni sirve para el oro macizo.\end{quote}
+\begin{quote}\footnotesize Los dos están en la lista de modelos de la IDE y en \texttt{tb.\allowbreak{}MODELS}. El segundo solo vale para oro plano: no da energías ni sirve para el oro macizo.\end{quote}
 
 \section{Energía de cohesión}
 
@@ -357,7 +357,7 @@ q_{\alpha} = 2\sum_{n\mathbf k} w_{\mathbf k}\,f_{n\mathbf k}\,\operatorname{Re}
 
 Los valores del artículo están entre paréntesis:
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllllll@{}}\toprule
+\begin{center}\small\setlength{\tabcolsep}{3.5pt}\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllllll@{}}\toprule
 Cinta & $d_{xy}$ & $d_{yz}$ & $d_{z^2}$ & $d_{xz}$ & $d_{x^2-y^2}$ & 5d total \\ \midrule
 3-A, borde & 1,77 (1,69) & 1,99 (1,97) & 1,80 (1,88) & 1,99 (1,95) & 1,79 (1,74) & \textbf{9,34} (9,23) \\
 3-A, medio & 1,80 (1,77) & 1,99 (1,96) & 1,81 (1,86) & 1,99 (1,95) & 1,71 (1,64) & \textbf{9,29} (9,17) \\
@@ -532,7 +532,7 @@ La densidad 5d del borde y del medio:
 
 Y los electrones en cada orbital 5d, con los del artículo entre paréntesis:
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllllll@{}}\toprule
+\begin{center}\small\setlength{\tabcolsep}{3.5pt}\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllllll@{}}\toprule
 Cinta & $d_{xy}$ & $d_{yz}$ & $d_{z^2}$ & $d_{xz}$ & $d_{x^2-y^2}$ & 5d total \\ \midrule
 4-Z, borde & 1,80 (1,72) & 1,99 (1,96) & 1,73 (1,88) & 1,99 (1,97) & 1,87 (1,84) & \textbf{9,38} (9,36) \\
 4-Z, medio & 1,67 (1,61) & 1,99 (1,94) & 1,77 (1,86) & 1,99 (1,97) & 1,82 (1,80) & \textbf{9,24} (9,18) \\
@@ -638,7 +638,7 @@ E_{\text{mag}} = E_{\text{con espín}} - E_{\text{sin espín}}
 \item \textbf{Lo que no coincide:} nuestro modelo también vuelve magnéticas 6-Z ($-$13,7 meV), 15-Z ($-$7,2 meV) y, por 1 o 2 meV, 10-Z y 20-Z. En el artículo no lo son.
 \end{itemize}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllll@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.155\textwidth}>{\raggedright\arraybackslash}p{0.155\textwidth}>{\raggedright\arraybackslash}p{0.155\textwidth}>{\raggedright\arraybackslash}p{0.155\textwidth}@{}}\toprule
 $N_z$ & $E_\text{mag}$, VelloTB (meV) & $E_\text{mag}$, DFT (meV) & Momento, VelloTB ($\mu$B) & Momento, DFT ($\mu$B) \\ \midrule
 3 * & 2,6 & 0,0 & 0,70 & – \\
 4 & 0,0 & 0,0 & 0,00 & – \\
@@ -860,6 +860,22 @@ Y con espín, con el momento de cada una:
 \end{axis}\end{tikzpicture}\end{minipage}
 \caption{Bandas con espín (arriba en línea llena, abajo a trazos) y el momento de cada celda. 3-Z. 0,70 $\mu$B 4-Z. 0,00 $\mu$B 5-Z. 1,00 $\mu$B 6-Z. 0,71 $\mu$B 7-Z. 0,01 $\mu$B 8-Z. 1,00 $\mu$B 9-Z. 0,00 $\mu$B 10-Z. 0,34 $\mu$B 11-Z. 0,02 $\mu$B 12-Z. 0,00 $\mu$B 13-Z. 0,46 $\mu$B 14-Z. 0,00 $\mu$B 15-Z. 0,84 $\mu$B 16-Z. 0,00 $\mu$B 17-Z. 0,00 $\mu$B 18-Z. 0,00 $\mu$B 19-Z. 0,00 $\mu$B 20-Z. 0,84 $\mu$B}
 \end{figure}
+
+\section{Cómo reproducirlo en la IDE}
+
+Abra la \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Resultado & Abra & Active & Desactive \\ \midrule
+La lámina (sección 5) & \textbf{Nuevo > Goldene} & Ya viene listo: Bandas, Densidad de estados y Estados en los átomos, camino \texttt{G-\allowbreak{}M-\allowbreak{}K-\allowbreak{}G} & El resto ya viene desactivado \\
+Una cinta armchair (sección 6) & \textbf{Nuevo > Cinta armchair de goldene}, que es la 8-A & Bandas y Densidad de estados, camino \texttt{G-\allowbreak{}X} & El resto ya viene desactivado \\
+Una cinta zigzag (sección 7) & \textbf{Nuevo > Cinta zigzag de goldene}, que es la 4-Z & Lo mismo & \textbf{Modelo > Física a incluir > Hubbard U}, que ya viene desactivado \\
+Otro ancho (sección 9) & Pestaña \textbf{VelloScript}, con el código de la sección 2 y \texttt{armchair(12)} o \texttt{zigzag(20)} & Lo mismo & Lo mismo \\
+Espín (sección 8) & \textbf{Nuevo > Cinta magnética de goldene}, que es la 5-Z & Ya viene listo: Hubbard U, \emph{Canje I en el momento del átomo}, I = 1,62 eV, inicio ferromagnético, malla 48 $\times$ 1 $\times$ 1, ensanchamiento 0,01 eV & Para comparar con el estado sin espín, desactive el Hubbard U y corra de nuevo \\
+Energía de cohesión (sección 4) & La misma cinta, con \textbf{Modelo > Elegir modelo > Gold spd with total energy (NRL)} & \textbf{Estudio > Energía total: Sí}, con \emph{Modelo para las energías} en automático & Hubbard U \\
+\bottomrule\end{tabularx}\end{center}
+
+Después pulse \textbf{Correr}. El momento magnético aparece arriba en \textbf{Resultados}. Los códigos completos están en \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-structures.velo}{papers/goldene-structures.velo}, \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-bands.velo}{goldene-bands.velo} y \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-spin.velo}{goldene-spin.velo}, los mismos que se muestran en las secciones 2, 7 y 8.
 
 \section{Qué muestra esta comparación y qué no}
 

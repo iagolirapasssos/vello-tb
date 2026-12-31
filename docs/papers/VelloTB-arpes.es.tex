@@ -29,7 +29,7 @@ No se copió ninguna figura del original. Los dibujos y los textos son nuestros.
 
 \section{El resultado en una tabla}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Magnitud & VelloTB & Artículo & ¿Usa datos de ellos? \\ \midrule
 Carga nuclear que imita el orbital 2p & 2,8–3,0 & 2,8 (DFT) & no \\
 Radio del anillo, 1,35 eV bajo K (\AA{}\textsuperscript{$-$}\textsuperscript{1}) & 0,22–0,26 & $\approx$ 0,2 a 0,25 (leído) & no \\
@@ -302,7 +302,7 @@ Y solo con el átomo libre:
 
 En el caso BWD la diferencia salta a la vista: la franja oscura cerca de 43 eV viene del mínimo de la onda $s$, y el átomo libre no la tiene. Los números dicen lo mismo. Esta es la distancia media entre la forma calculada y la medida, con cada fila de energía de 0 a 1:
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Onda del electrón & NI & FWD & BWD \\ \midrule
 medida & 0,21 & 0,23 & 0,12 \\
 medida, con los primeros vecinos & 0,14 & 0,21 & 0,15 \\
@@ -628,9 +628,25 @@ for e in [28, 36, 47, 60] {
   print(e, "eV:", ((s.i[0] - s.i[1]) / (s.i[0] + s.i[1])).toFixed(2)) }
 \end{verbatim}\end{footnotesize}
 
-\begin{quote}\footnotesize En la IDE, abra \textbf{Estudio}, active \textbf{Fotoemisión (ARPES)} y corra. El resultado trae las bandas como las ve el detector y un mapa en una energía. Fotón, luz, ángulos, onda y dispersión están en \textbf{Opciones}. Viene apagada, y sin ella nada cambia en los otros estudios. En el archivo del proyecto es \texttt{study.arpes}.\end{quote}
+\begin{quote}\footnotesize En la IDE, abra \textbf{Estudio}, active \textbf{Fotoemisión (ARPES)} y corra. El resultado trae las bandas como las ve el detector y un mapa en una energía. Fotón, luz, ángulos, onda y dispersión están en \textbf{Opciones}. Viene apagada, y sin ella nada cambia en los otros estudios. En el archivo del proyecto es \texttt{study.\allowbreak{}arpes}.\end{quote}
 
 El programa que hizo todos los números de la página es \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/arpes.velo}{papers/arpes.velo}.
+
+\section{Cómo reproducirlo en la IDE}
+
+Abra la \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Resultado & Abra & Active & Desactive \\ \midrule
+La herradura (sección 6) & \textbf{Nuevo > Grafeno en la fotoemisión} & Ya viene listo: Fotoemisión (ARPES) con fotones de 34,4 eV, luz lineal p a 45$^\circ$, onda \emph{medida en el grafeno (2026)}, mapa en $-$1,35 eV alrededor de K & Bandas en 3D, energía, fonones y Luz ya vienen desactivados \\
+Luz circular en toda la zona (sección 7) & \textbf{Nuevo > Luz circular en el grafeno} & Ya viene listo: 47 eV, \emph{dicroísmo: izquierda menos derecha}, mapa en $-$1,2 eV alrededor de $\Gamma$ & Lo mismo \\
+El átomo libre (secciones 6 y 7) & Cualquiera de los dos & \textbf{Opciones > Onda del electrón que sale: calculada en cada átomo} & Lo mismo \\
+Los vecinos (sección 8) & Cualquiera de los dos & \textbf{Opciones > Dispersión en los otros átomos: una vez, en los primeros vecinos} & Vuelva a \emph{ninguna} para comparar \\
+Otra energía del fotón o del mapa & Cualquiera de los dos & \textbf{Opciones > Energía del fotón} y \textbf{Energía del mapa} & Lo mismo \\
+Curva de calibración y ruido (secciones 10 y 11) & Solo en el computador & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo gauge} y \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo pieces} & – \\
+\bottomrule\end{tabularx}\end{center}
+
+Después pulse \textbf{Correr}. Las bandas como las ve el detector y el mapa están en \textbf{Resultados}.
 
 \section{Lo que esta comparación muestra y lo que no}
 

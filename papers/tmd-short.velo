@@ -1,0 +1,21 @@
+# One layer of WS2: the gap at K with and without spin-orbit coupling, and the conductivity
+use "../src/tb/tightbinding" as tb
+
+let model = tb.MODELS["ws2-sk"]
+for soc in [false, true] {
+  let r = await tb.study({
+    name: "WS2", model: "ws2-sk", mechanics_model: "none",
+    structure: {build: model.structure},
+    terms: {soc: {on: soc}},
+    kspace: {path: "G-K-M-G", mesh: [30, 30, 1]},
+    study: {bands: true, dos: false, energy: false,
+      optics: {on: soc, max: 3.5, points: 351, width: 0.02, mesh_factor: 4, axes: [0]}}
+  }, tb.local_pool())
+  print(soc ? "with spin-orbit" : "without spin-orbit", r.gap.value.toFixed(3), "eV")
+  if soc {
+    # one e²/4ħ is π/2 of e²/h
+    let light = r.optics.axes[0]
+    let at = light.omegas.findIndex(w => w >= 2.6)
+    print("conductivity at 2.6 eV:", (light.sigma[at] * Math.PI / 2).toFixed(2), "e²/h")
+  }
+}

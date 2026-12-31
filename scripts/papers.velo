@@ -7,11 +7,14 @@ use "../site/penta" { penta_latex }
 use "../site/goldene" { goldene_latex }
 use "../site/arpes" { arpes_latex }
 use "../site/organic" { organic_latex }
+use "../site/vogl" { vogl_latex }
+use "../site/tmd" { tmd_latex }
+use "../site/light" { light_latex }
 use "../src/ide/heat" { rows_of, heat_png }
 
 let OUT = "docs/papers"
 fs.mkdir(OUT)
-for name, make in {theory: theory_latex, penta: penta_latex, goldene: goldene_latex, arpes: arpes_latex, organic: organic_latex} { for lang in ["en", "pt", "es"] {
+for name, make in {theory: theory_latex, penta: penta_latex, goldene: goldene_latex, arpes: arpes_latex, organic: organic_latex, vogl: vogl_latex, tmd: tmd_latex, light: light_latex} { for lang in ["en", "pt", "es"] {
   let file = "VelloTB-{name}.{lang}"
   fs.write("{OUT}/{file}.tex", make(lang)) } }
 

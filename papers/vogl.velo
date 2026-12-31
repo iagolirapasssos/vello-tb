@@ -1,0 +1,95 @@
+# vogl.velo - the sixteen semiconductors of P. Vogl, H. P. Hjalmarson and J. D. Dow, J. Phys. Chem. Solids 44, 365 (1983),
+# with the models of the library: energies at Gamma and X beside Table 2, bands, density of states, the scaling of the
+# hoppings with the bond length and the "universal" model. Writes papers/data/vogl.json.
+#   velo run --release papers/vogl.velo
+use "../src/tb/tightbinding" as tb
+use fs
+
+let near = (x, n) => Number(x.toFixed(n))
+# Table 2 of the paper: bond length (angstrom); bottom, first s and p levels at Gamma; X1v, X3v, X5v, X1c, X3c (eV)
+let TABLE2 = {
+  "C": ["diamond-sp3s", 1.54, -27.27, 18.18, 7.68, -16.14, -16.14, -7.83, 5.48, 5.48], "Si": ["silicon-sp3s", 2.35, -12.50, 4.10, 3.43, -7.69, -7.69, -2.86, 1.13, 1.13],
+  "Ge": ["germanium-sp3s", 2.45, -12.66, 0.90, 3.22, -8.76, -8.76, -3.29, 0.76, 0.76], "Sn": ["tin-sp3s", 2.81, -11.34, 0.00, 2.66, -7.88, -7.88, -2.75, -0.42, -0.42],
+  "SiC": ["sic-sp3s", 1.88, -19.20, 5.90, 6.47, -13.50, -11.20, -2.79, 2.33, 5.41], "AlP": ["alp-sp3s", 2.36, -12.70, 3.60, 5.60, -9.80, -5.40, -2.26, 2.50, 3.00],
+  "AlAs": ["alas-sp3s", 2.45, -11.73, 3.04, 4.57, -9.52, -5.69, -2.20, 2.30, 2.68], "AlSb": ["alsb-sp3s", 2.66, -10.13, 1.88, 4.00, -8.30, -5.03, -1.80, 1.98, 2.41],
+  "GaP": ["gap-sp3s", 2.36, -13.19, 2.88, 5.24, -9.46, -7.07, -2.73, 2.35, 2.90], "GaAs": ["gaas-sp3s", 2.45, -12.55, 1.55, 4.71, -9.83, -6.88, -2.89, 2.03, 2.38],
+  "GaSb": ["gasb-sp3s", 2.64, -12.00, 0.78, 3.77, -9.33, -6.76, -2.37, 1.21, 1.28], "InP": ["inp-sp3s", 2.54, -11.42, 1.41, 4.92, -8.91, -6.01, -2.06, 2.44, 2.97],
+  "InAs": ["inas-sp3s", 2.62, -12.69, 0.43, 4.63, -10.20, -6.64, -2.37, 2.28, 2.66], "InSb": ["insb-sp3s", 2.81, -11.71, 0.23, 3.59, -9.20, -6.43, -2.24, 1.71, 1.83],
+  "ZnSe": ["znse-sp3s", 2.45, -14.50, 2.68, 7.50, -12.50, -5.60, -2.65, 4.54, 5.17], "ZnTe": ["znte-sp3s", 2.64, -13.31, 2.56, 6.75, -11.90, -5.67, -2.41, 5.97, 6.94]
+}
+# Table 3: minus the energies of the s and p levels of the free atoms, and of the excited s level
+let ATOMS = {C: [19.1932, 11.7868, 4.26], Al: [10.7011, 5.7106, 2.57], Si: [14.6840, 8.0814, 3.11], P: [18.9425, 10.6544, 3.27], Ga: [11.5490, 5.6712, 2.60], Ge: [15.0520, 7.8156, 3.04], As: [18.6568, 10.0497, 3.55],
+  In: [10.1366, 5.3661, 2.34], Sn: [12.9598, 7.2089, 2.64], Sb: [15.8258, 9.1033, 3.33], Zn: [7.9563, 3.4816, 1.0], Se: [25.7771, 10.9575, 4.89], Te: [19.0563, 9.7870, 4.19]}
+let G = [0, 0, 0]
+let X = [0.5, 0.5, 0]
+let up = e => Array.from(e).sort((a, b) => a - b)
+# the same model without the excited level s*
+fn plain(m) { let q = JSON.parse(JSON.stringify(m))
+  for _, p in q.pairs { p.values["s*p_sigma"] = 0.0
+    if p.values["ps*_sigma"] != nil { p.values["ps*_sigma"] = 0.0 } }
+  return q }
+fn system(m) = tb.assemble(tb.build(m.structure), m)
+fn at(sys, k) = up(tb.levels_at(sys, k, 0, false).e)
+# the lowest empty level along Gamma-X, Gamma-L and at L
+fn lowest(sys, zero) {
+  let L = at(sys, [0.5, 0.5, 0.5])[4]
+  var best = [99.0, 0.0]
+  for i in 0..201 { let x = i / 200
+    let e = at(sys, [x / 2, x / 2, 0])[4]
+    if e < best[0] - 1e-7 { best = [e, x] } }
+  return best[0] <= L ? {gap: near(best[0] - zero, 3), at: best[1] == 0 ? "G" : best[1] == 1 ? "X" : near(best[1], 2)} : {gap: near(L - zero, 3), at: "L"}
+}
+let rows = []
+for name, t in TABLE2 {
+  let m = tb.MODELS[t[0]]
+  let sys = system(m)
+  let g = at(sys, G)
+  let x = at(sys, X)
+  let zero = g[3]
+  let p = at(system(plain(m)), X)
+  # Gamma: the s levels come once and the p levels three times; the excited levels are the ones that do not move without s*
+  let bare = at(system(plain(m)), G).filter(e => not [0, 1].some(i => Math.abs(e - Object.values(m.species)[Math.min(i, Object.values(m.species).length - 1)].onsite["s*"]) < 1e-6))
+  let s_ = bare.filter(e => bare.filter(q => Math.abs(q - e) < 1e-5).length == 1)
+  let p_ = bare.filter(e => bare.filter(q => Math.abs(q - e) < 1e-5).length == 3)
+  let v = Object.values(m.pairs)[0].values
+  let d2 = t[1] ** 2
+  rows.push({name: name, model: t[0], d: t[1], ours: [g[0], s_.length < 2 ? zero : s_[s_.length - 1], p_[p_.length - 1], x[0], x[1], x[2], x[4], x[5]].map(q => near(q - zero, 3)), sp3: [near(p[0] - zero, 3), near(p[1] - zero, 3)], table: t.slice(2), low: lowest(sys, zero),
+    scaled: {ss: near(4 * v["ss_sigma"] * d2, 2), xx: near(4 / 3 * (v["pp_sigma"] + 2 * v["pp_pi"]) * d2, 2), xy: near(4 / 3 * (v["pp_sigma"] - v["pp_pi"]) * d2, 2)}})
+  print(name.padEnd(5), rows[rows.length - 1].ours.join(" "), "| table", t.slice(2).join(" "), "| gap", rows[rows.length - 1].low.gap, rows[rows.length - 1].low.at)
+}
+# the universal model: levels from the free atoms, hoppings from the bond length
+let PAIRS = {C: ["C", "C"], Si: ["Si", "Si"], Ge: ["Ge", "Ge"], Sn: ["Sn", "Sn"], SiC: ["C", "Si"], AlP: ["P", "Al"], AlAs: ["As", "Al"], AlSb: ["Sb", "Al"], GaP: ["P", "Ga"], GaAs: ["As", "Ga"], GaSb: ["Sb", "Ga"], InP: ["P", "In"], InAs: ["As", "In"], InSb: ["Sb", "In"], ZnSe: ["Se", "Zn"], ZnTe: ["Te", "Zn"]}
+fn universal(name) {
+  let [a, c] = PAIRS[name]
+  let d2 = TABLE2[name][1] ** 2
+  let level = (l, mix, share) => { let [wa, wc] = [-ATOMS[a][l], -ATOMS[c][l]]
+    let sum = (1 + mix) * (wa + wc)
+    let gap = share * (wc - wa)
+    return [(sum - gap) / 2, (sum + gap) / 2] }
+  let s = level(0, 0.2, 0.8)
+  let p = level(1, 0.4, 0.6)
+  let xx = 11.19 / d2
+  return {s: s, p: p, xx: xx, top: (p[0] + p[1]) / 2 - Math.sqrt((p[1] - p[0]) ** 2 + 4 * xx * xx) / 2}
+}
+let tops = keys(TABLE2).map(n => ({name: n, d: TABLE2[n][1], top: near(universal(n).top, 3)}))
+let gap_u = universal("GaP")
+let base = tb.MODELS["gap-sp3s"]
+let d2 = TABLE2["GaP"][1] ** 2
+let k3 = Math.sqrt(3) / 4
+let general = {use: "gap-sp3s", species: {P: {onsite: {"s": gap_u.s[0], "p": gap_u.p[0], "s*": gap_u.p[0] + 7.39}}, Ga: {onsite: {"s": gap_u.s[1], "p": gap_u.p[1], "s*": gap_u.p[1] + 3.07}}},
+  pairs: {"P-Ga": {type: "constant", values: {"ss_sigma": -42.15 / d2 / 4, "sp_sigma": 29.61 / d2 * k3, "ps_sigma": 33.76 / d2 * k3, "pp_sigma": (11.19 + 2 * 27.88) / d2 / 4, "pp_pi": (11.19 - 27.88) / d2 / 4, "s*p_sigma": 0.0, "ps*_sigma": 0.0}}}}
+let P = tb.local_pool()
+
+async fn bands(name, model) {
+  let r = await tb.study({name: name, model: model, structure: {build: base.structure, steps: []}, kspace: {path: "L-G-X-K-G", points_per_segment: 40}, study: {energy: false, optics: false, masses: false, states: false, charges: false, dos: {on: true, width: 0.12, points: 601, range: [-16, 14]}}}, P)
+  let list = x => Array.from(x)
+  let top = Math.max(...r.bands.channels[0].bands[3])
+  return {x: list(r.bands.x).map(v => near(v, 4)), marks: r.bands.marks, e: r.bands.channels[0].bands.map(b => list(b).map(v => near(v - top, 3))), dos: {e: list(r.dos.energies).map(v => near(v - top, 3)), d: list(r.dos.total).map(v => near(v, 4))}}
+}
+let out = {rows: rows, tops: tops, sp3s: await bands("GaP", "gap-sp3s"), sp3: await bands("GaP, sp3", plain(base)), universal: await bands("GaP, universal", general), silicon: await (async () => { let r = await tb.study({name: "Si", model: "silicon-sp3s", structure: {build: tb.MODELS["silicon-sp3s"].structure, steps: []}, kspace: {path: "L-G-X-K-G", points_per_segment: 40}, study: {dos: false, energy: false, optics: false, masses: false, states: false, charges: false}}, P)
+  let top = Math.max(...r.bands.channels[0].bands[3])
+  return {x: Array.from(r.bands.x).map(v => near(v, 4)), marks: r.bands.marks, e: r.bands.channels[0].bands.map(b => Array.from(b).map(v => near(v - top, 3)))} })()}
+let top = n => tops.find(q => q.name == n).top
+out.offsets = {"Ge/Si": near(top("Ge") - top("Si"), 3), "Ge/GaAs": near(top("Ge") - top("GaAs"), 3), "AlAs/GaAs": near(top("AlAs") - top("GaAs"), 3), "Ge/ZnSe": near(top("Ge") - top("ZnSe"), 3), "GaAs/ZnSe": near(top("GaAs") - top("ZnSe"), 3)}
+print(out.offsets, "DOS", out.sp3s.dos.d.length)
+fs.write("papers/data/vogl.json", JSON.stringify(out) + "\n")

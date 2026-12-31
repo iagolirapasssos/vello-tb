@@ -365,7 +365,28 @@ Todos los valores de esta tabla se rehacen en las pruebas del programa. La lista
 
 [[fig:tubes]]
 
-## 16. Lo que el método no hace
+## 16. Cómo reproducirlo en la IDE
+
+Abra la [IDE](https://iagolirapasssos.github.io/vello-tb/) y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+| Resultado | Abra | Active | Desactive |
+|---|---|---|---|
+| Bandas con espín-órbita (sección 7) | **Nuevo > Silicio** o **Nuevo > MoS2 con espín-órbita** | Bandas, y **Modelo > Física a incluir > Acoplamiento espín-órbita** | Compare corriendo de nuevo sin él |
+| Hoppings calculados de los orbitales (sección 5) | **Nuevo > Tubo a partir de los orbitales** | **Modelo > Hoppings > Calcular los hoppings a partir de los orbitales**, que ya viene activado | Energía, luz y transporte ya vienen desactivados |
+| Carga autoconsistente (sección 9) | **Nuevo > Grafeno dopado con nitrógeno** | **Cargas autoconsistentes (SCC)**, que ya viene activada | – |
+| Magnetismo (sección 9) | **Nuevo > Cinta zigzag magnética** | **Hubbard U (campo medio)**, que ya viene activado | – |
+| Número de Chern (sección 10) | **Nuevo > Aislante de Chern** | **Estudio > Topología: Sí** | Luz ya viene desactivada |
+| Conductancia (sección 11) | **Nuevo > Nanotubo (6,6)** | **Estudio > Conductancia: Sí** | – |
+| Energía, red y fonones (sección 12) | **Nuevo > Diamante** | **Relajación**, **Energía y tamaño**, **Constantes elásticas** y **Fonones**: Sí | – |
+| Miles de átomos (sección 13) | **Nuevo > Lámina grande con vacantes** | **Estudio > Numérico > Solver: expansión de Chebyshev** | Bandas |
+
+Después pulse **Correr**. El primer caso, escrito como programa para el computador o para la pestaña **VelloScript**:
+
+[[code:first]]
+
+Todas las cuentas de la tabla de la sección 15 corren con `velo run --release tests/library.velo`.
+
+## 17. Lo que el método no hace
 
 - Vale tanto como sus parámetros. Un conjunto ajustado a las bandas cerca del gap puede fallar lejos de él.
 - Las integrales de dos centros dejan fuera los términos de tres centros, salvo por las correcciones de la sección 6.

@@ -1,0 +1,71 @@
+# vogl.velo - the sixteen semiconductors of Vogl, Hjalmarson and Dow (1983) worked out again: the energies of their Table 2
+# beside ours, the bands and the density of states of GaP, the scaling of the hoppings and the universal model. The words are
+# in site/text/vogl.*.md and the numbers in papers/data/vogl.json (papers/vogl.velo). The values of the paper are cited.
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+let D = JSON.parse(fs.read("papers/data/vogl.json"))
+let CODE = {short: fs.read("papers/vogl-short.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")}
+let row = name => D.rows.find(r => r.name == name)
+let MEAN = {ss: -42.15, xx: 11.19, xy: 27.88}
+# band edge offsets that the paper gives, in eV
+let OFFSETS = [["Ge/Si", 0.45], ["Ge/GaAs", 0.50], ["AlAs/GaAs", -0.1], ["Ge/ZnSe", 0.2], ["GaAs/ZnSe", -0.25]]
+fn number(lang, v, d = 2) { let x = v.toFixed(d).replace("-", "−")
+  return lang == "en" ? x : x.replace(".", ",") }
+let gap_of = b => Math.min(...b.e[4]) - Math.max(...b.e[3])
+let far = (i, names) => Math.max(...D.rows.filter(r => names == nil or names.includes(r.name)).map(r => Math.abs(r.ours[i] - r.table[i])))
+fn numbers(lang) {
+  let n = (v, d = 2) => number(lang, v, d)
+  let si = row("Si")
+  return {gap_sp3: n(gap_of(D.sp3)), gap_sp3s: n(gap_of(D.sp3s)), gap_universal: n(gap_of(D.universal), 1), valence: n(Math.max(far(3), far(4))), si_table: n(si.table[6]), si_x: n(si.ours[6]), si_low: n(si.low.gap), si_at: n(si.low.at * 100, 0), znte: n(row("ZnTe").ours[7])}
+}
+fn vogl_parts(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => number(lang, v, d)
+  let line = (x, y, series, o = {}) => ({x: x, y: y, series: series, wide: 1.8} + o)
+  let bands = (b, series, o = {}) => b.e.map(e => line(b.x, e, series, o))
+  let ylabel = t("Energy (eV)", "Energia (eV)", "Energía (eV)")
+  let on_path = (b, y, lines) => ({x: [0, b.x[b.x.length - 1]], y: y, marks: b.marks, ylabel: ylabel, lines: lines, levels: [{y: 0.0}]})
+  let figures = what => {
+    if what == "excited" { return [{title: t("GaP with and without s∗", "GaP com e sem o s∗", "GaP con y sin el s∗"), keys: [[0, "sp³s*"], [1, t("sp³, without s*", "sp³, sem o s*", "sp³, sin el s*"), true]], note: t("Energies from the top of the valence band. The dashed conduction band has its lowest point at Γ, the full one at X.", "Energias a partir do topo da valência. A condução tracejada tem o mínimo em Γ, e a cheia em X.", "Energías desde el tope de la valencia. La conducción discontinua tiene su mínimo en Γ, y la continua en X."), spec: on_path(D.sp3s, [-14, 9], bands(D.sp3, 1, {dash: true}) + bands(D.sp3s, 0))}] }
+    if what == "silicon" { return [{title: t("Silicon", "Silício", "Silicio"), keys: [[0, "sp³s*"]], note: t("The lowest empty level is on the way from Γ to X, not at X.", "O nível vazio mais baixo fica no caminho de Γ a X, e não em X.", "El nivel vacío más bajo está en el camino de Γ a X, no en X."), spec: on_path(D.silicon, [-13, 7], bands(D.silicon, 0))}] }
+    if what == "dos" { let d = D.sp3s.dos
+      let u = D.universal.dos
+      return [{title: t("States of GaP", "Estados do GaP", "Estados de GaP"), keys: [[0, "sp³s*"], [1, t("universal model", "modelo universal", "modelo universal"), true]], spec: {x: [-14, 10], y: [0, Math.max(...d.d) * 1.1], xlabel: ylabel, ylabel: t("States per eV and cell", "Estados por eV e célula", "Estados por eV y celda"), lines: [line(d.e, d.d, 0), line(u.e, u.d, 1, {dash: true, wide: 1.5})]}}] }
+    if what == "scaling" { let kinds = [["ss", "−V(s,s) d²", 0], ["xy", "V(x,y) d²", 1], ["xx", "V(x,x) d²", 2]]
+      return [{title: t("Hopping times the square of the bond", "Hopping vezes o quadrado da ligação", "Hopping por el cuadrado del enlace"), keys: kinds.map(k => [k[2], k[1], false, true]), note: t("One point for each of the sixteen materials. Lines: the means given in the paper.", "Um ponto para cada um dos dezesseis materiais. Linhas: as médias dadas no artigo.", "Un punto para cada uno de los dieciséis materiales. Líneas: las medias que da el artículo."),
+        spec: {x: [1.45, 2.9], y: [0, 60], xlabel: t("Bond length d (Å)", "Comprimento da ligação d (Å)", "Longitud del enlace d (Å)"), ylabel: "V d² (eV Å²)", lines: kinds.map(k => line([1.45, 2.9], [Math.abs(MEAN[k[0]]), Math.abs(MEAN[k[0]])], k[2], {dash: true, wide: 1.2})), dots: kinds.map(k => ({x: D.rows.map(r => r.d), y: D.rows.map(r => Math.abs(r.scaled[k[0]])), series: k[2], r: 4.5}))}}] }
+    if what == "universal" { return [{title: t("GaP from atoms and bond length alone", "GaP só a partir dos átomos e da ligação", "GaP solo desde los átomos y el enlace"), keys: [[0, t("its own parameters", "parâmetros próprios", "parámetros propios")], [1, t("universal model", "modelo universal", "modelo universal"), true]], spec: on_path(D.sp3s, [-14, 9], bands(D.universal, 1, {dash: true}) + bands(D.sp3s, 0))}] }
+    if what == "tops" { let list = D.tops.slice().sort((a, b) => a.top - b.top)
+      return [{title: t("Top of the valence band, from the vacuum", "Topo da valência, a partir do vácuo", "Tope de la valencia, desde el vacío"), spec: {x: [-0.6, list.length - 0.4], y: [-22, -11], xlabel: "", ylabel: "Eᵥ (eV)", marks: list.map((q, i) => ({x: i, name: q.name.replace("G", "\u0002")})), lines: [], dots: [{x: list.map((_, i) => i), y: list.map(q => q.top), series: 0, r: 5}]}}] }
+    throw Error("no figure called {what}")
+  }
+  let tables = what => {
+    let v = (a, b) => "{n(a)} ({n(b)})"
+    if what == "levels" { return [["", "Γ₁ᶜ", "X₁ᵛ", "X₅ᵛ", "X₁ᶜ", "X₃ᶜ", t("Lowest empty level", "Menor nível vazio", "Nivel vacío más bajo")]] + D.rows.map(r => [r.name, v(r.ours[1], r.table[1]), v(r.ours[3], r.table[3]), v(r.ours[5], r.table[5]), v(r.ours[6], r.table[6]), v(r.ours[7], r.table[7]), "{n(r.low.gap)}, " + (r.low.at == "G" ? "Γ" : r.low.at is str ? r.low.at : t("{n(r.low.at * 100, 0)} % of ΓX", "{n(r.low.at * 100, 0)} % de ΓX", "{n(r.low.at * 100, 0)} % de ΓX"))]) }
+    if what == "offsets" { return [[t("Junction", "Junção", "Unión"), t("Paper (eV)", "Artigo (eV)", "Artículo (eV)"), "VelloTB (eV)"]] + OFFSETS.map(o => [o[0], n(o[1]), n(D.offsets[o[0]])]) }
+    let yes = t("yes", "sim", "sí")
+    return [[t("Result", "Resultado", "Resultado"), t("Paper", "Artigo", "Artículo"), "VelloTB", t("Agrees?", "Concorda?", "¿Concuerda?")],
+      [t("Energies at Γ, sixteen materials", "Energias em Γ, dezesseis materiais", "Energías en Γ, dieciséis materiales"), t("Table 2", "Tabela 2", "Tabla 2"), t("equal to 0.01 eV", "iguais até 0,01 eV", "iguales hasta 0,01 eV"), yes],
+      [t("First conduction levels at X, compounds", "Primeiros níveis de condução em X, compostos", "Primeros niveles de conducción en X, compuestos"), t("Table 2", "Tabela 2", "Tabla 2"), t("equal to 0.01 eV, except one of ZnTe", "iguais até 0,01 eV, menos um do ZnTe", "iguales hasta 0,01 eV, menos uno de ZnTe"), yes],
+      [t("The same, C, Si, Ge and Sn", "Os mesmos, C, Si, Ge e Sn", "Los mismos, C, Si, Ge y Sn"), "{n(5.48)}, {n(1.13)}, {n(0.76)}, {n(-0.42)} eV", ["C", "Si", "Ge", "Sn"].map(k => n(row(k).ours[6])).join(", ") + " eV", t("**no**, see section 4", "**não**, ver a seção 4", "**no**, ver la sección 4")],
+      [t("Gap of GaP and where it is", "Gap do GaP e onde ele fica", "Gap de GaP y dónde está"), "{n(2.35)} eV, X", "{n(row("GaP").low.gap)} eV, X", yes],
+      [t("Gap of GaAs", "Gap do GaAs", "Gap de GaAs"), "{n(1.55)} eV, Γ", "{n(row("GaAs").low.gap)} eV, Γ", yes],
+      [t("Valence step in Ge/GaAs", "Salto da valência em Ge/GaAs", "Salto de la valencia en Ge/GaAs"), "{n(0.5)} eV", "{n(D.offsets["Ge/GaAs"])} eV", yes]]
+  }
+  return {figures: figures, tables: tables, code: CODE, code_title: {short: "vogl-short.velo"}}
+}
+fn vogl_paper(lang) { set_lang(lang)
+  return load("vogl", lang, numbers(lang)) }
+pub fn vogl_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let words = lang == "en" ? "" : lang + "/"
+  let card = (key, name) => "<a href=\"{up}#project={key}\">{name}<small>{t("open in the IDE", "abrir na IDE", "abrir en la IDE")}</small></a>"
+  let more = _ => "<div class=\"ready\">{card("vogl-gap", t("Gallium phosphide", "Fosfeto de gálio", "Fosfuro de galio"))}{card("vogl-gaas", t("Gallium arsenide", "Arseneto de gálio", "Arseniuro de galio"))}</div>"
+  let parts = vogl_parts(lang) + {more: more, downloads: "<p><a href=\"{up}vogl/VelloTB-vogl.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("Sixteen semiconductors with thirteen numbers each: the sp³s* model", "Dezesseis semicondutores com treze números cada: o modelo sp³s*", "Dieciséis semiconductores con trece números cada uno: el modelo sp³s*"), about: t("The tables of Vogl, Hjalmarson and Dow (1983) put into VelloTB and checked number by number, with the steps in the IDE and the code.", "As tabelas de Vogl, Hjalmarson e Dow (1983) postas no VelloTB e conferidas número por número, com os passos na IDE e o código.", "Las tablas de Vogl, Hjalmarson y Dow (1983) puestas en VelloTB y comprobadas número por número, con los pasos en la IDE y el código."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}theory/{words}\">{t("The method, equation by equation", "O método, equação por equação", "El método, ecuación por ecuación")}</a>", body: to_html(vogl_paper(lang), parts).replaceAll("\u0002", "G").replaceAll("∗", "*")})
+}
+pub fn vogl_latex(lang) = to_latex(vogl_paper(lang), vogl_parts(lang) + {downloads: "", more: _ => ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")}).replaceAll("\u0002", "G").replaceAll("∗", "*")

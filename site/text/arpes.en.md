@@ -228,7 +228,22 @@ A short program, with each step of this page:
 
 The program that made every number of the page is [papers/arpes.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/arpes.velo).
 
-## 13. What this comparison shows and what it does not
+## 13. How to reproduce it in the IDE
+
+Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line of the result you want. What is not in the table can stay as it comes.
+
+| Result | Open | Turn on | Turn off |
+|---|---|---|---|
+| The horseshoe (section 6) | **New > Graphene in photoemission** | Already set: Photoemission (ARPES) with photons of 34.4 eV, linear p light at 45°, wave *measured in graphene (2026)*, map at −1.35 eV around K | Bands in 3D, energy, phonons and Light are already off |
+| Circular light over the whole zone (section 7) | **New > Circular light on graphene** | Already set: 47 eV, *dichroism: left minus right*, map at −1.2 eV around Γ | The same |
+| The free atom (sections 6 and 7) | Either of the two | **Options > Wave of the electron that leaves: worked out from each atom** | The same |
+| The neighbours (section 8) | Either of the two | **Options > Scattering by the other atoms: once, by the first neighbours** | Go back to *none* to compare |
+| Another photon energy or map energy | Either of the two | **Options > Photon energy** and **Energy of the map** | The same |
+| Calibration curve and noise (sections 10 and 11) | Only on the computer | `velo run --release papers/arpes.velo gauge` and `velo run --release papers/arpes.velo pieces` | – |
+
+Then press **Run**. The bands as the detector sees them and the map are in **Results**.
+
+## 14. What this comparison shows and what it does not
 
 - **It shows** that the bands and the interference between the atoms, together with the measured waves, repeat the maps and the calibration curve of the paper.
 - **It shows** that the atom solved here is exact for an atom: its energies are equal to those of NIST.

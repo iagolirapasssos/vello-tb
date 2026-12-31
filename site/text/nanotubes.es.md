@@ -180,7 +180,20 @@ Todo esto es opcional y empieza apagado, así que sus proyectos anteriores dan l
 
 En un programa, las mismas cosas son `tb.tube`, `tb.field_for`, `tb.kp_levels`, `tb.kp_gap`, `tb.kp_edge` y el `direction` de los campos de `tb.assemble`.
 
-## Hágalo usted mismo
+## Cómo reproducirlo en la IDE
+
+Abra la [IDE](https://iagolirapasssos.github.io/vello-tb/) y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+| Resultado | Abra | Active | Desactive |
+|---|---|---|---|
+| Tubos zigzag, Figs. 3, 6 y 7 | **Nuevo > Tubo zigzag en campo magnético** | Ya viene listo: 1.073,5 T a través del tubo, Teoría k·p de segundo orden, y Niveles en función del campo hasta 20.000 T | Zeeman, Luz y Densidad de estados ya vienen desactivados |
+| Tubos armchair, Figs. 8 y 9 | **Nuevo > Tubo armchair en campo magnético** | Ya viene listo: 1.643,1 T, giro de 4,29°, Teoría k·p de segundo orden | Zeeman, Luz y Densidad de estados ya vienen desactivados |
+| Gap en función del campo, Figs. 5 y 12 | **Nuevo > Gap de un tubo por el campo** | Ya viene listo: Barrido del gap, *Campo magnético (T)*, de 0 a 2.600, paso 100 | Zeeman, Luz y Densidad de estados ya vienen desactivados |
+| Campo a lo largo del tubo, sección 11 | **Nuevo > Flujo magnético a lo largo de un tubo** | Ya viene listo: dirección z, k·p de primer orden, Niveles hasta 3.000 T | Zeeman, Luz y Densidad de estados ya vienen desactivados |
+| El modelo del artículo en un tubo suyo | **Estructura > Forma > Nanotubo** | **Modelo > Alcance y base > Ejes de los orbitales: sin ángulos** | **Campos y carga > Desdoblamiento Zeeman** |
+| Fig. 11 | Solo en el computador | `velo run --release papers/ajiki.velo` | – |
+
+Paso a paso, para las primeras figuras:
 
 1. En [la IDE](../../), elija **Nuevo** y después *Tubo zigzag en campo magnético*. Pulse **Correr**.
 2. En **Resultados**, cambie la unidad de energía a $\gamma_0$ y la del campo al flujo en un hexágono. Son las Figs. 3(b) y 6(a).

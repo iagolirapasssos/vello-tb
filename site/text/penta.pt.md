@@ -92,11 +92,21 @@ e no grafeno ele não tem gap para crescer. Pela mesma conta, uma razão de 67 p
 
 Para reproduzir as bandas desta folha, um modelo ajustado é melhor. Para fitas, tubos, defeitos ou uma folha deformada, o nosso já dá uma primeira resposta. Os dois caminhos se juntam: quem tiver a tabela do artigo pode colá-la no programa.
 
-## 9. Faça você
+## 9. Como reproduzir na IDE
 
-Na IDE: **Novo > Penta-grafeno**, depois **Rodar**. O campo fica em **Modelo > Campos e carga**, na direção z. Para o gráfico da seção 6, ligue **Varredura do gap** em **Estudo** e escolha o campo. Os valores de um artigo entram em **Modelo > Hoppings > Colar valores já calculados**.
+Abra a [IDE](https://iagolirapasssos.github.io/vello-tb/) e siga a linha do resultado que você quer. O que não está na tabela pode ficar como vem.
 
-Em VelloScript, o gap em função do campo cabe em dez linhas:
+| Resultado | Abra | Ligue | Desligue |
+|---|---|---|---|
+| Bandas e gap (seção 4) | **Novo > Penta-grafeno** | Já vem pronto: Bandas e Densidade de estados, caminho `G-X-M-G` | O resto já vem desligado |
+| Vizinhos (seção 5) | O mesmo projeto | **Modelo > Alcance e base > Raio de corte**, com *rc* de 2 a 6 Å, um valor de cada vez | O resto |
+| Sem overlap (seção 5) | O mesmo projeto | Bandas | **Modelo > Alcance e base > Orbitais com overlap** |
+| Campo elétrico (seção 6) | O mesmo projeto | **Estudo > Varredura do gap: Sim**. Em Opções, *Campo em z (V/Å)*, de 0 a 2, passo 0,5. Para um campo só, **Modelo > Campos e carga > Ez** | Densidade de estados, para ir mais rápido |
+| Seebeck (seção 7) | Só no computador | `velo run --release papers/penta.velo`. Na IDE, a Condutância é para fios e fitas, e não para folhas | – |
+
+Depois aperte **Rodar**. Os valores de um artigo entram em **Modelo > Hoppings > Colar valores já calculados**.
+
+Em VelloScript, o gap em função do campo cabe em poucas linhas:
 
 [[code:field]]
 

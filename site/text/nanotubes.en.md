@@ -180,7 +180,20 @@ All of this is optional and starts off, so your older projects give the same num
 
 In a program, the same things are `tb.tube`, `tb.field_for`, `tb.kp_levels`, `tb.kp_gap`, `tb.kp_edge` and the `direction` of the fields of `tb.assemble`.
 
-## Do it yourself
+## How to reproduce it in the IDE
+
+Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line of the result you want. What is not in the table can stay as it comes.
+
+| Result | Open | Turn on | Turn off |
+|---|---|---|---|
+| Zigzag tubes, Figs. 3, 6 and 7 | **New > Zigzag tube in a magnetic field** | Already set: 1,073.5 T across the tube, k·p theory to second order, and Levels against the field up to 20,000 T | Zeeman, Light and Density of states are already off |
+| Armchair tubes, Figs. 8 and 9 | **New > Armchair tube in a magnetic field** | Already set: 1,643.1 T, turn of 4.29°, k·p theory to second order | Zeeman, Light and Density of states are already off |
+| Gap against the field, Figs. 5 and 12 | **New > Gap of a tube against the field** | Already set: Sweep of the gap, *Magnetic field (T)*, from 0 to 2,600, step 100 | Zeeman, Light and Density of states are already off |
+| Field along the tube, section 11 | **New > Magnetic flux along a tube** | Already set: direction z, k·p to first order, Levels up to 3,000 T | Zeeman, Light and Density of states are already off |
+| The model of the paper in a tube of yours | **Structure > Shape > Nanotube** | **Model > Range and basis > Axes of the orbitals: no angles** | **Fields and charge > Zeeman splitting** |
+| Fig. 11 | Only on the computer | `velo run --release papers/ajiki.velo` | – |
+
+Step by step, for the first figures:
 
 1. In [the IDE](../), choose **New** and then *Zigzag tube in a magnetic field*. Press **Run**.
 2. In **Results**, change the unit of energy to $\gamma_0$ and the unit of the field to the flux through a hexagon. You have Figs. 3(b) and 6(a).

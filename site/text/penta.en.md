@@ -92,11 +92,21 @@ and graphene has no gap to make it grow. By the same rule, a ratio of 67 asks fo
 
 To repeat the bands of this sheet, a fitted model is better. For ribbons, tubes, defects or a strained sheet, ours already gives a first answer. The two meet: whoever has the table of the paper can paste it into the program.
 
-## 9. Do it yourself
+## 9. How to reproduce it in the IDE
 
-In the IDE: **New > Penta-graphene**, then **Run**. The field is in **Model > Fields and charge**, along z. For the graph of section 6, turn on **Sweep of the gap** in **Study** and choose the field. The values of a paper go in **Model > Hoppings > Paste values already calculated**.
+Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line of the result you want. What is not in the table can stay as it comes.
 
-In VelloScript, the gap against the field takes ten lines:
+| Result | Open | Turn on | Turn off |
+|---|---|---|---|
+| Bands and gap (section 4) | **New > Penta-graphene** | Already set: Bands and Density of states, path `G-X-M-G` | The rest is already off |
+| Neighbours (section 5) | The same project | **Model > Range and basis > Radius**, with *rc* from 2 to 6 Å, one value at a time | The rest |
+| Without overlap (section 5) | The same project | Bands | **Model > Range and basis > Orbitals that overlap** |
+| Electric field (section 6) | The same project | **Study > Sweep of the gap: On**. In Options, *Field along z (V/Å)*, from 0 to 2, step 0.5. For a single field, **Model > Fields and charge > Ez** | Density of states, to go faster |
+| Seebeck (section 7) | Only on the computer | `velo run --release papers/penta.velo`. In the IDE, Conductance is for wires and ribbons, not for sheets | – |
+
+Then press **Run**. The values of a paper go in through **Model > Hoppings > Paste values already calculated**.
+
+In VelloScript, the gap against the field takes a few lines:
 
 [[code:field]]
 

@@ -365,7 +365,28 @@ Every value of this table is worked out again in the tests of the program. The w
 
 [[fig:tubes]]
 
-## 16. What the method does not do
+## 16. How to reproduce it in the IDE
+
+Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line of the result you want. What is not in the table can stay as it comes.
+
+| Result | Open | Turn on | Turn off |
+|---|---|---|---|
+| Bands with spin-orbit coupling (section 7) | **New > Silicon** or **New > MoS2 with spin-orbit** | Bands, and **Model > Physics to include > Spin-orbit coupling** | Compare by running again without it |
+| Hoppings worked out from the orbitals (section 5) | **New > Tube from its orbitals** | **Model > Hoppings > Work out the hoppings from the orbitals**, already on | Energy, light and transport are already off |
+| Self-consistent charge (section 9) | **New > Nitrogen-doped graphene** | **Self-consistent charges (SCC)**, already on | – |
+| Magnetism (section 9) | **New > Magnetic zigzag ribbon** | **Hubbard U (mean field)**, already on | – |
+| Chern number (section 10) | **New > Chern insulator** | **Study > Topology: On** | Light is already off |
+| Conductance (section 11) | **New > Nanotube (6,6)** | **Study > Conductance: On** | – |
+| Energy, lattice and phonons (section 12) | **New > Diamond** | **Relaxation**, **Energy and size**, **Elastic constants** and **Phonons**: On | – |
+| Thousands of atoms (section 13) | **New > Large sheet with holes** | **Study > Numerics > Solver: Chebyshev expansion** | Bands |
+
+Then press **Run**. The first case, written as a program for the computer or for the **VelloScript** tab:
+
+[[code:first]]
+
+Every calculation of the table in section 15 runs with `velo run --release tests/library.velo`.
+
+## 17. What the method does not do
 
 - It is as good as its parameters. A set fitted to the bands near the gap can be wrong far from it.
 - Two-centre integrals leave out the three-centre terms, except for the corrections of section 6.

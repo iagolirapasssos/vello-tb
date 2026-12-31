@@ -22,7 +22,7 @@ fn reason(k, dims) = match k {
   "large" => t("too large to start by itself: turn it on to run anyway", "grande demais para ligar sozinho: ligue para rodar mesmo assim", "demasiado grande para activarse solo: actívelo para correr igual"), "energies" => t("no model with energies knows these elements", "nenhum modelo com energias conhece estes elementos", "ningún modelo con energías conoce estos elementos"),
   "molecule" => t("needs something that repeats", "precisa de algo que se repita", "necesita algo que se repita"), "wire" => t("needs a tube, ribbon or wire", "precisa de um tubo, fita ou fio", "necesita un tubo, cinta o hilo"), "sheet" => t("needs a sheet", "precisa de uma folha", "necesita una lámina"), "wire-or-molecule" => t("needs a tube, ribbon, wire or molecule", "precisa de um tubo, fita, fio ou molécula", "necesita un tubo, cinta, hilo o molécula"),
   "carbon-tube" => t("needs one carbon nanotube, one cell long and without changes", "precisa de um nanotubo de carbono, com uma célula e sem alterações", "necesita un nanotubo de carbono, con una celda y sin cambios"), "one-pi" => t("needs a model with one pz orbital on each atom", "precisa de um modelo com um orbital pz por átomo", "necesita un modelo con un orbital pz por átomo"),
-  "dense" => t("needs the exact solver", "precisa do solver exato", "necesita el solver exacto"), "wannier" => t("not available for Wannier90 files", "não disponível para arquivos do Wannier90", "no disponible para archivos de Wannier90"), "orthogonal" => t("needs orthogonal orbitals", "precisa de orbitais ortogonais", "necesita orbitales ortogonales"), _ => k ?? ""
+  "dense" => t("needs the exact solver", "precisa do solver exato", "necesita el solver exacto"), "wannier" => t("not available for Wannier90 files", "não disponível para arquivos do Wannier90", "no disponible para archivos de Wannier90"), "wannier-light" => t("off for Wannier90 files, where each orbital counts as a point: turn it on to run anyway", "desligada para arquivos do Wannier90, em que cada orbital conta como um ponto: ligue para rodar mesmo assim", "apagada para archivos de Wannier90, donde cada orbital cuenta como un punto: actívela para correr igual"), "orthogonal" => t("needs orthogonal orbitals", "precisa de orbitais ortogonais", "necesita orbitales ortogonales"), _ => k ?? ""
 }
 fn part(name, about, options) {
   let p = S.open?.plan
@@ -128,6 +128,13 @@ fn fan_options() {
 }
 fn kp_options() = [seg(read("study.kp.order"), [[1, t("First order", "Primeira ordem", "Primer orden")], [2, t("Second order", "Segunda ordem", "Segundo orden")]], v => change("study.kp.order", v), {label: t("Order", "Ordem", "Orden")}),
   note(read("study.kp.order") == 1 ? t("Straight cones: the same in every direction.", "Cones retos: iguais em todas as direções.", "Conos rectos: iguales en todas las direcciones.") : t("Adds the trigonal warping of the cones, as in Ajiki and Ando (1996).", "Soma a deformação trigonal dos cones, como em Ajiki e Ando (1996).", "Suma la deformación trigonal de los conos, como en Ajiki y Ando (1996).")), auto_num(t("Waves on each side", "Ondas de cada lado", "Ondas a cada lado"), "study.kp.waves", {whole: true, min: 2, max: 160})]
+# the current that light makes by itself in a crystal with no centre of inversion; off until a direction is chosen
+fn shift_options() {
+  let list = read("study.optics.shift") ?? []
+  let ways = ["xxx", "yyy", "xyy", "yxx", "zxx", "zyy", "zzz", "xyz"]
+  return h("div", {class: "shift"}, h("p", {class: "note"}, t("Shift current: the steady current that light makes by itself in a crystal with no centre of inversion. The first letter is the direction of the current, the other two the polarization of the light.", "Corrente de deslocamento (shift current): a corrente contínua que a luz cria sozinha em um cristal sem centro de inversão. A primeira letra é a direção da corrente, as outras duas a polarização da luz.", "Corriente de desplazamiento (shift current): la corriente continua que la luz crea por sí sola en un cristal sin centro de inversión. La primera letra es la dirección de la corriente, las otras dos la polarización de la luz.")),
+    h("div", {class: "row wrap"}, (ways + list.filter(x => not ways.includes(x))).map(k => check(k, list.includes(k), v => change("study.optics.shift", v ? list + [k] : list.filter(x => x != k))))))
+}
 fn arpes_options() {
   let get = k => read("study.arpes." + k)
   let put = (k, v) => change("study.arpes." + k, v)
@@ -201,7 +208,7 @@ pub fn panel() {
     part("arpes", t("What an ARPES experiment sees: the bands with the intensity that light gives to each state", "O que um experimento de ARPES vê: as bandas com a intensidade que a luz dá a cada estado", "Lo que ve un experimento de ARPES: las bandas con la intensidad que la luz da a cada estado"), arpes_options()),
     part("optics", t("How much light it absorbs", "Quanta luz ele absorve", "Cuánta luz absorbe"), [grid(num(t("Up to", "Até", "Hasta"), read("study.optics.max"), v => change("study.optics.max", v), {unit: "eV", min: 0.5}), num(t("Width", "Largura", "Ancho"), read("study.optics.width"), v => change("study.optics.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "opw"}), num(t("Points", "Pontos", "Puntos"), read("study.optics.points"), v => change("study.optics.points", v), {whole: true, min: 20, key: "opp"}), mesh_factor("optics"))] + ["x", "y", "z"].map((k, i) => check(t("Light polarized along {k}", "Luz polarizada em {k}", "Luz polarizada en {k}"), read("study.optics.axes").includes(i), v => { let a = read("study.optics.axes")
       let n = v ? (a + [i]).sort() : a.filter(x => x != i)
-      if n.length > 0 { change("study.optics.axes", n) } }))),
+      if n.length > 0 { change("study.optics.axes", n) } })) + [shift_options()]),
     part("topology", t("Chern number of the filled bands", "Número de Chern das bandas ocupadas", "Número de Chern de las bandas ocupadas"), [grid(num(t("Mesh", "Malha", "Malla"), read("study.topology.mesh"), v => change("study.topology.mesh", v), {whole: true, min: 6, max: 200, key: "topm"}))]),
     part("transport", t("Conductance and thermopower of a wire", "Condutância e termopotência de um fio", "Conductancia y termopotencia de un hilo"), transport_options()),
     h("h3", {class: "sub"}, t("Atoms and forces", "Átomos e forças", "Átomos y fuerzas")),

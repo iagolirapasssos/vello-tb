@@ -34,6 +34,13 @@ pub fn inline(text) {
   s = s.replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "<strong>$1</strong>").replace(RegExp("\\*([^*]+)\\*", "g"), "<em>$1</em>")
   return s.replace(RegExp("\u0001(\\d+)\u0002", "g"), (_, i) => kept[Number(i)])
 }
+# what to open, turn on and turn off in the IDE, in rows of HTML. On a phone each row becomes a small card
+pub fn steps_table(rows) {
+  let cell = (c, i) => c == "–" ? "<td class=\"none\">–</td>" : "<td data-label=\"{rows[0][i]}\">{c}</td>"
+  let head = rows[0].map(c => "<th>{c}</th>").join("")
+  let body = rows.slice(1).map(r => "<tr>{r.map(cell).join("")}</tr>").join("")
+  return "<div class=\"tab words steps\"><table><tr>{head}</tr>{body}</table></div>"
+}
 # parts: what to put in the place of [[name]], a map or a function
 pub fn from_text(text, parts) {
   let out = []
@@ -82,6 +89,8 @@ pub fn from_text(text, parts) {
     if numbered.test(l) { out.push("<ol>{take(x => numbered.test(x)).map(x => "<li>{inline(x.replace(numbered, ""))}</li>").join("")}</ol>")
       continue }
     if l.startsWith("|") { let rows = take(x => x.startsWith("|")).map(x => x.split("|").slice(1, -1).map(c => c.trim()))
+      if rows[0].length == 4 and ["Turn off", "Desligue", "Desactive"].includes(rows[0][3]) { out.push(steps_table([rows[0], ...rows.slice(2)].map(r => r.map(inline))))
+        continue }
       out.push("<div class=\"tab words\"><table><tr>{rows[0].map(c => "<th>{inline(c)}</th>").join("")}</tr>{rows.slice(2).map(r => "<tr>{r.map(c => "<td>{inline(c)}</td>").join("")}</tr>").join("")}</table></div>")
       continue }
     out.push("<p>{inline(take(x => x.trim() != "" and not RegExp("^(#|- |> |@@ |\\||\\[\\[|\\$\\$|```)").test(x)).join(" "))}</p>")

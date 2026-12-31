@@ -365,7 +365,28 @@ Todos os valores desta tabela são refeitos nos testes do programa. A lista comp
 
 [[fig:tubes]]
 
-## 16. O que o método não faz
+## 16. Como reproduzir na IDE
+
+Abra a [IDE](https://iagolirapasssos.github.io/vello-tb/) e siga a linha do resultado que você quer. O que não está na tabela pode ficar como vem.
+
+| Resultado | Abra | Ligue | Desligue |
+|---|---|---|---|
+| Bandas com spin-órbita (seção 7) | **Novo > Silício** ou **Novo > MoS2 com spin-órbita** | Bandas, e **Modelo > Física a incluir > Acoplamento spin-órbita** | Compare rodando de novo sem ele |
+| Hoppings calculados dos orbitais (seção 5) | **Novo > Tubo a partir dos orbitais** | **Modelo > Hoppings > Calcular os hoppings a partir dos orbitais**, que já vem ligado | Energia, luz e transporte já vêm desligados |
+| Carga autoconsistente (seção 9) | **Novo > Grafeno dopado com nitrogênio** | **Cargas autoconsistentes (SCC)**, que já vem ligada | – |
+| Magnetismo (seção 9) | **Novo > Fita zigzag magnética** | **Hubbard U (campo médio)**, que já vem ligado | – |
+| Número de Chern (seção 10) | **Novo > Isolante de Chern** | **Estudo > Topologia: Sim** | Luz já vem desligada |
+| Condutância (seção 11) | **Novo > Nanotubo (6,6)** | **Estudo > Condutância: Sim** | – |
+| Energia, rede e fônons (seção 12) | **Novo > Diamante** | **Relaxação**, **Energia e tamanho**, **Constantes elásticas** e **Fônons**: Sim | – |
+| Milhares de átomos (seção 13) | **Novo > Folha grande com vacâncias** | **Estudo > Numérico > Solver: expansão de Chebyshev** | Bandas |
+
+Depois aperte **Rodar**. O primeiro caso, escrito como programa para o computador ou para a aba **VelloScript**:
+
+[[code:first]]
+
+Todas as contas da tabela da seção 15 rodam com `velo run --release tests/library.velo`.
+
+## 17. O que o método não faz
 
 - Ele vale tanto quanto os seus parâmetros. Um conjunto ajustado às bandas perto do gap pode errar longe dele.
 - As integrais de dois centros deixam de fora os termos de três centros, exceto pelas correções da seção 6.

@@ -1,0 +1,42 @@
+# light.velo - the light and the shift current of one layer of MoS2 from six tight-binding models, beside a DFT calculation:
+# the comparison of A. Ghosh, A. M. Schankler and A. M. Rappe, Phys. Rev. B 111, 125203 (2025), done again with our own DFT.
+#   velo run --release papers/light.velo NAME        three, five, sk, w5, w5-nnn, w11, w11-nnn
+# Each one writes papers/data/light-NAME.json. The DFT is in papers/light-gpaw.py.
+use "../src/tb/tightbinding" as tb
+use fs
+
+let DFT = JSON.parse(fs.read("papers/data/light-dft.json"))
+let near = (x, n) => Number(x.toFixed(n))
+fn wannier(kind, range) {
+  let read = name => fs.read("papers/wannier/{name}")
+  let win = tb.read_win(read("mos2.win"))
+  return tb.wannier_model(tb.read_hr(read("mos2-{kind}-{range}_hr.dat")), {cell: win.cell, centres: read("mos2-{kind}_centres.xyz"), electrons: kind == 11 ? 14 : 2, name: "MoS2, {kind} bands"})
+}
+fn ready(name) { let m = tb.MODELS[name]
+  return {structure: tb.build(m.structure), model: m} }
+let MODELS = {
+  "three": () => ready("mos2-three-band"), "five": () => ready("mos2-five-band"), "sk": () => ready("mos2-sk"),
+  "w5": () => wannier(5, "all"), "w5-nnn": () => wannier(5, "nnn"), "w11": () => wannier(11, "all"), "w11-nnn": () => wannier(11, "nnn")
+}
+fn plain(s) = {cell: s.cell, pbc: s.pbc, atoms: Array.from({length: s.count()}, (_, i) => [s.el[i], ...Array.from(s.at(i))])}
+async fn run(name) {
+  let q = MODELS[name]()
+  # distance to the DFT bands, over the whole zone, from the top of the valence band of each one
+  let sys = tb.assemble(q.structure, q.model)
+  let nv = name.includes("11") or name == "sk" ? 7 : 1
+  let n = name.includes("11") or name == "sk" ? 11 : name == "three" ? 3 : 5
+  let top = tb.levels_at(sys, [1 / 3, 2 / 3, 0], 0, false).e[nv - 1]
+  var sum = 0.0
+  var pair = 0.0
+  for i, k in DFT.k { let e = tb.levels_at(sys, [k[0], k[1], 0], 0, false).e
+    for b in 0..n { sum += (e[b] - top - DFT.e[i][11 - (n == 3 ? 5 : n) + b]) ** 2 }
+    for b in [nv - 1, nv] { pair += (e[b] - top - DFT.e[i][7 - nv + b]) ** 2 } }
+  let rmse = 1000 * Math.sqrt(sum / DFT.k.length / n)
+  let study = (mesh, width) => tb.study({name: name, model: q.model, structure: plain(q.structure), kspace: {mesh: [mesh, mesh, 1], path: "G-K-M-G", points_per_segment: 40},
+    study: {bands: true, dos: false, masses: false, states: false, map: false, charges: false, energy: false, optics: {on: true, max: 8.0, points: 401, width: width, mesh_factor: 1, axes: [0], shift: ["yyy"]}}}, tb.local_pool())
+  let r = await study(24, 0.1)
+  let list = x => Array.from(x)
+  fs.write("papers/data/light-{name}.json", JSON.stringify({x: list(r.bands.x).map(v => near(v, 4)), e: r.bands.channels[0].bands.map(b => list(b).map(v => near(v - r.fermi, 4))), gap: near(r.gap.value, 4), rmse: near(rmse, 1), pair: near(1000 * Math.sqrt(pair / DFT.k.length / 2), 1), gamma: near(tb.levels_at(sys, [0, 0, 0], 0, false).e[nv - 1] - top, 3), top: near(r.fermi - top, 4), hoppings: q.model.hoppings?.length ?? 0, sigma: list(r.optics.axes[0].sigma).map(v => near(v, 4)), shift: list(r.optics.shift[0].sigma).map(v => near(v, 3))}) + "\n")
+  print(name, rmse.toFixed(1), Math.sqrt(pair / DFT.k.length / 2) * 1000, r.gap.value.toFixed(3), list(r.optics.axes[0].sigma).filter((_, i) => i % 25 == 0).map(v => v.toFixed(2)).join(" "), "|", list(r.optics.shift[0].sigma).filter((_, i) => i % 25 == 0).map(v => v.toFixed(1)).join(" "))
+}
+for name in argv { await run(name) }

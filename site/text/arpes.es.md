@@ -228,7 +228,22 @@ Un programa corto, con cada paso de esta página:
 
 El programa que hizo todos los números de la página es [papers/arpes.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/arpes.velo).
 
-## 13. Lo que esta comparación muestra y lo que no
+## 13. Cómo reproducirlo en la IDE
+
+Abra la [IDE](https://iagolirapasssos.github.io/vello-tb/) y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+| Resultado | Abra | Active | Desactive |
+|---|---|---|---|
+| La herradura (sección 6) | **Nuevo > Grafeno en la fotoemisión** | Ya viene listo: Fotoemisión (ARPES) con fotones de 34,4 eV, luz lineal p a 45°, onda *medida en el grafeno (2026)*, mapa en −1,35 eV alrededor de K | Bandas en 3D, energía, fonones y Luz ya vienen desactivados |
+| Luz circular en toda la zona (sección 7) | **Nuevo > Luz circular en el grafeno** | Ya viene listo: 47 eV, *dicroísmo: izquierda menos derecha*, mapa en −1,2 eV alrededor de Γ | Lo mismo |
+| El átomo libre (secciones 6 y 7) | Cualquiera de los dos | **Opciones > Onda del electrón que sale: calculada en cada átomo** | Lo mismo |
+| Los vecinos (sección 8) | Cualquiera de los dos | **Opciones > Dispersión en los otros átomos: una vez, en los primeros vecinos** | Vuelva a *ninguna* para comparar |
+| Otra energía del fotón o del mapa | Cualquiera de los dos | **Opciones > Energía del fotón** y **Energía del mapa** | Lo mismo |
+| Curva de calibración y ruido (secciones 10 y 11) | Solo en el computador | `velo run --release papers/arpes.velo gauge` y `velo run --release papers/arpes.velo pieces` | – |
+
+Después pulse **Correr**. Las bandas como las ve el detector y el mapa están en **Resultados**.
+
+## 14. Lo que esta comparación muestra y lo que no
 
 - **Muestra** que las bandas y la interferencia entre los átomos, junto con las ondas medidas, repiten los mapas y la curva de calibración del artículo.
 - **Muestra** que el átomo resuelto aquí es exacto para un átomo: sus energías son iguales a las del NIST.

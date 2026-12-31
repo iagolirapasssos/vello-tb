@@ -26,7 +26,7 @@ Este es el código completo de las estructuras, en VelloScript. Con `goldene()`,
 
 [[code:structures]]
 
-@@ En la IDE, la pestaña **Script** acepta este código, y **Nuevo proyecto** ya trae cuatro de estas estructuras. Las geometrías son ideales: el artículo no trae una tabla con sus posiciones relajadas.
+@@ En la IDE, la pestaña **VelloScript** acepta este código, y **Nuevo proyecto** ya trae cuatro de estas estructuras. Las geometrías son ideales: el artículo no trae una tabla con sus posiciones relajadas.
 
 ## 3. El modelo
 
@@ -182,7 +182,22 @@ Y con espín, con el momento de cada una:
 
 [[fig:spin-all]]
 
-## 10. Qué muestra esta comparación y qué no
+## 10. Cómo reproducirlo en la IDE
+
+Abra la [IDE](https://iagolirapasssos.github.io/vello-tb/) y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+| Resultado | Abra | Active | Desactive |
+|---|---|---|---|
+| La lámina (sección 5) | **Nuevo > Goldene** | Ya viene listo: Bandas, Densidad de estados y Estados en los átomos, camino `G-M-K-G` | El resto ya viene desactivado |
+| Una cinta armchair (sección 6) | **Nuevo > Cinta armchair de goldene**, que es la 8-A | Bandas y Densidad de estados, camino `G-X` | El resto ya viene desactivado |
+| Una cinta zigzag (sección 7) | **Nuevo > Cinta zigzag de goldene**, que es la 4-Z | Lo mismo | **Modelo > Física a incluir > Hubbard U**, que ya viene desactivado |
+| Otro ancho (sección 9) | Pestaña **VelloScript**, con el código de la sección 2 y `armchair(12)` o `zigzag(20)` | Lo mismo | Lo mismo |
+| Espín (sección 8) | **Nuevo > Cinta magnética de goldene**, que es la 5-Z | Ya viene listo: Hubbard U, *Canje I en el momento del átomo*, I = 1,62 eV, inicio ferromagnético, malla 48 × 1 × 1, ensanchamiento 0,01 eV | Para comparar con el estado sin espín, desactive el Hubbard U y corra de nuevo |
+| Energía de cohesión (sección 4) | La misma cinta, con **Modelo > Elegir modelo > Gold spd with total energy (NRL)** | **Estudio > Energía total: Sí**, con *Modelo para las energías* en automático | Hubbard U |
+
+Después pulse **Correr**. El momento magnético aparece arriba en **Resultados**. Los códigos completos están en [papers/goldene-structures.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-structures.velo), [goldene-bands.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-bands.velo) y [goldene-spin.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-spin.velo), los mismos que se muestran en las secciones 2, 7 y 8.
+
+## 11. Qué muestra esta comparación y qué no
 
 - **Muestra** que, con un ajuste a una lámina y cuatro cintas, el programa predice las bandas de cintas más anchas con un error medio de {{best}} a {{free}} eV. Cada cuenta lleva segundos en una computadora común.
 - **No muestra** que tight binding sustituya a DFT. Aprende de él. Los números del ajuste llevan las elecciones del cálculo original.

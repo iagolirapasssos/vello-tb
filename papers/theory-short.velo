@@ -1,0 +1,12 @@
+# Silicon with and without spin-orbit coupling
+use "../src/tb/tightbinding" as tb
+
+for soc in [false, true] {
+  let r = await tb.study({
+    name: "Silicon", model: "silicon-spds", mechanics_model: "none",
+    structure: {build: tb.MODELS["silicon-spds"].structure},
+    terms: {soc: {on: soc}},
+    study: {bands: true, dos: false, optics: false, energy: false}
+  }, tb.local_pool())
+  print("spin-orbit {soc ? "on" : "off"}: gap {r.gap.value.toFixed(3)} eV")
+}

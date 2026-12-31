@@ -96,6 +96,12 @@ In a program, `tb.read_values(text)` gives the same model and `tb.write_values(m
 
 `study` turns each part on, off or `auto`: bands, dos, masses, charges, optics, topology, transport, energy, relax, eos, elastic, phonons, states, map, sweep. `kspace` has `mesh`, `path` (such as `G-M-K-G`), `points_per_segment` and your own `points`. `smearing.kind` is fermi, gaussian, mp or none. `solver.kind` is auto, dense or kpm, with `moments` and `vectors`.
 
+## Light and shift current
+
+- `study.optics`: `{on: auto, max: 8.0, points: 240, width: 0.08, mesh_factor: auto, axes: [0]}`. The optical conductivity for light polarized along each axis (0, 1, 2).
+- `study.optics.shift`: a list, empty by default. Each item has three letters, such as `yyy` or `zxx`: the direction of the current, then the polarization of the light twice. It gives the shift current of a crystal with no centre of inversion, `J_a = 2 σ_abb E_b²`, in nm µA/V² for sheets and µA/V² for crystals, with the convention of [Ibañez-Azpiroz et al. (2018)](https://doi.org/10.1103/PhysRevB.97.245143). It works for `xyz` too, with two different polarizations. A direction that symmetry forbids comes out as small ripples around zero, which fade as `mesh_factor` grows: for one layer of MoS2, `xyy` falls from 8 to 0.08 nm µA/V² between the factors 1 and 4, while `yyy` stays at 124.
+- Models from Wannier90 files have no light on `auto`, because the files give only the centre of each orbital. `optics: {on: true}` runs it with each orbital taken as a point.
+
 ## States, maps and sweeps
 
 - `study.states`: `{on: "auto", at: "edges", count: 2}`. The share of each atom in the `count` states on each side of the gap, at the edges of the bands, at `"gamma"` or at a point `[k1, k2, k3]`.

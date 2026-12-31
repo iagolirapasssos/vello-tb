@@ -29,7 +29,7 @@ Nenhuma figura do original foi copiada. Os desenhos e os textos são nossos. Os 
 
 \section{O resultado em uma tabela}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 O que o artigo encontra & Artigo (eV) & VelloTB (eV) & Mesma tendência? \\ \midrule
 Oligoacenos mais longos têm gaps menores & 4,14 → 3,20 → 2,54 & 3,00 → 2,07 → 1,48 & sim \\
 Quatro fenilas no tetraceno (rubreno) o diminuem & 2,54 → 2,20 & 1,48 → 1,29 & sim \\
@@ -113,7 +113,7 @@ Para conferir, oito das moléculas foram calculadas também com o Hückel estend
 \caption{Os 29 gaps medidos, família por família. Cada lugar no eixo é uma molécula, do maior para o menor gap medido.}
 \end{figure}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllll@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllll@{}}\toprule
 Molécula & Medido & DFT & K = 1,75 & K = 1,9 \\ \midrule
 Naftaleno & 4,14 & 4,75 & 3,00 & 3,60 \\
 Antraceno & 3,20 & 3,58 & 2,07 & 2,48 \\
@@ -177,7 +177,7 @@ Quanto maior a molécula, mais os elétrons se espalham e menor é o gap. O arti
 \begin{itemize}
 \item \textbf{Tiofenos:} a curva tem a forma certa. A ordem das seis medidas, com as $\alpha$ e as $\beta$ juntas, sai igual.
 \item \textbf{Acenos:} a ordem também sai certa, mas a curva fica 1,00 eV abaixo, o pior desvio entre as famílias.
-\item \textbf{Só para carbono:} o modelo \texttt{graphene-pz-strain}, feito para o grafeno, tem um orbital por átomo e hoppings que seguem o comprimento de cada ligação. Nos acenos ele fica 0,31 eV abaixo do medido, melhor que o modelo geral. Ele não tem parâmetros para enxofre nem metais, e não foi pensado para estas moléculas com nitrogênio.
+\item \textbf{Só para carbono:} o modelo \texttt{graphene-\allowbreak{}pz-\allowbreak{}strain}, feito para o grafeno, tem um orbital por átomo e hoppings que seguem o comprimento de cada ligação. Nos acenos ele fica 0,31 eV abaixo do medido, melhor que o modelo geral. Ele não tem parâmetros para enxofre nem metais, e não foi pensado para estas moléculas com nitrogênio.
 \end{itemize}
 
 \section{A comparação com o pico da luz}
@@ -281,6 +281,21 @@ O programa também calcula que luz a molécula absorve, a partir dos níveis:
 \end{figure}
 
 A cor vai para o vermelho quando a molécula cresce, como nas Figs. 4 e 5 do artigo. Mas as curvas não são as medidas. Os picos ficam deslocados para energias menores. As ondulações do antraceno e do tetraceno também faltam, porque vêm das vibrações da molécula, que não entram nesta conta.
+
+\section{Como reproduzir na IDE}
+
+Abra a \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} e siga a linha do resultado que você quer. O que não está na tabela pode ficar como vem.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Resultado & Abra & Ligue & Desligue \\ \midrule
+Gap e absorção de uma molécula (seções 4 a 6 e 10) & \textbf{Novo > Antraceno}, \textbf{Tertiofeno} ou \textbf{Alq3} & Já vem pronto: Luz até 6 eV com polarização em x, y e z, e Estados nos átomos & Energia total já vem desligada \\
+As outras 27 moléculas & \textbf{Estrutura > Arquivos > Abrir XYZ, CIF, POSCAR}, com um arquivo de \href{https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules}{papers/molecules}. Em \textbf{Modelo > Escolher modelo}, \emph{Any element, from its orbitals (extended Hückel)} & \textbf{Estudo > Luz: Sim}, com x, y e z marcados, e \textbf{Estados nos átomos: Sim} & \textbf{Energia total} \\
+Parte do nitro no primeiro nível vazio (seção 8) & Uma das moléculas com nitro, como acima & \textbf{Estados nos átomos}, vistos em $\Gamma$ & O resto \\
+Gap com K = 1,9 (seção 9) & Qualquer uma delas & \textbf{Modelo > Hoppings > K}, com 1,9 & O resto \\
+Erro médio em função de K (seção 9) & Só no computador & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}organic.\allowbreak{}velo setting} & – \\
+\bottomrule\end{tabularx}\end{center}
+
+Depois aperte \textbf{Rodar}. O gap aparece no topo de \textbf{Resultados}.
 
 \section{O código}
 

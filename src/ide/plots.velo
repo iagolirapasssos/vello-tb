@@ -331,6 +331,15 @@ pub fn optics_spec(R) {
   let top = Math.max(...lines.flatMap(l => Array.from(l.y).slice(3)))
   return {title: t("Optical conductivity", "Condutividade óptica", "Conductividad óptica"), file: "optics", x: [0, a[0].omegas[a[0].omegas.length - 1]], y: [0, top * 1.08 + 1e-9], xlabel: t("Photon energy (eV)", "Energia do fóton (eV)", "Energía del fotón (eV)"), xshort: "ħω", ylabel: "σ ({a[0].unit})", lines: lines, area: true, note: absorb ? t("1 on this scale means {(100 * Math.PI / 137.036).toFixed(1)}% of the light absorbed.", "1 nesta escala equivale a {(100 * Math.PI / 137.036).toFixed(1)}% da luz absorvida.", "1 en esta escala equivale al {(100 * Math.PI / 137.036).toFixed(1)}% de la luz absorbida.") : nil}
 }
+pub fn shift_spec(R) {
+  let a = R.optics.shift
+  let lines = a.map((q, i) => ({x: q.omegas, y: q.sigma, series: i, name: "σ" + q.tensor}))
+  let all = lines.flatMap(l => Array.from(l.y).slice(3))
+  let high = Math.max(0.0, ...all)
+  let low = Math.min(0.0, ...all)
+  let room = 0.06 * (high - low) + 1e-9
+  return {title: t("Shift current", "Corrente de deslocamento (shift current)", "Corriente de desplazamiento (shift current)"), file: "shift-current", x: [0, a[0].omegas[a[0].omegas.length - 1]], y: [low - room, high + room], xlabel: t("Photon energy (eV)", "Energia do fóton (eV)", "Energía del fotón (eV)"), xshort: "ħω", ylabel: "σ{a.length == 1 ? a[0].tensor : ""} ({a[0].unit})", lines: lines, levels: [{y: 0.0}]}
+}
 pub fn transport_spec(R) {
   let q = R.transport
   let x = eV(q.energies, R.fermi)

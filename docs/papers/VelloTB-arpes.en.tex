@@ -29,7 +29,7 @@ No figure of the original was copied. The pictures and the words are ours. The p
 
 \section{The result in one table}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}\toprule
 Quantity & VelloTB & Paper & Uses their data? \\ \midrule
 Nuclear charge that imitates the 2p orbital & 2.8–3.0 & 2.8 (DFT) & no \\
 Radius of the ring, 1.35 eV below K (\AA{}\textsuperscript{$-$}\textsuperscript{1}) & 0.22–0.26 & $\approx$ 0.2 to 0.25 (read) & no \\
@@ -302,7 +302,7 @@ And with the free atom alone:
 
 In the BWD case the difference is plain to see: the dark stripe near 43 eV comes from the minimum of the wave $s$, and the free atom does not have it. The numbers say the same. This is the mean distance between the calculated and the measured shapes, with each row of energy from 0 to 1:
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Wave of the electron & NI & FWD & BWD \\ \midrule
 measured & 0.21 & 0.23 & 0.12 \\
 measured, with the first neighbours & 0.14 & 0.21 & 0.15 \\
@@ -628,9 +628,25 @@ for e in [28, 36, 47, 60] {
   print(e, "eV:", ((s.i[0] - s.i[1]) / (s.i[0] + s.i[1])).toFixed(2)) }
 \end{verbatim}\end{footnotesize}
 
-\begin{quote}\footnotesize In the IDE, open \textbf{Study}, turn on \textbf{Photoemission (ARPES)} and run. The result has the bands as the detector sees them and a map at one energy. Photon, light, angles, wave and scattering are under \textbf{Options}. It is off by default, and without it nothing changes in the other studies. In the project file it is \texttt{study.arpes}.\end{quote}
+\begin{quote}\footnotesize In the IDE, open \textbf{Study}, turn on \textbf{Photoemission (ARPES)} and run. The result has the bands as the detector sees them and a map at one energy. Photon, light, angles, wave and scattering are under \textbf{Options}. It is off by default, and without it nothing changes in the other studies. In the project file it is \texttt{study.\allowbreak{}arpes}.\end{quote}
 
 The program that made every number of the page is \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/arpes.velo}{papers/arpes.velo}.
+
+\section{How to reproduce it in the IDE}
+
+Open the \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} and follow the line of the result you want. What is not in the table can stay as it comes.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Result & Open & Turn on & Turn off \\ \midrule
+The horseshoe (section 6) & \textbf{New > Graphene in photoemission} & Already set: Photoemission (ARPES) with photons of 34.4 eV, linear p light at 45$^\circ$, wave \emph{measured in graphene (2026)}, map at $-$1.35 eV around K & Bands in 3D, energy, phonons and Light are already off \\
+Circular light over the whole zone (section 7) & \textbf{New > Circular light on graphene} & Already set: 47 eV, \emph{dichroism: left minus right}, map at $-$1.2 eV around $\Gamma$ & The same \\
+The free atom (sections 6 and 7) & Either of the two & \textbf{Options > Wave of the electron that leaves: worked out from each atom} & The same \\
+The neighbours (section 8) & Either of the two & \textbf{Options > Scattering by the other atoms: once, by the first neighbours} & Go back to \emph{none} to compare \\
+Another photon energy or map energy & Either of the two & \textbf{Options > Photon energy} and \textbf{Energy of the map} & The same \\
+Calibration curve and noise (sections 10 and 11) & Only on the computer & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo gauge} and \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}arpes.\allowbreak{}velo pieces} & – \\
+\bottomrule\end{tabularx}\end{center}
+
+Then press \textbf{Run}. The bands as the detector sees them and the map are in \textbf{Results}.
 
 \section{What this comparison shows and what it does not}
 

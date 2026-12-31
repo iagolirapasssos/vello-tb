@@ -86,3 +86,16 @@ The minimum of the s wave near 43 eV does not come from a free atom, nor from sc
 | Order of the oligoacenes and of the oligothiophenes | | the same |
 | Gap from Al to In in the quinolinates | falls 0.05 eV | rises 0.03 eV |
 | Al(qNO2)3 (eV) | 2.81 | 1.60 |
+
+`papers/vogl.velo`, `papers/tmd.velo` and `papers/light.velo` repeat three more papers. The pages [vogl](https://iagolirapasssos.github.io/vello-tb/vogl/), [tmd](https://iagolirapasssos.github.io/vello-tb/tmd/) and [light](https://iagolirapasssos.github.io/vello-tb/light/) have every number.
+
+| Semiconductors and light | Reference | VelloTB | Agrees |
+|---|---|---|---|
+| Energies at Γ, 16 semiconductors, [Vogl et al. (1983)](https://doi.org/10.1016/0022-3697%2883%2990064-1), Table 2 | | equal to 0.01 eV | yes |
+| X1c of Si (eV), the same table | 1.13 | 1.63 (the minimum, on the way to X, is 1.17) | no |
+| Valence step Ge/GaAs, universal model (eV) | 0.50 | 0.48 | yes |
+| Share of d orbitals at K, valence, WS2, [Silva-Guillén et al. (2016)](https://doi.org/10.3390/app6100284) | 0.94 | 0.94, with V_pdσ = 4.911 instead of the printed 7.911 | yes |
+| Start of the light, MoS2 and WSe2 (eV) | 1.72, 1.29 | 1.75, 1.35 | yes |
+| Height of the first step of the light, MoS2 (e²/h) | 0.39 | 2.22 (theory of a massive Dirac cone: 1.57) | no |
+| Bands of MoS2, Wannier model with 11 orbitals, distance to DFT (meV), [Ghosh et al. (2025)](https://doi.org/10.1103/PhysRevB.111.125203) | 40 | 33 | yes |
+| Shift current of the same model against our DFT, likeness from -1 to 1 | | 0.5 | in part |

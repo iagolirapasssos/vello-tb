@@ -1,0 +1,18 @@
+# Conductivity and shift current of one layer of MoS2 with the three-band model
+use "../src/tb/tightbinding" as tb
+
+let r = await tb.study({
+  name: "MoS2", model: "mos2-three-band", mechanics_model: "none",
+  structure: {build: tb.MODELS["mos2-three-band"].structure},
+  kspace: {mesh: [24, 24, 1], path: "G-K-M-G"},
+  study: {bands: true, dos: false, energy: false,
+    # shift is a list of directions: the current first, then the light. Empty, it does nothing
+    optics: {on: true, max: 8.0, points: 401, width: 0.1, mesh_factor: 1,
+      axes: [0], shift: ["yyy"]}}
+}, tb.local_pool())
+let light = r.optics.axes[0]
+let current = r.optics.shift[0]
+print("gap", r.gap.value.toFixed(3), "eV")
+for i, w in light.omegas { if i % 50 == 0 {
+  print(w.toFixed(1), "eV   σ", light.sigma[i].toFixed(2), light.unit,
+    "  shift", current.sigma[i].toFixed(1), current.unit) } }

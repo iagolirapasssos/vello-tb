@@ -26,7 +26,7 @@ This is the complete code of the structures, in VelloScript. `goldene()`, `armch
 
 [[code:structures]]
 
-@@ In the IDE, the **Script** tab takes this code, and **New project** already has four of these structures. The geometries are ideal ones: the paper has no table with its relaxed positions.
+@@ In the IDE, the **VelloScript** tab takes this code, and **New project** already has four of these structures. The geometries are ideal ones: the paper has no table with its relaxed positions.
 
 ## 3. The model
 
@@ -182,7 +182,22 @@ And with spin, with the moment of each one:
 
 [[fig:spin-all]]
 
-## 10. What this comparison shows and what it does not
+## 10. How to reproduce it in the IDE
+
+Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line of the result you want. What is not in the table can stay as it comes.
+
+| Result | Open | Turn on | Turn off |
+|---|---|---|---|
+| The sheet (section 5) | **New > Goldene** | Already set: Bands, Density of states and States on the atoms, path `G-M-K-G` | The rest is already off |
+| An armchair ribbon (section 6) | **New > Armchair ribbon of goldene**, which is 8-A | Bands and Density of states, path `G-X` | The rest is already off |
+| A zigzag ribbon (section 7) | **New > Zigzag ribbon of goldene**, which is 4-Z | The same | **Model > Physics to include > Hubbard U**, already off |
+| Another width (section 9) | **VelloScript** tab, with the code of section 2 and `armchair(12)` or `zigzag(20)` | The same | The same |
+| Spin (section 8) | **New > Magnetic ribbon of goldene**, which is 5-Z | Already set: Hubbard U, *Exchange I on the moment of the atom*, I = 1.62 eV, ferromagnetic start, mesh 48 × 1 × 1, smearing 0.01 eV | To compare with the state without spin, turn Hubbard U off and run again |
+| Cohesive energy (section 4) | The same ribbon, with **Model > Choose a model > Gold spd with total energy (NRL)** | **Study > Total energy: On**, with *Model for energies* on automatic | Hubbard U |
+
+Then press **Run**. The magnetic moment appears at the top of **Results**. The whole programs are in [papers/goldene-structures.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-structures.velo), [goldene-bands.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-bands.velo) and [goldene-spin.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-spin.velo), the same ones shown in sections 2, 7 and 8.
+
+## 11. What this comparison shows and what it does not
 
 - **It shows** that, with a fit to one sheet and four ribbons, the program predicts the bands of wider ribbons with a mean error of {{best}} to {{free}} eV. Each calculation takes seconds on an ordinary computer.
 - **It does not show** that tight binding replaces DFT. It learns from it. The fitted numbers carry the choices of the original calculation.

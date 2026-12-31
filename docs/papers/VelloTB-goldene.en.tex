@@ -29,7 +29,7 @@ No figure of the original was copied. The drawings, the curves and the words are
 
 \section{The result in one table}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Quantity & VelloTB & Paper (DFT) & Used in the fit? \\ \midrule
 Bands of the sheet, mean distance (eV) & 0.04 & 0 (reference) & yes \\
 Bands of 3-A, 6-A, 4-Z, 8-Z (eV) & 0.07; 0.08; 0.06; 0.05 & 0 (reference) & yes \\
@@ -109,7 +109,7 @@ fn ribbon(name, length, atoms) = tb.build({
 })
 \end{verbatim}\end{footnotesize}
 
-\begin{quote}\footnotesize In the IDE, the \textbf{Script} tab takes this code, and \textbf{New project} already has four of these structures. The geometries are ideal ones: the paper has no table with its relaxed positions.\end{quote}
+\begin{quote}\footnotesize In the IDE, the \textbf{VelloScript} tab takes this code, and \textbf{New project} already has four of these structures. The geometries are ideal ones: the paper has no table with its relaxed positions.\end{quote}
 
 \section{The model}
 
@@ -134,7 +134,7 @@ The energy of each orbital depends on how many neighbours the atom has, and that
 Two sets of numbers are used:
 
 \begin{itemize}
-\item \textbf{\texttt{gold-nrl}}, published in 1996 for bulk gold~\cite{mehl1996}. Nothing was changed. It gives total energies and is used in section 4.
+\item \textbf{\texttt{gold-\allowbreak{}nrl}}, published in 1996 for bulk gold~\cite{mehl1996}. Nothing was changed. It gives total energies and is used in section 4.
 \item \textbf{\texttt{goldene}}, made here. We started from the numbers of 1996 and changed them so that the bands go through the points read from the paper, for four ribbons and the sheet:
 \end{itemize}
 
@@ -144,7 +144,7 @@ Two sets of numbers are used:
 
 The second term keeps the numbers from going far from the original ones. The ribbons 3-A, 6-A, 4-Z and 8-Z went in. The other 25 are predictions.
 
-\begin{quote}\footnotesize Both are in the list of models of the IDE and in \texttt{tb.MODELS}. The second one is only for flat gold: it gives no energies and does not suit bulk gold.\end{quote}
+\begin{quote}\footnotesize Both are in the list of models of the IDE and in \texttt{tb.\allowbreak{}MODELS}. The second one is only for flat gold: it gives no energies and does not suit bulk gold.\end{quote}
 
 \section{Cohesive energy}
 
@@ -357,7 +357,7 @@ q_{\alpha} = 2\sum_{n\mathbf k} w_{\mathbf k}\,f_{n\mathbf k}\,\operatorname{Re}
 
 The values of the paper are in brackets:
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllllll@{}}\toprule
+\begin{center}\small\setlength{\tabcolsep}{3.5pt}\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllllll@{}}\toprule
 Ribbon & $d_{xy}$ & $d_{yz}$ & $d_{z^2}$ & $d_{xz}$ & $d_{x^2-y^2}$ & 5d total \\ \midrule
 3-A, edge & 1.77 (1.69) & 1.99 (1.97) & 1.80 (1.88) & 1.99 (1.95) & 1.79 (1.74) & \textbf{9.34} (9.23) \\
 3-A, middle & 1.80 (1.77) & 1.99 (1.96) & 1.81 (1.86) & 1.99 (1.95) & 1.71 (1.64) & \textbf{9.29} (9.17) \\
@@ -532,7 +532,7 @@ The 5d density of the edge and of the middle:
 
 And the electrons in each 5d orbital, with those of the paper in brackets:
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllllll@{}}\toprule
+\begin{center}\small\setlength{\tabcolsep}{3.5pt}\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllllll@{}}\toprule
 Ribbon & $d_{xy}$ & $d_{yz}$ & $d_{z^2}$ & $d_{xz}$ & $d_{x^2-y^2}$ & 5d total \\ \midrule
 4-Z, edge & 1.80 (1.72) & 1.99 (1.96) & 1.73 (1.88) & 1.99 (1.97) & 1.87 (1.84) & \textbf{9.38} (9.36) \\
 4-Z, middle & 1.67 (1.61) & 1.99 (1.94) & 1.77 (1.86) & 1.99 (1.97) & 1.82 (1.80) & \textbf{9.24} (9.18) \\
@@ -638,7 +638,7 @@ E_{\text{mag}} = E_{\text{with spin}} - E_{\text{without spin}}
 \item \textbf{What does not agree:} our model also makes 6-Z ($-$13.7 meV) and 15-Z ($-$7.2 meV) magnetic and, by 1 or 2 meV, 10-Z and 20-Z. In the paper they are not.
 \end{itemize}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllll@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.155\textwidth}>{\raggedright\arraybackslash}p{0.155\textwidth}>{\raggedright\arraybackslash}p{0.155\textwidth}>{\raggedright\arraybackslash}p{0.155\textwidth}@{}}\toprule
 $N_z$ & $E_\text{mag}$, VelloTB (meV) & $E_\text{mag}$, DFT (meV) & Moment, VelloTB ($\mu$B) & Moment, DFT ($\mu$B) \\ \midrule
 3 * & 2.6 & 0.0 & 0.70 & – \\
 4 & 0.0 & 0.0 & 0.00 & – \\
@@ -860,6 +860,22 @@ And with spin, with the moment of each one:
 \end{axis}\end{tikzpicture}\end{minipage}
 \caption{Bands with spin (up in full lines, down in dashes) and the moment of each cell. 3-Z. 0.70 $\mu$B 4-Z. 0.00 $\mu$B 5-Z. 1.00 $\mu$B 6-Z. 0.71 $\mu$B 7-Z. 0.01 $\mu$B 8-Z. 1.00 $\mu$B 9-Z. 0.00 $\mu$B 10-Z. 0.34 $\mu$B 11-Z. 0.02 $\mu$B 12-Z. 0.00 $\mu$B 13-Z. 0.46 $\mu$B 14-Z. 0.00 $\mu$B 15-Z. 0.84 $\mu$B 16-Z. 0.00 $\mu$B 17-Z. 0.00 $\mu$B 18-Z. 0.00 $\mu$B 19-Z. 0.00 $\mu$B 20-Z. 0.84 $\mu$B}
 \end{figure}
+
+\section{How to reproduce it in the IDE}
+
+Open the \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} and follow the line of the result you want. What is not in the table can stay as it comes.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Result & Open & Turn on & Turn off \\ \midrule
+The sheet (section 5) & \textbf{New > Goldene} & Already set: Bands, Density of states and States on the atoms, path \texttt{G-\allowbreak{}M-\allowbreak{}K-\allowbreak{}G} & The rest is already off \\
+An armchair ribbon (section 6) & \textbf{New > Armchair ribbon of goldene}, which is 8-A & Bands and Density of states, path \texttt{G-\allowbreak{}X} & The rest is already off \\
+A zigzag ribbon (section 7) & \textbf{New > Zigzag ribbon of goldene}, which is 4-Z & The same & \textbf{Model > Physics to include > Hubbard U}, already off \\
+Another width (section 9) & \textbf{VelloScript} tab, with the code of section 2 and \texttt{armchair(12)} or \texttt{zigzag(20)} & The same & The same \\
+Spin (section 8) & \textbf{New > Magnetic ribbon of goldene}, which is 5-Z & Already set: Hubbard U, \emph{Exchange I on the moment of the atom}, I = 1.62 eV, ferromagnetic start, mesh 48 $\times$ 1 $\times$ 1, smearing 0.01 eV & To compare with the state without spin, turn Hubbard U off and run again \\
+Cohesive energy (section 4) & The same ribbon, with \textbf{Model > Choose a model > Gold spd with total energy (NRL)} & \textbf{Study > Total energy: On}, with \emph{Model for energies} on automatic & Hubbard U \\
+\bottomrule\end{tabularx}\end{center}
+
+Then press \textbf{Run}. The magnetic moment appears at the top of \textbf{Results}. The whole programs are in \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-structures.velo}{papers/goldene-structures.velo}, \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-bands.velo}{goldene-bands.velo} and \href{https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-spin.velo}{goldene-spin.velo}, the same ones shown in sections 2, 7 and 8.
 
 \section{What this comparison shows and what it does not}
 

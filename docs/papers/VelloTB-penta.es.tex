@@ -109,7 +109,7 @@ Las formas y las energías de los orbitales son las que Kienle, Cerda y Ghosh aj
 \caption{Orbitales ajustados al grafeno. Gap de 2,51 eV, directo en $\Gamma$. El cero es el medio del gap. Parámetros generales de Hoffmann. Gap de 0,95 eV, directo en $\Gamma$. El cero es el medio del gap.}
 \end{figure}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xlp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xlp{0.27\textwidth}@{}}\toprule
 Cálculo & Gap (eV) & Fuente \\ \midrule
 \textbf{VelloTB, orbitales ajustados al grafeno} & \textbf{2,51} & ~\cite{kienle2006} \\
 VelloTB, parámetros generales de Hoffmann & 0,95 & ~\cite{hoffmann1963} \\
@@ -196,7 +196,7 @@ y el grafeno no tiene un gap que lo haga crecer. Con la misma cuenta, una razón
 
 \section{Qué modelo usar}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}lXX@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
  & Modelo ajustado (2020) & VelloTB, de los orbitales \\ \midrule
 Origen de los números & ajuste a las bandas del penta-grafeno & orbitales del carbono, ajustados al grafeno \\
 Cerca del nivel de Fermi & hecho para acertar & 2,51 eV de gap, sin ajuste \\
@@ -207,11 +207,22 @@ Overlap & probado en el artículo & siempre incluido \\
 
 Para reproducir las bandas de esta lámina, un modelo ajustado es mejor. Para cintas, tubos, defectos o una lámina deformada, el nuestro ya da una primera respuesta. Los dos caminos se juntan: quien tenga la tabla del artículo puede pegarla en el programa.
 
-\section{Hágalo usted}
+\section{Cómo reproducirlo en la IDE}
 
-En la IDE: \textbf{Nuevo > Penta-grafeno}, después \textbf{Correr}. El campo está en \textbf{Modelo > Campos y carga}, en la dirección z. Para el gráfico de la sección 6, active \textbf{Barrido del gap} en \textbf{Estudio} y elija el campo. Los valores de un artículo entran en \textbf{Modelo > Hoppings > Pegar valores ya calculados}.
+Abra la \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
 
-En VelloScript, el gap en función del campo cabe en diez líneas:
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Resultado & Abra & Active & Desactive \\ \midrule
+Bandas y gap (sección 4) & \textbf{Nuevo > Penta-grafeno} & Ya viene listo: Bandas y Densidad de estados, camino \texttt{G-\allowbreak{}X-\allowbreak{}M-\allowbreak{}G} & El resto ya viene desactivado \\
+Vecinos (sección 5) & El mismo proyecto & \textbf{Modelo > Alcance y base > Radio de corte}, con \emph{rc} de 2 a 6 \AA{}, un valor cada vez & El resto \\
+Sin overlap (sección 5) & El mismo proyecto & Bandas & \textbf{Modelo > Alcance y base > Orbitales con overlap} \\
+Campo eléctrico (sección 6) & El mismo proyecto & \textbf{Estudio > Barrido del gap: Sí}. En Opciones, \emph{Campo en z (V/\AA{})}, de 0 a 2, paso 0,5. Para un solo campo, \textbf{Modelo > Campos y carga > Ez} & Densidad de estados, para ir más rápido \\
+Seebeck (sección 7) & Solo en el computador & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}penta.\allowbreak{}velo}. En la IDE, la Conductancia es para hilos y cintas, no para láminas & – \\
+\bottomrule\end{tabularx}\end{center}
+
+Después pulse \textbf{Correr}. Los valores de un artículo entran en \textbf{Modelo > Hoppings > Pegar valores ya calculados}.
+
+En VelloScript, el gap en función del campo cabe en pocas líneas:
 
 \begin{footnotesize}\begin{verbatim}
 use tightbinding as tb

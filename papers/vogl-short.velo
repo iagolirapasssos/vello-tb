@@ -1,0 +1,22 @@
+# The bands and the gap of gallium arsenide with the thirteen numbers of the 1983 paper
+use "../src/tb/tightbinding" as tb
+
+let model = {
+  species: {
+    As: {basis: "sp3s*", electrons: 5, onsite: {"s": -8.3431, "p": 1.0414, "s*": 8.5914}},
+    Ga: {basis: "sp3s*", electrons: 3, onsite: {"s": -2.6569, "p": 3.6686, "s*": 6.7386}}
+  },
+  # V of the paper turned into sigma and pi hoppings:
+  # ss = V(s,s)/4, sp = V(s,p) √3/4, pp from V(x,x) and V(x,y)
+  pairs: {"As-Ga": {type: "constant", cutoff: 2.6, values: {
+    "ss_sigma": -6.4513 / 4, "sp_sigma": 4.4800 * Math.sqrt(3) / 4, "ps_sigma": 5.7839 * Math.sqrt(3) / 4,
+    "pp_sigma": (1.9546 + 2 * 5.0779) / 4, "pp_pi": (1.9546 - 5.0779) / 4,
+    "s*p_sigma": 4.8422 * Math.sqrt(3) / 4, "ps*_sigma": 4.8077 * Math.sqrt(3) / 4}}}
+}
+let r = await tb.study({
+  name: "GaAs", model: model, mechanics_model: "none",
+  structure: {build: {kind: "crystal", prototype: "zincblende", a: 5.6533, elements: ["Ga", "As"]}},
+  kspace: {path: "L-G-X-K-G", points_per_segment: 40},
+  study: {bands: true, dos: false, optics: false, energy: false}
+}, tb.local_pool())
+print("gap", r.gap.value.toFixed(3), "eV")

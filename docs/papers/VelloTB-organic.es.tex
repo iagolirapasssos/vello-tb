@@ -29,7 +29,7 @@ No se copió ninguna figura del original. Los dibujos y los textos son nuestros.
 
 \section{El resultado en una tabla}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Lo que encuentra el artículo & Artículo (eV) & VelloTB (eV) & ¿Misma tendencia? \\ \midrule
 Los oligoacenos más largos tienen gaps menores & 4,14 → 3,20 → 2,54 & 3,00 → 2,07 → 1,48 & sí \\
 Cuatro fenilos en el tetraceno (rubreno) lo bajan & 2,54 → 2,20 & 1,48 → 1,29 & sí \\
@@ -113,7 +113,7 @@ Como control, ocho de las moléculas se calcularon también con el Hückel exten
 \caption{Los 29 gaps medidos, familia por familia. Cada lugar en el eje es una molécula, del mayor al menor gap medido.}
 \end{figure}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllll@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllll@{}}\toprule
 Molécula & Medido & DFT & K = 1,75 & K = 1,9 \\ \midrule
 Naftaleno & 4,14 & 4,75 & 3,00 & 3,60 \\
 Antraceno & 3,20 & 3,58 & 2,07 & 2,48 \\
@@ -177,7 +177,7 @@ Cuanto mayor es la molécula, más se reparten los electrones y menor es el gap.
 \begin{itemize}
 \item \textbf{Tiofenos:} la curva tiene la forma correcta. El orden de las seis medidas, con las $\alpha$ y las $\beta$ juntas, sale igual.
 \item \textbf{Acenos:} el orden también sale bien, pero la curva queda 1,00 eV por debajo, el peor desvío entre las familias.
-\item \textbf{Solo para carbono:} el modelo \texttt{graphene-pz-strain}, hecho para el grafeno, tiene un orbital por átomo y hoppings que siguen el largo de cada enlace. En los acenos queda 0,31 eV por debajo de lo medido, mejor que el modelo general. No tiene parámetros para el azufre ni los metales, y no está pensado para estas moléculas con nitrógeno.
+\item \textbf{Solo para carbono:} el modelo \texttt{graphene-\allowbreak{}pz-\allowbreak{}strain}, hecho para el grafeno, tiene un orbital por átomo y hoppings que siguen el largo de cada enlace. En los acenos queda 0,31 eV por debajo de lo medido, mejor que el modelo general. No tiene parámetros para el azufre ni los metales, y no está pensado para estas moléculas con nitrógeno.
 \end{itemize}
 
 \section{La comparación con el pico de la luz}
@@ -281,6 +281,21 @@ El programa también calcula qué luz absorbe la molécula, a partir de los nive
 \end{figure}
 
 El color va hacia el rojo cuando la molécula crece, como en las Figs. 4 y 5 del artículo. Pero no son las curvas medidas. Los picos quedan desplazados hacia energías menores. También faltan las ondulaciones del antraceno y del tetraceno, porque vienen de las vibraciones de la molécula, que no entran en esta cuenta.
+
+\section{Cómo reproducirlo en la IDE}
+
+Abra la \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Resultado & Abra & Active & Desactive \\ \midrule
+Gap y absorción de una molécula (secciones 4 a 6 y 10) & \textbf{Nuevo > Antraceno}, \textbf{Tertiofeno} o \textbf{Alq3} & Ya viene listo: Luz hasta 6 eV con polarización en x, y y z, y Estados en los átomos & Energía total ya viene desactivada \\
+Las otras 27 moléculas & \textbf{Estructura > Archivos > Abrir XYZ, CIF, POSCAR}, con un archivo de \href{https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules}{papers/molecules}. En \textbf{Modelo > Elegir modelo}, \emph{Any element, from its orbitals (extended Hückel)} & \textbf{Estudio > Luz: Sí}, con x, y y z marcados, y \textbf{Estados en los átomos: Sí} & \textbf{Energía total} \\
+Parte del nitro en el primer nivel vacío (sección 8) & Una de las moléculas con nitro, como arriba & \textbf{Estados en los átomos}, vistos en $\Gamma$ & El resto \\
+Gap con K = 1,9 (sección 9) & Cualquiera de ellas & \textbf{Modelo > Hoppings > K}, con 1,9 & El resto \\
+Error medio en función de K (sección 9) & Solo en el computador & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}organic.\allowbreak{}velo setting} & – \\
+\bottomrule\end{tabularx}\end{center}
+
+Después pulse \textbf{Correr}. El gap aparece arriba en \textbf{Resultados}.
 
 \section{El código}
 

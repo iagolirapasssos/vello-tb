@@ -88,7 +88,7 @@ pub fn to_html(p, parts) {
 
 # ---------- LaTeX ----------
 let INK = ["1B7F6E", "C4561D", "2F6FB3", "8A5BB5", "B8860B", "B03A5B", "4C4C4C"]
-let SIGNS = [["ħ", "$\\hbar$"], ["ω", "$\\omega$"], ["α", "$\\alpha$"], ["β", "$\\beta$"], ["χ", "$\\chi$"], ["¹", "\\textsuperscript\{1\}"], ["°", "$^\\circ$"], ["₋", "\\textsubscript\{$-$\}"], ["μ", "$\\mu$"], ["π", "$\\pi$"], ["σ", "$\\sigma$"], ["²", "\\textsuperscript\{2\}"], ["³", "\\textsuperscript\{3\}"], ["⁵", "\\textsuperscript\{5\}"], ["⁷", "\\textsuperscript\{7\}"], ["⁻⁻", "\\textsuperscript\{2$-$\}"], ["⁻", "\\textsuperscript\{$-$\}"], ["·", "$\\cdot$"], ["Å", "\\AA\{\}"], ["−", "$-$"], ["×", "$\\times$"], ["′", "$^\\prime$"], ["≈", "$\\approx$"], ["±", "$\\pm$"], ["Γ", "$\\Gamma$"], ["“", "``"], ["”", "''"], ["∝", "$\\propto$"], ["γ", "$\\gamma$"]] + Array.from("₀₁₂₃₄₅₆₇₈₉").map((x, i) => [x, "\\textsubscript\{{i}\}"])
+let SIGNS = [["ħ", "$\\hbar$"], ["ᶜ", "\\textsuperscript\{c\}"], ["ᵛ", "\\textsuperscript\{v\}"], ["ᵥ", "\\textsubscript\{v\}"], ["ω", "$\\omega$"], ["α", "$\\alpha$"], ["β", "$\\beta$"], ["χ", "$\\chi$"], ["¹", "\\textsuperscript\{1\}"], ["°", "$^\\circ$"], ["₋", "\\textsubscript\{$-$\}"], ["μ", "$\\mu$"], ["π", "$\\pi$"], ["σ", "$\\sigma$"], ["²", "\\textsuperscript\{2\}"], ["³", "\\textsuperscript\{3\}"], ["⁵", "\\textsuperscript\{5\}"], ["⁷", "\\textsuperscript\{7\}"], ["⁻⁻", "\\textsuperscript\{2$-$\}"], ["⁻", "\\textsuperscript\{$-$\}"], ["·", "$\\cdot$"], ["Å", "\\AA\{\}"], ["−", "$-$"], ["×", "$\\times$"], ["′", "$^\\prime$"], ["≈", "$\\approx$"], ["±", "$\\pm$"], ["Γ", "$\\Gamma$"], ["“", "``"], ["”", "''"], ["∝", "$\\propto$"], ["γ", "$\\gamma$"]] + Array.from("₀₁₂₃₄₅₆₇₈₉").map((x, i) => [x, "\\textsubscript\{{i}\}"])
 fn plain(s) { var x = str(s).replace(RegExp("\"([^\"]*)\"", "g"), "“$1”").replace(RegExp("[&%#_\{\}]", "g"), "\\$&").replaceAll("^", "\\^\{\}").replaceAll("~", "\\~\{\}")
   for q in SIGNS { x = x.replaceAll(q[0], q[1]) }
   return x }
@@ -96,10 +96,10 @@ fn tex_inline(text, p, root) {
   let kept = []
   let keep = x => { kept.push(x)
     return "\u0001{kept.length - 1}\u0002" }
-  var s = text.replace(RegExp("`([^`]+)`", "g"), (_, x) => keep("\\texttt\{{plain(x)}\}")).replace(RegExp("\\$([^$]+)\\$", "g"), (_, x) => keep("${x}$"))
+  var s = text.replace(RegExp("`([^`]+)`", "g"), (_, x) => keep("\\texttt\{{plain(x).replace(RegExp("([/.]|\\\\_|-)(?=[a-zA-Z0-9])", "g"), "$1\\allowbreak\{\}").replaceAll("--", "-\{\}-")}\}")).replace(RegExp("\\$([^$]+)\\$", "g"), (_, x) => keep("${x}$"))
   s = s.replace(RegExp("\\(eq:([\\w-]+)\\)", "g"), (_, e) => keep("\\eqref\{eq:{e}\}")).replace(RegExp(" ?\\[@([\\w,]+)\\]", "g"), (_, k) => { for q in k.split(",") { number_of(p, q) }
     return keep("~\\cite\{{k}\}") })
-  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{to.replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words).replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")}\}"))
+  s = s.replace(RegExp("\\[([^\\]]+)\\]\\(([^)]+)\\)", "g"), (_, words, to) => keep("\\href\{{(to.startsWith("../") ? "https://iagolirapasssos.github.io/vello-tb/{to.replace(RegExp("^(\\.\\./)+"), "")}{p.lang == "en" ? "" : "{p.lang}/"}" : to).replaceAll("#", "\\#").replaceAll("%", "\\%")}\}\{{plain(words).replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")}\}"))
   s = plain(s)
   s = s.replace(RegExp("\\*\\*([^*]+)\\*\\*", "g"), "\\textbf\{$1\}").replace(RegExp("\\*([^*]+)\\*", "g"), "\\emph\{$1\}")
   while s.includes("\u0001") { s = s.replace(RegExp("\u0001(\\d+)\u0002", "g"), (_, i) => kept[Number(i)]) }
@@ -158,8 +158,8 @@ pub fn to_latex(p, parts, about) {
       else if kind == "fig" { let list = parts.figures(what)
         body.push("\\begin\{figure\}[htbp]\\centering\n{list.map(f => list.length == 1 ? tex_figure(f, true, p) : list.length > 2 ? "\\begin\{minipage\}[t]\{{list.length == 4 ? "0.49" : "0.325"}\\textwidth\}\\centering\{\\footnotesize {say(f.title)}\}\\par {tex_figure(f, false, p, list.length == 4 ? 0 : list.length > 12 ? 2.75 : 3.3)}\\end\{minipage\}" : "\\begin\{minipage\}[t]\{0.49\\textwidth\}\\centering {tex_figure(f, false, p)}\\end\{minipage\}").join("\\hfill\n")}\n\\caption\{{list[0].about == nil ? "" : say(list[0].about) + " "}{list.map(f => say(f.title) + "." + (f.note == nil ? "" : " " + say(f.note))).join(" ")}\}\n\\end\{figure\}") }
       else if kind == "table" { let rows = parts.tables(what)
-        body.push("\\begin\{center\}\\small\\begin\{tabularx\}\{\\textwidth\}\{@\{\}X{rows[0].length > 4 ? "l".repeat(rows[0].length - 1) : "l".repeat(rows[0].length - 2) + "p\{0.27\\textwidth\}"}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(1).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}") }
-      else if kind == "code" { body.push("\\begin\{footnotesize\}\\begin\{verbatim\}\n{parts.code[what].trimEnd().replaceAll("Å", "A").replaceAll("A√3", "A sqrt(3)").replaceAll("μ", "u").replaceAll("é", "e").replaceAll("\t", "  ")}\n\\end\{verbatim\}\\end\{footnotesize\}") }
+        body.push("\\begin\{center\}\\small{rows[0].length > 5 ? "\\setlength\{\\tabcolsep\}\{3.5pt\}" : ""}\\begin\{tabularx\}\{\\textwidth\}\{@\{\}>\{\\raggedright\\arraybackslash\}X{rows[0].length > 4 ? (rows[0].join("").length > 80 ? ">\{\\raggedright\\arraybackslash\}p\{{(0.62 / (rows[0].length - 1)).toFixed(3)}\\textwidth\}" : "l").repeat(rows[0].length - 1) : (rows[0].map((_, q) => Math.max(...rows.map(r => r[q].length))).slice(1, -1).reduce((x, y) => x + y, 0) > 48 ? ">\{\\raggedright\\arraybackslash\}p\{0.21\\textwidth\}".repeat(rows[0].length - 1) : "l".repeat(rows[0].length - 2) + "p\{0.27\\textwidth\}")}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(1).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}") }
+      else if kind == "code" { body.push("\\begin\{footnotesize\}\\begin\{verbatim\}\n{parts.code[what].trimEnd().replaceAll("Å", "A").replaceAll("A√3", "A sqrt(3)").replaceAll("√", "sqrt ").replaceAll("π", "pi").replaceAll("σ", "sigma").replaceAll("ħ", "hbar").replaceAll("−", "-").replaceAll("μ", "u").replaceAll("é", "e").replaceAll("\t", "  ")}\n\\end\{verbatim\}\\end\{footnotesize\}") }
       continue }
     if l.startsWith("# ") { title = l.slice(2)
       i += 1
@@ -181,7 +181,7 @@ pub fn to_latex(p, parts, about) {
     if numbered.test(l) { body.push("\\begin\{enumerate\}\n{take(x => numbered.test(x)).map(x => "\\item " + say(x.replace(numbered, ""))).join("\n")}\n\\end\{enumerate\}")
       continue }
     if l.startsWith("|") { let rows = take(x => x.startsWith("|")).map(x => x.split("|").slice(1, -1).map(c => c.trim()))
-      body.push("\\begin\{center\}\\small\\begin\{tabularx\}\{\\textwidth\}\{@\{\}{rows[0].map((_, q) => q == 0 ? "l" : "X").join("")}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(2).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}")
+      body.push("\\begin\{center\}\\small\\begin\{tabularx\}\{\\textwidth\}\{@\{\}{rows[0].map((_, q) => q == 0 and Math.max(...rows.map(r => r[0].length)) < 26 ? "l" : ">\{\\raggedright\\arraybackslash\}X").join("")}@\{\}\}\\toprule\n{rows[0].map(say).join(" & ")} \\\\ \\midrule\n{rows.slice(2).map(r => r.map(say).join(" & ") + " \\\\").join("\n")}\n\\bottomrule\\end\{tabularx\}\\end\{center\}")
       continue }
     body.push(say(take(x => x.trim() != "" and not RegExp("^(#|- |> |@@ |\\||\\[\\[)").test(x)).join(" ")))
   }

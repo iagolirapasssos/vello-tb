@@ -119,7 +119,21 @@ The program also works out which light the molecule absorbs, from its levels:
 
 The color moves to the red when the molecule grows, as in Figs. 4 and 5 of the paper. But these are not the measured curves. The peaks are shifted to lower energies. The ripples of anthracene and tetracene are missing too, because they come from the vibrations of the molecule, which are not in this calculation.
 
-## 11. The code
+## 11. How to reproduce it in the IDE
+
+Open the [IDE](https://iagolirapasssos.github.io/vello-tb/) and follow the line of the result you want. What is not in the table can stay as it comes.
+
+| Result | Open | Turn on | Turn off |
+|---|---|---|---|
+| Gap and absorption of one molecule (sections 4 to 6 and 10) | **New > Anthracene**, **Terthiophene** or **Alq3** | Already set: Light up to 6 eV with polarization along x, y and z, and States on the atoms | Total energy is already off |
+| The other 27 molecules | **Structure > Files > Open XYZ, CIF, POSCAR**, with a file from [papers/molecules](https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules). In **Model > Choose a model**, *Any element, from its orbitals (extended Hückel)* | **Study > Light: On**, with x, y and z marked, and **States on the atoms: On** | **Total energy** |
+| Share of the nitro groups in the first empty level (section 8) | One of the molecules with nitro, as above | **States on the atoms**, seen at Γ | The rest |
+| Gap with K = 1.9 (section 9) | Any of them | **Model > Hoppings > K**, with 1.9 | The rest |
+| Mean error against K (section 9) | Only on the computer | `velo run --release papers/organic.velo setting` | – |
+
+Then press **Run**. The gap appears at the top of **Results**.
+
+## 12. The code
 
 A short program, with the whole molecule written atom by atom:
 
@@ -129,7 +143,7 @@ A short program, with the whole molecule written atom by atom:
 
 The program that made every number on this page is [papers/organic.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/organic.velo).
 
-## 12. What this comparison shows and what it does not
+## 13. What this comparison shows and what it does not
 
 - **It shows** that a general model, with nothing fitted, orders molecules of the same family well.
 - **It shows** that the size of the molecule, the α or β form and the twist are well described.

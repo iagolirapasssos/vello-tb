@@ -3,7 +3,7 @@ use "./ui" { t, h, icon, button, num, text, choice, check, seg, grid, note, head
 use "./state" { S, on, tell, copy_of, ask, set_project, run_study, stale, change }
 use "./panel_study" { stage_name }
 use "./panel_structure" { file_name, coordinates_menu, dft_dialog }
-use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, transport_spec, thermo_spec, phonon_spec, phonon_dos_spec, heat_spec, eos_spec, relax_spec, scf_spec, dos_compare_spec, sweep_spec, sweep_edges_spec, fan_spec, arpes_spec, arpes_map_spec, field_unit, natural_window, svg_of }
+use "./plots" { chart, bands_spec, levels_spec, dos_spec, optics_spec, shift_spec, transport_spec, thermo_spec, phonon_spec, phonon_dos_spec, heat_spec, eos_spec, relax_spec, scf_spec, dos_compare_spec, sweep_spec, sweep_edges_spec, fan_spec, arpes_spec, arpes_map_spec, field_unit, natural_window, svg_of }
 use "./pictures" { zone_spec, states_spec }
 use "./words" { local }
 use "../tb/tb_export" { tables, csv_of }
@@ -126,7 +126,8 @@ pub fn specs(R) {
     out["sweep-edges"] = sweep_edges_spec(R) }
   if R.arpes != nil { out.arpes = arpes_spec(R)
     out["arpes-map"] = arpes_map_spec(R) }
-  if R.optics != nil { out.optics = optics_spec(R) }
+  if R.optics != nil { out.optics = optics_spec(R)
+    if R.optics.shift != nil { out.shift = shift_spec(R) } }
   if R.transport != nil { out.transport = transport_spec(R)
     out.thermo = thermo_spec(R) }
   if R.scf != nil { out.scf = scf_spec(R) }
@@ -169,7 +170,7 @@ pub fn page(box) {
       again() }, {key: "view-unit"}), R.fan?.across == nil ? nil : choice(t("Unit of the field", "Unidade do campo", "Unidad del campo"), field_unit(R, view), [["T", "tesla"]] + (R.fan.across > 1e-9 ? [["across", "L / 2πl"], ["hexagon", t("flux through a hexagon", "fluxo em um hexágono", "flujo en un hexágono")]] : []) + (Math.abs(R.fan.flux) > 1e-12 ? [["flux", t("flux along the tube", "fluxo ao longo do tubo", "flujo a lo largo del tubo")]] : []), v => { view.field = v
       again() }, {key: "view-field"}), view.window == nil ? nil : button(t("Whole range", "Faixa inteira", "Rango completo"), "zoom_out_map", _ => { view.window = nil
       again() }, {class: "quiet"}))
-  let order = ["bands", "fan", "levels", "dos", "states", "zone", "surface", "sweep", "sweep-edges", "comparison", "dos-comparison", "arpes", "arpes-map", "optics", "transport", "thermo", "scf", "relax", "eos", "phonons", "phonon-dos", "heat"]
+  let order = ["bands", "fan", "levels", "dos", "states", "zone", "surface", "sweep", "sweep-edges", "comparison", "dos-comparison", "arpes", "arpes-map", "optics", "shift", "transport", "thermo", "scf", "relax", "eos", "phonons", "phonon-dos", "heat"]
   return [progress_box(), head, numbers(R), notes_of(R), controls, h("div", {class: "charts"}, order.filter(k => f[k] != nil).map(k => chart(f[k]))),
     c == nil ? nil : [h("h3", {class: "sub"}, t("Difference from DFT", "Diferença em relação ao DFT", "Diferencia respecto al DFT")), compare_numbers(c)],
     R.elastic?.C != nil ? [h("h3", {class: "sub"}, t("Elastic constants", "Constantes elásticas", "Constantes elásticas")), matrix(R.elastic)] : nil,

@@ -13,6 +13,9 @@ use "./site/penta" { penta_page }
 use "./site/goldene" { goldene_page }
 use "./site/arpes" { arpes_page }
 use "./site/organic" { organic_page }
+use "./site/vogl" { vogl_page }
+use "./site/tmd" { tmd_page }
+use "./site/light" { light_page, light_files }
 use js "./node_modules/velo-lang/src/compiler/index.js" { compile }
 
 let OUT = "dist"
@@ -131,10 +134,15 @@ pages("penta", penta_page)
 pages("goldene", goldene_page)
 pages("arpes", arpes_page)
 pages("organic", organic_page)
+pages("vogl", vogl_page)
+pages("tmd", tmd_page)
+pages("light", light_page)
+fs.mkdir(path.join(OUT, "light/files"))
+for f in light_files() { fs.write_bytes(path.join(OUT, "light/files", f[0]), f[1]) }
 # made by scripts/papers.velo, which needs LaTeX
 for f in fs.list("docs/papers") { let name = path.base(f)
   fs.copy(path.join("docs/papers", name), path.join(OUT, "{name.match(RegExp("-(\\w+)\\."))[1]}/{name}")) }
-for page in ["results", "nanotubes", "theory", "penta", "goldene", "arpes", "organic"].flatMap(k => ["{k}/index.html", "{k}/pt/index.html", "{k}/es/index.html"]) { if fs.read(path.join(OUT, page)).includes("u00") { throw Error("a broken escape in {page}") } }
+for page in ["results", "nanotubes", "theory", "penta", "goldene", "arpes", "organic", "vogl", "tmd", "light"].flatMap(k => ["{k}/index.html", "{k}/pt/index.html", "{k}/es/index.html"]) { if fs.read(path.join(OUT, page)).includes("u00") { throw Error("a broken escape in {page}") } }
 for f in results_files() { fs.write_bytes(path.join(OUT, "results/files", f[0]), f[1]) }
 put("LICENSE.txt", fs.read("LICENSE"))
 print("VelloTB {VERSION}: page {app.count} modules, engine {engine.count}, cluster {cluster.count}. The site is in {OUT}/")

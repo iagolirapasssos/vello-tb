@@ -1,0 +1,17 @@
+[bands]
+\Delta = \sqrt{\frac{1}{N_k N_b}\sum_{\mathbf k,n}\bigl[E^{\text{TB}}_{n}(\mathbf k)-E^{\text{DFT}}_{n}(\mathbf k)\bigr]^2}
+
+[wannier]
+A_{nj}(\mathbf k)=\langle\psi_{n\mathbf k}|g_j\rangle = V\Sigma W^\dagger, \qquad U = VW^\dagger, \qquad H_{ij}(\mathbf R)=\frac{1}{N_k}\sum_{\mathbf k}e^{-i\mathbf k\cdot\mathbf R}\sum_n U_{ni}^{*}\,E_{n\mathbf k}\,U_{nj}
+
+[velocity]
+\mathbf r_{cv}(\mathbf k) = \frac{i\,\langle c\mathbf k|\,\nabla_{\mathbf k}H\,|v\mathbf k\rangle}{E_{v}-E_{c}}, \qquad \sigma(\omega) = \frac{2\pi e^2}{\hbar\,A N_k}\sum_{\mathbf k,v,c}(E_c-E_v)\,\bigl|x_{cv}\bigr|^2\,\delta(E_c-E_v-\hbar\omega)
+
+[shift]
+\sigma_{abb}(\omega) = \frac{\pi e^3}{\hbar^2}\int\!\frac{d^2k}{(2\pi)^2}\sum_{v,c}\bigl|r^{\,b}_{cv}\bigr|^2\,R^{\,a}_{cv}\;\delta(\omega_{cv}-\omega), \qquad J_a = 2\,\sigma_{abb}\,|\mathcal E_b|^2
+
+[vector]
+\mathbf R_{cv}(\mathbf k) = \mathbf A_{cc}-\mathbf A_{vv}-\nabla_{\mathbf k}\arg r^{\,b}_{cv}, \qquad \mathbf A_{nn}=i\langle u_{n\mathbf k}|\nabla_{\mathbf k}u_{n\mathbf k}\rangle
+
+[error]
+\epsilon = \sqrt{\frac{\int(\sigma_{\text{TB}}-\sigma_{\text{DFT}})^2\,d\omega}{\int\sigma_{\text{DFT}}^2\,d\omega}}, \qquad 1.5 \le \hbar\omega \le 3.2\ \text{eV}

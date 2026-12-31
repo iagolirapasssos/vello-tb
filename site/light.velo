@@ -1,0 +1,85 @@
+# light.velo - which tight-binding model gives the right light: the question of Ghosh, Schankler and Rappe, PRB 111, 125203
+# (2025), asked again with our own DFT of MoS2 and seven models. The words are in site/text/light.*.md, the numbers in
+# papers/data/light-*.json (papers/light.velo and papers/light-gpaw.py). No curve comes from the paper; only its Table I is cited.
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+fn data(name) = JSON.parse(fs.read("papers/data/light-{name}.json"))
+let DFT = data("dft")
+let KEYS = ["w11", "w11-nnn", "w5", "w5-nnn", "three", "five", "sk"]
+let M = {}
+for k in KEYS { M[k] = data(k) }
+let CODE = {short: fs.read("papers/light-short.velo").replace("\"../src/tb/tightbinding\"", "tightbinding"), files: fs.read("papers/light-files.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")}
+let FILES = ["mos2.win", "mos2-11-all_hr.dat", "mos2-11-nnn_hr.dat", "mos2-11_centres.xyz", "mos2-5-all_hr.dat", "mos2-5-nnn_hr.dat", "mos2-5_centres.xyz"]
+pub fn light_files() = FILES.map(f => [f, fs.read_bytes("papers/wannier/{f}")])
+fn number(lang, v, d = 2) { let x = v.toFixed(d).replace("-", "−")
+  return lang == "en" ? x : x.replace(".", ",") }
+# from 1.5 to 3.2 eV: the distance to the DFT curve over its size, and how alike the two are (1: the same shape)
+let WINDOW = DFT.omega.map((_, i) => i).filter(i => DFT.omega[i] >= 1.5 and DFT.omega[i] <= 3.2)
+let sum = list => list.reduce((a, b) => a + b, 0.0)
+fn off(k, what) { let [a, b] = [M[k][what], DFT[what]]
+  return Math.sqrt(sum(WINDOW.map(i => (a[i] - b[i]) ** 2)) / sum(WINDOW.map(i => b[i] ** 2))) }
+fn alike(k, what) { let a = WINDOW.map(i => M[k][what][i])
+  let b = WINDOW.map(i => DFT[what][i])
+  let [p, q] = [sum(a) / a.length, sum(b) / b.length]
+  return sum(a.map((v, i) => (v - p) * (b[i] - q))) / Math.sqrt(sum(a.map(v => (v - p) ** 2)) * sum(b.map(v => (v - q) ** 2))) }
+let most = list => Math.max(...WINDOW.map(i => Math.abs(list[i])))
+fn numbers(lang) {
+  let n = (v, d = 2) => number(lang, v, d)
+  return {gap: n(DFT.gap), three: n(M["three"].pair, 0), five: n(M["five"].pair, 0), shift11: n(alike("w11", "shift"), 1), times: n(most(M["three"].shift) / most(DFT.shift), 0)}
+}
+fn light_parts(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => number(lang, v, d)
+  let NAMES = {"w11": t("Wannier, 11 orbitals", "Wannier, 11 orbitais", "Wannier, 11 orbitales"), "w11-nnn": t("the same, second neighbours", "o mesmo, segundos vizinhos", "el mismo, segundos vecinos"), "w5": t("Wannier, 5 orbitals", "Wannier, 5 orbitais", "Wannier, 5 orbitales"), "w5-nnn": t("the same, second neighbours", "o mesmo, segundos vizinhos", "el mismo, segundos vecinos"),
+    "three": t("Three bands (Liu)", "Três bandas (Liu)", "Tres bandas (Liu)"), "five": t("Five bands (Wu)", "Cinco bandas (Wu)", "Cinco bandas (Wu)"), "sk": "Slater-Koster, 11"}
+  let line = (x, y, series, o = {}) => ({x: x, y: y, series: series, wide: 1.8} + o)
+  let ylabel = t("Energy (eV)", "Energia (eV)", "Energía (eV)")
+  let FOUR = ["w11", "w5", "three", "sk"]
+  let COLOR = {"w11": 0, "w5": 2, "three": 3, "sk": 4}
+  let last = DFT.x[DFT.x.length - 1]
+  let ours = "DFT"
+  let curves = (what, y, unit) => FOUR.map(k => ({title: NAMES[k], keys: [[1, ours], [COLOR[k], NAMES[k]]], spec: {x: [1.2, 4], y: y, xlabel: "ħω (eV)", ylabel: unit, levels: what == "shift" ? [{y: 0.0}] : [], lines: [line(DFT.omega, DFT[what], 1), line(DFT.omega, M[k][what], COLOR[k])]}}))
+  let pictures = what => {
+    if what == "bands" { return FOUR.map(k => { let q = M[k]
+      let wide = q.x[q.x.length - 1]
+      return {title: NAMES[k], keys: [[1, ours, false, true], [COLOR[k], NAMES[k]]], spec: {x: [0, last], y: [-6.5, 4.5], marks: DFT.ticks.map((x, i) => ({x: x, name: ["G", "K", "M", "G"][i]})), ylabel: ylabel, levels: [{y: 0.0}], lines: q.e.map(e => line(q.x.map(x => x / wide * last), e.map(v => v + q.top), COLOR[k], {wide: 1.5})), dots: DFT.bands.map(e => ({x: DFT.x, y: e, series: 1, r: 2}))}} }) }
+    if what == "sigma" { return curves("sigma", [0, 40], "σ (e²/4ħ)") }
+    if what == "shift" { return curves("shift", [-70, 130], "σ (nm µA/V²)") }
+    if what == "scatter" { let groups = [["Wannier, 11", ["w11", "w11-nnn"], 0], ["Wannier, 5", ["w5", "w5-nnn"], 2], [t("three and five bands", "três e cinco bandas", "tres y cinco bandas"), ["three", "five"], 3], ["Slater-Koster, 11", ["sk"], 4]]
+      return [{title: t("Error of the light against error of the bands", "Erro da luz em função do erro das bandas", "Error de la luz en función del error de las bandas"), keys: groups.map(g => [g[2], g[0], false, true]), note: t("The bands count the last filled one and the first empty one. In each Wannier pair, the point on the right stops at second neighbours.", "As bandas contam a última cheia e a primeira vazia. Em cada par de Wannier, o ponto da direita para nos segundos vizinhos.", "Las bandas cuentan la última llena y la primera vacía. En cada par de Wannier, el punto de la derecha se detiene en los segundos vecinos."),
+        spec: {x: [0, 180], y: [0, 1], xlabel: t("Error of the two bands at the gap (meV)", "Erro das duas bandas do gap (meV)", "Error de las dos bandas del gap (meV)"), ylabel: t("Error of the light", "Erro da luz", "Error de la luz"), lines: [], dots: groups.map(g => ({x: g[1].map(k => M[k].pair), y: g[1].map(k => off(k, "sigma")), series: g[2], r: 6}))}}] }
+    throw Error("no figure called {what}")
+  }
+  let about = {bands: t("The bands of four models over the ones of the DFT.", "As bandas de quatro modelos sobre as do DFT.", "Las bandas de cuatro modelos sobre las del DFT."), sigma: t("The conductivity of four models and of the DFT.", "A condutividade de quatro modelos e do DFT.", "La conductividad de cuatro modelos y del DFT."), shift: t("The shift current of four models and of the DFT.", "A corrente de deslocamento de quatro modelos e do DFT.", "La corriente de desplazamiento de cuatro modelos y del DFT.")}
+  let figures = what => { let list = pictures(what)
+    return about[what] == nil ? list : [list[0] + {about: about[what]}, ...list.slice(1)] }
+  let tables = what => {
+    if what == "models" { return [[t("Model", "Modelo", "Modelo"), t("Hoppings", "Hoppings", "Hoppings"), t("Error of its bands (meV)", "Erro das bandas dele (meV)", "Error de sus bandas (meV)"), t("Error of the two at the gap (meV)", "Erro das duas do gap (meV)", "Error de las dos del gap (meV)"), t("Error of the light", "Erro da luz", "Error de la luz"), t("Light: likeness", "Luz: semelhança", "Luz: semejanza"), t("Current: likeness", "Corrente: semelhança", "Corriente: semejanza")]] + KEYS.map(k => [NAMES[k], k == "sk" ? "7" : n(M[k].hoppings, 0), k == "sk" ? "–" : n(M[k].rmse, 0), n(M[k].pair, 0), n(off(k, "sigma")), n(alike(k, "sigma")), n(alike(k, "shift"))]) }
+    let yes = t("yes", "sim", "sí")
+    let w = (k, d = 0) => "{n(M[k].rmse, 0)} meV"
+    return [[t("Result", "Resultado", "Resultado"), t("Paper", "Artigo", "Artículo"), "VelloTB", t("Agrees?", "Concorda?", "¿Concuerda?")],
+      [t("Bands, Wannier with 11 orbitals", "Bandas, Wannier com 11 orbitais", "Bandas, Wannier con 11 orbitales"), "40 meV", w("w11"), yes],
+      [t("Bands, Wannier with 5 orbitals", "Bandas, Wannier com 5 orbitais", "Bandas, Wannier con 5 orbitales"), "38 meV", w("w5"), t("yes, a little worse", "sim, um pouco pior", "sí, un poco peor")],
+      [t("Bands, 5 orbitals, up to second neighbours", "Bandas, 5 orbitais, até os segundos vizinhos", "Bandas, 5 orbitales, hasta segundos vecinos"), "141 meV", w("w5-nnn"), t("worse in both", "pior nos dois", "peor en los dos")],
+      [t("Bands, five-band model", "Bandas, modelo de cinco bandas", "Bandas, modelo de cinco bandas"), "95 meV", w("five"), t("good in both", "boas nos dois", "buenas en los dos")],
+      [t("Best light", "Melhor luz", "Mejor luz"), t("Wannier, 11 orbitals", "Wannier, 11 orbitais", "Wannier, 11 orbitales"), t("Wannier, 11 orbitals", "Wannier, 11 orbitais", "Wannier, 11 orbitales"), yes],
+      [t("Light of the five-band model", "Luz do modelo de cinco bandas", "Luz del modelo de cinco bandas"), t("poor", "ruim", "mala"), t("the worst of the seven", "a pior dos sete", "la peor de los siete"), yes],
+      [t("Shift current of the five-band model", "Shift current do modelo de cinco bandas", "Shift current del modelo de cinco bandas"), t("poor", "ruim", "mala"), t("wrong sign and too large", "sinal trocado e grande demais", "signo cambiado y demasiado grande"), yes],
+      [t("Shift current of Wannier with 11 orbitals", "Shift current do Wannier com 11 orbitais", "Shift current de Wannier con 11 orbitales"), t("quantitative", "quantitativa", "cuantitativa"), t("only the general shape", "só a forma geral", "solo la forma general"), t("**in part**, see section 6", "**em parte**, ver a seção 6", "**en parte**, ver la sección 6")]]
+  }
+  return {figures: figures, tables: tables, code: CODE, code_title: {short: "light-short.velo", files: "light-files.velo"}}
+}
+fn light_paper(lang) { set_lang(lang)
+  return load("light", lang, numbers(lang)) }
+pub fn light_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let words = lang == "en" ? "" : lang + "/"
+  let more = what => what == "files" ? "<p>{t("The files:", "Os arquivos:", "Los archivos:")} {FILES.map(f => "<a href=\"{up}light/files/{f}\" download>{f}</a>").join(", ")}.</p>" : "<div class=\"ready\"><a href=\"{up}#project=mos2-shift\">{t("Current made by light in MoS₂", "Corrente criada pela luz no MoS₂", "Corriente creada por la luz en MoS₂")}<small>{t("open in the IDE", "abrir na IDE", "abrir en la IDE")}</small></a></div>"
+  let parts = light_parts(lang) + {more: more, downloads: "<p><a href=\"{up}light/VelloTB-light.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("Good bands, wrong light: which tight-binding model works for optics?", "Boas bandas, luz errada: qual modelo tight binding serve para a óptica?", "Buenas bandas, luz equivocada: ¿qué modelo tight binding sirve para la óptica?"), about: t("Seven tight-binding models of MoS₂ beside our own DFT: bands, conductivity and shift current, after Phys. Rev. B 111, 125203 (2025).", "Sete modelos tight binding do MoS₂ ao lado do nosso próprio DFT: bandas, condutividade e shift current, a partir de Phys. Rev. B 111, 125203 (2025).", "Siete modelos tight binding de MoS₂ junto a nuestro propio DFT: bandas, conductividad y shift current, a partir de Phys. Rev. B 111, 125203 (2025)."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}tmd/{words}\">{t("MoS₂, MoSe₂, WS₂ and WSe₂", "MoS₂, MoSe₂, WS₂ e WSe₂", "MoS₂, MoSe₂, WS₂ y WSe₂")}</a>", body: to_html(light_paper(lang), parts)})
+}
+pub fn light_latex(lang) = to_latex(light_paper(lang), light_parts(lang) + {downloads: "", more: _ => ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")})

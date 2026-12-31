@@ -60,7 +60,7 @@ and two turned sheets have a common cell only at some angles~\cite{lopes2007}, g
 
 On curved surfaces, the $\pi$ orbital of each atom points along the direction that makes the same angle with its three bonds~\cite{haddon1986}.
 
-\begin{quote}\footnotesize \texttt{tb\_lattice}, \texttt{tb\_build}, \texttt{tb\_defects}. In the IDE: \textbf{Structure}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}lattice}, \texttt{tb\_\allowbreak{}build}, \texttt{tb\_\allowbreak{}defects}. In the IDE: \textbf{Structure}.\end{quote}
 
 \section{From Schrödinger's equation to matrices}
 
@@ -108,7 +108,7 @@ Graphene with one $\pi$ orbital on each atom shows all of this in one line. With
 
 The bands touch at the corners of the zone, where $f=0$, and the slope there is the Fermi velocity. The overlap $s$ breaks the symmetry between the two bands.
 
-\begin{quote}\footnotesize \texttt{tb\_hamiltonian}, functions \texttt{assemble} and \texttt{at\_k}. \textbf{Model > Range and basis} turns the overlap on.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}hamiltonian}, functions \texttt{assemble} and \texttt{at\_\allowbreak{}k}. \textbf{Model > Range and basis} turns the overlap on.\end{quote}
 
 \section{Orbitals and the rules of Slater and Koster}
 
@@ -142,7 +142,7 @@ The order of the orbitals changes the sign when the sum of the two $\ell$ is odd
 V_{\ell'\ell\mu} = (-1)^{\ell+\ell'}\,V_{\ell\ell'\mu}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_orbitals}. Ready bases: \texttt{s}, \texttt{pz}, \texttt{p}, \texttt{sp2}, \texttt{sp3}, \texttt{sp3s*}, \texttt{d5}, \texttt{sp3d5}, \texttt{sp3d5s*}, \texttt{sp3d5f7}, or one written by hand. \textbf{Model > Orbitals of each element}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}orbitals}. Ready bases: \texttt{s}, \texttt{pz}, \texttt{p}, \texttt{sp2}, \texttt{sp3}, \texttt{sp3s*}, \texttt{d5}, \texttt{sp3d5}, \texttt{sp3d5s*}, \texttt{sp3d5f7}, or one written by hand. \textbf{Model > Orbitals of each element}.\end{quote}
 
 \section{Where the hoppings come from}
 
@@ -226,7 +226,7 @@ The library has shapes and energies for 62 elements, the ones collected by Hoffm
 
 \subsection{From another program}
 
-Values already calculated come in three ways: lines of text with the pair, the integral, the distance, the hopping and the overlap; \texttt{.skf} files of DFTB+~\cite{elstner1998}; and the Hamiltonian of Wannier functions~\cite{marzari1997}, from Wannier90~\cite{pizzi2020}, where there are no two-centre integrals, only finished elements:
+Values already calculated come in three ways: lines of text with the pair, the integral, the distance, the hopping and the overlap; \texttt{.\allowbreak{}skf} files of DFTB+~\cite{elstner1998}; and the Hamiltonian of Wannier functions~\cite{marzari1997}, from Wannier90~\cite{pizzi2020}, where there are no two-centre integrals, only finished elements:
 
 \begin{equation}\label{eq:wannier}
 H_{mn}(\mathbf k) = \sum_{\mathbf R}\frac{e^{i\mathbf k\cdot\mathbf R}}{\omega_{\mathbf R}}\,\langle m\mathbf 0|\hat H|n\mathbf R\rangle
@@ -245,7 +245,7 @@ The three ways give $\pi$ bands of graphene that are much alike near the Fermi l
 \caption{The $\pi$ bands of graphene by three models. Zero is the energy where the bands touch, at K.}
 \end{figure}
 
-\begin{quote}\footnotesize \texttt{tb\_models}, \texttt{tb\_huckel}, \texttt{tb\_values}, \texttt{tb\_io}. \textbf{Model > Hoppings}: the switch \textbf{Work out the hoppings from the orbitals} and the button \textbf{Paste values already calculated}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}models}, \texttt{tb\_\allowbreak{}huckel}, \texttt{tb\_\allowbreak{}values}, \texttt{tb\_\allowbreak{}io}. \textbf{Model > Hoppings}: the switch \textbf{Work out the hoppings from the orbitals} and the button \textbf{Paste values already calculated}.\end{quote}
 
 \section{The surroundings of each atom}
 
@@ -267,7 +267,7 @@ or a density of neighbours, as in the NRL models~\cite{mehl1996,bernstein2000}:
 \resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \rho_i = \sum_{j\ne i}e^{-\lambda^2r_{ij}}F_c(r_{ij}), \qquad \varepsilon_{i\ell} = \alpha_\ell+\beta_\ell\,\rho_i^{2/3}+\gamma_\ell\,\rho_i^{4/3}+\chi_\ell\,\rho_i^{2}$}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{local\_density} and \texttt{screening}, in \texttt{tb\_hamiltonian}. \textbf{Model > Local environment}.\end{quote}
+\begin{quote}\footnotesize \texttt{local\_\allowbreak{}density} and \texttt{screening}, in \texttt{tb\_\allowbreak{}hamiltonian}. \textbf{Model > Local environment}.\end{quote}
 
 \section{Spin-orbit coupling and fields}
 
@@ -309,7 +309,7 @@ For nanotubes there is also the k$\cdot$p theory of Ajiki and Ando~\cite{ajiki19
 
 It has \href{https://iagolirapasssos.github.io/vello-tb/nanotubes/}{its own page}, with every graph of the original paper made again.
 
-\begin{quote}\footnotesize \texttt{add\_soc}, \texttt{add\_electric} and \texttt{add\_magnetic}, in \texttt{tb\_hamiltonian}; \texttt{tb\_kp}. \textbf{Model > Physics to include} and \textbf{Fields and charge}.\end{quote}
+\begin{quote}\footnotesize \texttt{add\_\allowbreak{}soc}, \texttt{add\_\allowbreak{}electric} and \texttt{add\_\allowbreak{}magnetic}, in \texttt{tb\_\allowbreak{}hamiltonian}; \texttt{tb\_\allowbreak{}kp}. \textbf{Model > Physics to include} and \textbf{Fields and charge}.\end{quote}
 
 \section{Filling the levels}
 
@@ -337,7 +337,7 @@ What the forces bring to a minimum is the free energy:
 F = E-TS, \qquad TS = -k_BT\,g_s\sum_{n\mathbf k}w_{\mathbf k}\left[f\ln f+(1-f)\ln(1-f)\right]
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_kspace}. \textbf{Study > k-points} and \textbf{Numerics}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}kspace}. \textbf{Study > k-points} and \textbf{Numerics}.\end{quote}
 
 \section{When charge and spin answer back}
 
@@ -391,7 +391,7 @@ The loop runs until the charge that goes in is the one that comes out. Modified 
 
 where the vectors $\mathbf u_l$ and the weights $\gamma_l$ come from the last eight rounds.
 
-\begin{quote}\footnotesize \texttt{tb\_scf}. \textbf{Model > Physics to include}: SCC and Hubbard U.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}scf}. \textbf{Model > Physics to include}: SCC and Hubbard U.\end{quote}
 
 \section{Electronic, optical and topological properties}
 
@@ -435,7 +435,7 @@ The Chern number adds the phases around each square of a mesh over the zone~\cit
 C = \frac{1}{2\pi}\sum_{\square}\arg\left(U_{12}\,U_{23}\,U_{34}\,U_{41}\right), \qquad U_{ab} = \det\langle u_m(\mathbf k_a)|u_n(\mathbf k_b)\rangle
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_analysis}, \texttt{tb\_maps}. \textbf{Study > Electrons}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}analysis}, \texttt{tb\_\allowbreak{}maps}. \textbf{Study > Electrons}.\end{quote}
 
 \section{Transport}
 
@@ -463,7 +463,7 @@ and at the end $g=(e^s)^{-1}$. At a temperature $T$, integrals of the transmissi
 \resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle L_n = \int(E-\mu)^n\left(-\frac{\partial f}{\partial E}\right)\mathcal T(E)\,dE, \qquad G = \frac{2e^2}{h}L_0, \qquad \mathcal S = -\frac{1}{eT}\frac{L_1}{L_0}, \qquad \kappa_e = \frac{2}{hT}\left(L_2-\frac{L_1^2}{L_0}\right)$}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_transport}. \textbf{Study > Conductance}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}transport}. \textbf{Study > Conductance}.\end{quote}
 
 \section{Energy, forces and mechanics}
 
@@ -513,7 +513,7 @@ and they give the free energy and the heat capacity of the lattice:
 \resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle F_{\mathrm{vib}} = \sum_{\nu\mathbf q}w_{\mathbf q}\left[\frac{\hbar\omega}{2}+k_BT\ln\!\left(1-e^{-\hbar\omega/k_BT}\right)\right], \qquad C_V = k_B\sum_{\nu\mathbf q}w_{\mathbf q}\,\frac{x^2e^{x}}{(e^{x}-1)^2}, \qquad x = \frac{\hbar\omega}{k_BT}$}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_mechanics}. \textbf{Study > Atoms and forces}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}mechanics}. \textbf{Study > Atoms and forces}.\end{quote}
 
 \section{Very large systems}
 
@@ -529,7 +529,7 @@ Jackson's kernel $g_n$ removes the ripples of the cut series. The price is a wid
 g_n = \frac{(M-n+1)\cos\frac{\pi n}{M+1}+\sin\frac{\pi n}{M+1}\cot\frac{\pi}{M+1}}{M+1}, \qquad \delta E \simeq \frac{\pi a}{M}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_kpm}, \texttt{tb\_linalg}. The program takes this way by itself in large cells, and \textbf{Study > Numerics} changes the choice.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}kpm}, \texttt{tb\_\allowbreak{}linalg}. The program takes this way by itself in large cells, and \textbf{Study > Numerics} changes the choice.\end{quote}
 
 \section{How the work is done}
 
@@ -543,7 +543,7 @@ g_n = \frac{(M-n+1)\cos\frac{\pi n}{M+1}+\sin\frac{\pi n}{M+1}\cot\frac{\pi}{M+1
 
 Every value of this table is worked out again in the tests of the program. The whole list is in \href{https://github.com/iagolirapasssos/vello-tb/blob/main/docs/validation.md}{docs/validation.md}.
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Quantity & VelloTB & Published & Source \\ \midrule
 Fermi velocity of graphene & 8.745 $\times$ 10\textsuperscript{5} m/s & 8.74 $\times$ 10\textsuperscript{5} m/s & ~\cite{castroneto2009} \\
 Gap of silicon, sp\textsuperscript{3}d\textsuperscript{5}s* & 1.131 eV & 1.13 eV & ~\cite{boykin2004} \\
@@ -565,6 +565,41 @@ Chern number of Haldane's model & 1 and 0 & $\pm$1 and 0 & ~\cite{haldane1988} \
 {\footnotesize \textcolor{ink0}{$\bullet$}~from the orbitals (s and p)\quad \textcolor{ink2}{$\bullet$}~one $\pi$ orbital\quad \textcolor{ink1}{$\bullet$}~Kienle et al.}
 \caption{Gap of zigzag (n,0) nanotubes. Circles in orange are the published values~\cite{kienle2006}. One hopping per atom misses the small gaps that the curvature opens when $n$ is a multiple of 3.}
 \end{figure}
+
+\section{How to reproduce it in the IDE}
+
+Open the \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} and follow the line of the result you want. What is not in the table can stay as it comes.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Result & Open & Turn on & Turn off \\ \midrule
+Bands with spin-orbit coupling (section 7) & \textbf{New > Silicon} or \textbf{New > MoS2 with spin-orbit} & Bands, and \textbf{Model > Physics to include > Spin-orbit coupling} & Compare by running again without it \\
+Hoppings worked out from the orbitals (section 5) & \textbf{New > Tube from its orbitals} & \textbf{Model > Hoppings > Work out the hoppings from the orbitals}, already on & Energy, light and transport are already off \\
+Self-consistent charge (section 9) & \textbf{New > Nitrogen-doped graphene} & \textbf{Self-consistent charges (SCC)}, already on & – \\
+Magnetism (section 9) & \textbf{New > Magnetic zigzag ribbon} & \textbf{Hubbard U (mean field)}, already on & – \\
+Chern number (section 10) & \textbf{New > Chern insulator} & \textbf{Study > Topology: On} & Light is already off \\
+Conductance (section 11) & \textbf{New > Nanotube (6,6)} & \textbf{Study > Conductance: On} & – \\
+Energy, lattice and phonons (section 12) & \textbf{New > Diamond} & \textbf{Relaxation}, \textbf{Energy and size}, \textbf{Elastic constants} and \textbf{Phonons}: On & – \\
+Thousands of atoms (section 13) & \textbf{New > Large sheet with holes} & \textbf{Study > Numerics > Solver: Chebyshev expansion} & Bands \\
+\bottomrule\end{tabularx}\end{center}
+
+Then press \textbf{Run}. The first case, written as a program for the computer or for the \textbf{VelloScript} tab:
+
+\begin{footnotesize}\begin{verbatim}
+# Silicon with and without spin-orbit coupling
+use tightbinding as tb
+
+for soc in [false, true] {
+  let r = await tb.study({
+    name: "Silicon", model: "silicon-spds", mechanics_model: "none",
+    structure: {build: tb.MODELS["silicon-spds"].structure},
+    terms: {soc: {on: soc}},
+    study: {bands: true, dos: false, optics: false, energy: false}
+  }, tb.local_pool())
+  print("spin-orbit {soc ? "on" : "off"}: gap {r.gap.value.toFixed(3)} eV")
+}
+\end{verbatim}\end{footnotesize}
+
+Every calculation of the table in section 15 runs with \texttt{velo run -{}-\allowbreak{}release tests/\allowbreak{}library.\allowbreak{}velo}.
 
 \section{What the method does not do}
 

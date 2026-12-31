@@ -29,7 +29,7 @@ No figure of the original was copied. The drawings and the words are ours. The `
 
 \section{The result in one table}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 What the paper finds & Paper (eV) & VelloTB (eV) & Same trend? \\ \midrule
 Longer oligoacenes have smaller gaps & 4.14 → 3.20 → 2.54 & 3.00 → 2.07 → 1.48 & yes \\
 Four phenyl groups on tetracene (rubrene) lower it & 2.54 → 2.20 & 1.48 → 1.29 & yes \\
@@ -113,7 +113,7 @@ As a check, eight of the molecules were also calculated with the extended Hücke
 \caption{The 29 measured gaps, family by family. Each place on the axis is one molecule, from the largest to the smallest measured gap.}
 \end{figure}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllll@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllll@{}}\toprule
 Molecule & Measured & DFT & K = 1.75 & K = 1.9 \\ \midrule
 Naphthalene & 4.14 & 4.75 & 3.00 & 3.60 \\
 Anthracene & 3.20 & 3.58 & 2.07 & 2.48 \\
@@ -177,7 +177,7 @@ The larger the molecule, the more the electrons spread and the smaller the gap. 
 \begin{itemize}
 \item \textbf{Thiophenes:} the curve has the right shape. The order of the six measured ones, $\alpha$ and $\beta$ together, is the same.
 \item \textbf{Acenes:} the order is right too, but the curve is 1.00 eV too low, the worst error among the families.
-\item \textbf{For carbon only:} the model \texttt{graphene-pz-strain}, made for graphene, has one orbital on each atom and hoppings that follow the length of each bond. For the acenes it is 0.31 eV below the measured gap, better than the general model. It has no parameters for sulfur or metals, and is not meant for these molecules with nitrogen.
+\item \textbf{For carbon only:} the model \texttt{graphene-\allowbreak{}pz-\allowbreak{}strain}, made for graphene, has one orbital on each atom and hoppings that follow the length of each bond. For the acenes it is 0.31 eV below the measured gap, better than the general model. It has no parameters for sulfur or metals, and is not meant for these molecules with nitrogen.
 \end{itemize}
 
 \section{Against the peak of the light}
@@ -281,6 +281,21 @@ The program also works out which light the molecule absorbs, from its levels:
 \end{figure}
 
 The color moves to the red when the molecule grows, as in Figs. 4 and 5 of the paper. But these are not the measured curves. The peaks are shifted to lower energies. The ripples of anthracene and tetracene are missing too, because they come from the vibrations of the molecule, which are not in this calculation.
+
+\section{How to reproduce it in the IDE}
+
+Open the \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} and follow the line of the result you want. What is not in the table can stay as it comes.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Result & Open & Turn on & Turn off \\ \midrule
+Gap and absorption of one molecule (sections 4 to 6 and 10) & \textbf{New > Anthracene}, \textbf{Terthiophene} or \textbf{Alq3} & Already set: Light up to 6 eV with polarization along x, y and z, and States on the atoms & Total energy is already off \\
+The other 27 molecules & \textbf{Structure > Files > Open XYZ, CIF, POSCAR}, with a file from \href{https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules}{papers/molecules}. In \textbf{Model > Choose a model}, \emph{Any element, from its orbitals (extended Hückel)} & \textbf{Study > Light: On}, with x, y and z marked, and \textbf{States on the atoms: On} & \textbf{Total energy} \\
+Share of the nitro groups in the first empty level (section 8) & One of the molecules with nitro, as above & \textbf{States on the atoms}, seen at $\Gamma$ & The rest \\
+Gap with K = 1.9 (section 9) & Any of them & \textbf{Model > Hoppings > K}, with 1.9 & The rest \\
+Mean error against K (section 9) & Only on the computer & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}organic.\allowbreak{}velo setting} & – \\
+\bottomrule\end{tabularx}\end{center}
+
+Then press \textbf{Run}. The gap appears at the top of \textbf{Results}.
 
 \section{The code}
 

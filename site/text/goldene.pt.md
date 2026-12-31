@@ -26,7 +26,7 @@ Este é o código completo das estruturas, em VelloScript. Com `goldene()`, `arm
 
 [[code:structures]]
 
-@@ Na IDE, a aba **Script** aceita este código, e **Novo projeto** já traz quatro destas estruturas. As geometrias são ideais: as posições relaxadas do artigo não estão publicadas em tabela.
+@@ Na IDE, a aba **VelloScript** aceita este código, e **Novo projeto** já traz quatro destas estruturas. As geometrias são ideais: as posições relaxadas do artigo não estão publicadas em tabela.
 
 ## 3. O modelo
 
@@ -182,7 +182,22 @@ E com spin, com o momento de cada uma:
 
 [[fig:spin-all]]
 
-## 10. O que esta comparação mostra e o que não mostra
+## 10. Como reproduzir na IDE
+
+Abra a [IDE](https://iagolirapasssos.github.io/vello-tb/) e siga a linha do resultado que você quer. O que não está na tabela pode ficar como vem.
+
+| Resultado | Abra | Ligue | Desligue |
+|---|---|---|---|
+| A folha (seção 5) | **Novo > Goldene** | Já vem pronto: Bandas, Densidade de estados e Estados nos átomos, caminho `G-M-K-G` | O resto já vem desligado |
+| Uma fita armchair (seção 6) | **Novo > Fita armchair de goldene**, que é a 8-A | Bandas e Densidade de estados, caminho `G-X` | O resto já vem desligado |
+| Uma fita zigzag (seção 7) | **Novo > Fita zigzag de goldene**, que é a 4-Z | O mesmo | **Modelo > Física a incluir > Hubbard U**, que já vem desligado |
+| Outra largura (seção 9) | Aba **VelloScript**, com o código da seção 2 e `armchair(12)` ou `zigzag(20)` | O mesmo | O mesmo |
+| Spin (seção 8) | **Novo > Fita magnética de goldene**, que é a 5-Z | Já vem pronto: Hubbard U, *Troca I no momento do átomo*, I = 1,62 eV, começo ferromagnético, malha 48 × 1 × 1, alargamento 0,01 eV | Para comparar com o estado sem spin, desligue o Hubbard U e rode de novo |
+| Energia de coesão (seção 4) | A mesma fita, com **Modelo > Escolher modelo > Gold spd with total energy (NRL)** | **Estudo > Energia total: Sim**, com *Modelo para as energias* automático | Hubbard U |
+
+Depois aperte **Rodar**. O momento magnético aparece no topo de **Resultados**. Os códigos completos estão em [papers/goldene-structures.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-structures.velo), [goldene-bands.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-bands.velo) e [goldene-spin.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/goldene-spin.velo), os mesmos mostrados nas seções 2, 7 e 8.
+
+## 11. O que esta comparação mostra e o que não mostra
 
 - **Mostra** que, com um ajuste a uma folha e quatro fitas, o programa prevê as bandas de fitas mais largas com erro médio de {{best}} a {{free}} eV. Cada conta leva segundos num computador comum.
 - **Não mostra** que tight binding substitui DFT. Ele aprende com ele. Os números do ajuste carregam as escolhas do cálculo original.

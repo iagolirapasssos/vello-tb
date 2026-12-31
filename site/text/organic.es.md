@@ -119,7 +119,21 @@ El programa también calcula qué luz absorbe la molécula, a partir de los nive
 
 El color va hacia el rojo cuando la molécula crece, como en las Figs. 4 y 5 del artículo. Pero no son las curvas medidas. Los picos quedan desplazados hacia energías menores. También faltan las ondulaciones del antraceno y del tetraceno, porque vienen de las vibraciones de la molécula, que no entran en esta cuenta.
 
-## 11. El código
+## 11. Cómo reproducirlo en la IDE
+
+Abra la [IDE](https://iagolirapasssos.github.io/vello-tb/) y siga la línea del resultado que quiere. Lo que no está en la tabla puede quedar como viene.
+
+| Resultado | Abra | Active | Desactive |
+|---|---|---|---|
+| Gap y absorción de una molécula (secciones 4 a 6 y 10) | **Nuevo > Antraceno**, **Tertiofeno** o **Alq3** | Ya viene listo: Luz hasta 6 eV con polarización en x, y y z, y Estados en los átomos | Energía total ya viene desactivada |
+| Las otras 27 moléculas | **Estructura > Archivos > Abrir XYZ, CIF, POSCAR**, con un archivo de [papers/molecules](https://github.com/iagolirapasssos/vello-tb/tree/main/papers/molecules). En **Modelo > Elegir modelo**, *Any element, from its orbitals (extended Hückel)* | **Estudio > Luz: Sí**, con x, y y z marcados, y **Estados en los átomos: Sí** | **Energía total** |
+| Parte del nitro en el primer nivel vacío (sección 8) | Una de las moléculas con nitro, como arriba | **Estados en los átomos**, vistos en Γ | El resto |
+| Gap con K = 1,9 (sección 9) | Cualquiera de ellas | **Modelo > Hoppings > K**, con 1,9 | El resto |
+| Error medio en función de K (sección 9) | Solo en el computador | `velo run --release papers/organic.velo setting` | – |
+
+Después pulse **Correr**. El gap aparece arriba en **Resultados**.
+
+## 12. El código
 
 Un programa corto, con la molécula entera escrita átomo por átomo:
 
@@ -129,7 +143,7 @@ Un programa corto, con la molécula entera escrita átomo por átomo:
 
 El programa que hizo todos los números de la página es [papers/organic.velo](https://github.com/iagolirapasssos/vello-tb/blob/main/papers/organic.velo).
 
-## 12. Lo que esta comparación muestra y lo que no
+## 13. Lo que esta comparación muestra y lo que no
 
 - **Muestra** que un modelo general, sin ningún ajuste, ordena bien las moléculas de una misma familia.
 - **Muestra** que el tamaño de la molécula, la forma α o β y la torsión quedan bien descritos.

@@ -60,7 +60,7 @@ e duas folhas giradas só têm célula comum em certos ângulos~\cite{lopes2007}
 
 Em superfícies curvas, o orbital $\pi$ de cada átomo aponta na direção que faz o mesmo ângulo com as três ligações~\cite{haddon1986}.
 
-\begin{quote}\footnotesize \texttt{tb\_lattice}, \texttt{tb\_build}, \texttt{tb\_defects}. Na IDE: \textbf{Estrutura}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}lattice}, \texttt{tb\_\allowbreak{}build}, \texttt{tb\_\allowbreak{}defects}. Na IDE: \textbf{Estrutura}.\end{quote}
 
 \section{Da equação de Schrödinger às matrizes}
 
@@ -108,7 +108,7 @@ O grafeno com um orbital $\pi$ por átomo mostra tudo isso em uma linha. Com hop
 
 As bandas se tocam nos cantos da zona, onde $f=0$, e a inclinação ali é a velocidade de Fermi. O overlap $s$ quebra a simetria entre as duas bandas.
 
-\begin{quote}\footnotesize \texttt{tb\_hamiltonian}, funções \texttt{assemble} e \texttt{at\_k}. \textbf{Modelo > Alcance e base} liga o overlap.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}hamiltonian}, funções \texttt{assemble} e \texttt{at\_\allowbreak{}k}. \textbf{Modelo > Alcance e base} liga o overlap.\end{quote}
 
 \section{Orbitais e regras de Slater e Koster}
 
@@ -142,7 +142,7 @@ A ordem dos orbitais troca o sinal quando a soma dos $\ell$ é ímpar:
 V_{\ell'\ell\mu} = (-1)^{\ell+\ell'}\,V_{\ell\ell'\mu}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_orbitals}. Bases prontas: \texttt{s}, \texttt{pz}, \texttt{p}, \texttt{sp2}, \texttt{sp3}, \texttt{sp3s*}, \texttt{d5}, \texttt{sp3d5}, \texttt{sp3d5s*}, \texttt{sp3d5f7}, ou uma escrita à mão. \textbf{Modelo > Orbitais de cada elemento}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}orbitals}. Bases prontas: \texttt{s}, \texttt{pz}, \texttt{p}, \texttt{sp2}, \texttt{sp3}, \texttt{sp3s*}, \texttt{d5}, \texttt{sp3d5}, \texttt{sp3d5s*}, \texttt{sp3d5f7}, ou uma escrita à mão. \textbf{Modelo > Orbitais de cada elemento}.\end{quote}
 
 \section{De onde vêm os hoppings}
 
@@ -226,7 +226,7 @@ A biblioteca tem formas e energias para 62 elementos, as reunidas pelo grupo de 
 
 \subsection{De outro programa}
 
-Valores já calculados entram de três modos: linhas de texto com par, integral, distância, hopping e overlap; arquivos \texttt{.skf} do DFTB+~\cite{elstner1998}; e o hamiltoniano de funções de Wannier~\cite{marzari1997}, do Wannier90~\cite{pizzi2020}, em que não há integrais de dois centros, só os elementos prontos:
+Valores já calculados entram de três modos: linhas de texto com par, integral, distância, hopping e overlap; arquivos \texttt{.\allowbreak{}skf} do DFTB+~\cite{elstner1998}; e o hamiltoniano de funções de Wannier~\cite{marzari1997}, do Wannier90~\cite{pizzi2020}, em que não há integrais de dois centros, só os elementos prontos:
 
 \begin{equation}\label{eq:wannier}
 H_{mn}(\mathbf k) = \sum_{\mathbf R}\frac{e^{i\mathbf k\cdot\mathbf R}}{\omega_{\mathbf R}}\,\langle m\mathbf 0|\hat H|n\mathbf R\rangle
@@ -245,7 +245,7 @@ Os três caminhos dão as bandas $\pi$ do grafeno muito parecidas perto do níve
 \caption{As bandas $\pi$ do grafeno em três modelos. O zero é a energia em que as bandas se tocam, em K.}
 \end{figure}
 
-\begin{quote}\footnotesize \texttt{tb\_models}, \texttt{tb\_huckel}, \texttt{tb\_values}, \texttt{tb\_io}. \textbf{Modelo > Hoppings}: a chave \textbf{Calcular os hoppings a partir dos orbitais} e o botão \textbf{Colar valores já calculados}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}models}, \texttt{tb\_\allowbreak{}huckel}, \texttt{tb\_\allowbreak{}values}, \texttt{tb\_\allowbreak{}io}. \textbf{Modelo > Hoppings}: a chave \textbf{Calcular os hoppings a partir dos orbitais} e o botão \textbf{Colar valores já calculados}.\end{quote}
 
 \section{O ambiente de cada átomo}
 
@@ -267,7 +267,7 @@ ou uma densidade de vizinhos, como nos modelos do NRL~\cite{mehl1996,bernstein20
 \resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle \rho_i = \sum_{j\ne i}e^{-\lambda^2r_{ij}}F_c(r_{ij}), \qquad \varepsilon_{i\ell} = \alpha_\ell+\beta_\ell\,\rho_i^{2/3}+\gamma_\ell\,\rho_i^{4/3}+\chi_\ell\,\rho_i^{2}$}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{local\_density} e \texttt{screening}, em \texttt{tb\_hamiltonian}. \textbf{Modelo > Ambiente local}.\end{quote}
+\begin{quote}\footnotesize \texttt{local\_\allowbreak{}density} e \texttt{screening}, em \texttt{tb\_\allowbreak{}hamiltonian}. \textbf{Modelo > Ambiente local}.\end{quote}
 
 \section{Spin-órbita e campos externos}
 
@@ -309,7 +309,7 @@ Para nanotubos há ainda a teoria k$\cdot$p de Ajiki e Ando~\cite{ajiki1996}, qu
 
 Ela tem uma \href{https://iagolirapasssos.github.io/vello-tb/nanotubes/pt/}{página própria}, com todos os gráficos do artigo original refeitos.
 
-\begin{quote}\footnotesize \texttt{add\_soc}, \texttt{add\_electric} e \texttt{add\_magnetic}, em \texttt{tb\_hamiltonian}; \texttt{tb\_kp}. \textbf{Modelo > Física a incluir} e \textbf{Campos e carga}.\end{quote}
+\begin{quote}\footnotesize \texttt{add\_\allowbreak{}soc}, \texttt{add\_\allowbreak{}electric} e \texttt{add\_\allowbreak{}magnetic}, em \texttt{tb\_\allowbreak{}hamiltonian}; \texttt{tb\_\allowbreak{}kp}. \textbf{Modelo > Física a incluir} e \textbf{Campos e carga}.\end{quote}
 
 \section{Preenchendo os níveis}
 
@@ -337,7 +337,7 @@ A quantidade que as forças minimizam é a energia livre:
 F = E-TS, \qquad TS = -k_BT\,g_s\sum_{n\mathbf k}w_{\mathbf k}\left[f\ln f+(1-f)\ln(1-f)\right]
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_kspace}. \textbf{Estudo > Pontos k} e \textbf{Numérico}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}kspace}. \textbf{Estudo > Pontos k} e \textbf{Numérico}.\end{quote}
 
 \section{Quando a carga e o spin respondem}
 
@@ -391,7 +391,7 @@ O ciclo se repete até a carga que entra ser a que sai. A mistura de Broyden mod
 
 em que os vetores $\mathbf u_l$ e os pesos $\gamma_l$ vêm das últimas oito iterações.
 
-\begin{quote}\footnotesize \texttt{tb\_scf}. \textbf{Modelo > Física a incluir}: SCC e Hubbard U.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}scf}. \textbf{Modelo > Física a incluir}: SCC e Hubbard U.\end{quote}
 
 \section{Propriedades eletrônicas, ópticas e topológicas}
 
@@ -435,7 +435,7 @@ O número de Chern soma as fases em volta de cada quadrado de uma malha na zona~
 C = \frac{1}{2\pi}\sum_{\square}\arg\left(U_{12}\,U_{23}\,U_{34}\,U_{41}\right), \qquad U_{ab} = \det\langle u_m(\mathbf k_a)|u_n(\mathbf k_b)\rangle
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_analysis}, \texttt{tb\_maps}. \textbf{Estudo > Elétrons}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}analysis}, \texttt{tb\_\allowbreak{}maps}. \textbf{Estudo > Elétrons}.\end{quote}
 
 \section{Transporte}
 
@@ -463,7 +463,7 @@ e no fim $g=(e^s)^{-1}$. A uma temperatura $T$, as integrais da transmissão dã
 \resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle L_n = \int(E-\mu)^n\left(-\frac{\partial f}{\partial E}\right)\mathcal T(E)\,dE, \qquad G = \frac{2e^2}{h}L_0, \qquad \mathcal S = -\frac{1}{eT}\frac{L_1}{L_0}, \qquad \kappa_e = \frac{2}{hT}\left(L_2-\frac{L_1^2}{L_0}\right)$}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_transport}. \textbf{Estudo > Condutância}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}transport}. \textbf{Estudo > Condutância}.\end{quote}
 
 \section{Energia, forças e mecânica}
 
@@ -513,7 +513,7 @@ e delas saem a energia livre e o calor específico da rede:
 \resizebox{\ifdim\width>0.93\linewidth 0.93\linewidth\else\width\fi}{!}{$\displaystyle F_{\mathrm{vib}} = \sum_{\nu\mathbf q}w_{\mathbf q}\left[\frac{\hbar\omega}{2}+k_BT\ln\!\left(1-e^{-\hbar\omega/k_BT}\right)\right], \qquad C_V = k_B\sum_{\nu\mathbf q}w_{\mathbf q}\,\frac{x^2e^{x}}{(e^{x}-1)^2}, \qquad x = \frac{\hbar\omega}{k_BT}$}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_mechanics}. \textbf{Estudo > Átomos e forças}.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}mechanics}. \textbf{Estudo > Átomos e forças}.\end{quote}
 
 \section{Sistemas muito grandes}
 
@@ -529,7 +529,7 @@ O núcleo de Jackson $g_n$ tira as oscilações do corte da série. O preço é 
 g_n = \frac{(M-n+1)\cos\frac{\pi n}{M+1}+\sin\frac{\pi n}{M+1}\cot\frac{\pi}{M+1}}{M+1}, \qquad \delta E \simeq \frac{\pi a}{M}
 \end{equation}
 
-\begin{quote}\footnotesize \texttt{tb\_kpm}, \texttt{tb\_linalg}. O programa escolhe este caminho sozinho em células grandes, e \textbf{Estudo > Numérico} muda a escolha.\end{quote}
+\begin{quote}\footnotesize \texttt{tb\_\allowbreak{}kpm}, \texttt{tb\_\allowbreak{}linalg}. O programa escolhe este caminho sozinho em células grandes, e \textbf{Estudo > Numérico} muda a escolha.\end{quote}
 
 \section{Como as contas são feitas}
 
@@ -543,7 +543,7 @@ g_n = \frac{(M-n+1)\cos\frac{\pi n}{M+1}+\sin\frac{\pi n}{M+1}\cot\frac{\pi}{M+1
 
 Todos os valores desta tabela são refeitos nos testes do programa. A lista completa está em \href{https://github.com/iagolirapasssos/vello-tb/blob/main/docs/validation.md}{docs/validation.md}.
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xllp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xllp{0.27\textwidth}@{}}\toprule
 Grandeza & VelloTB & Publicado & Fonte \\ \midrule
 Velocidade de Fermi do grafeno & 8,745 $\times$ 10\textsuperscript{5} m/s & 8,74 $\times$ 10\textsuperscript{5} m/s & ~\cite{castroneto2009} \\
 Gap do silício, sp\textsuperscript{3}d\textsuperscript{5}s* & 1,131 eV & 1,13 eV & ~\cite{boykin2004} \\
@@ -565,6 +565,41 @@ Número de Chern do modelo de Haldane & 1 e 0 & $\pm$1 e 0 & ~\cite{haldane1988}
 {\footnotesize \textcolor{ink0}{$\bullet$}~pelos orbitais (s e p)\quad \textcolor{ink2}{$\bullet$}~um orbital $\pi$\quad \textcolor{ink1}{$\bullet$}~Kienle et al.}
 \caption{Gap de nanotubos zigzag (n,0). Os pontos laranja são os valores publicados~\cite{kienle2006}. Um orbital por átomo erra os gaps pequenos que a curvatura abre quando $n$ é múltiplo de 3.}
 \end{figure}
+
+\section{Como reproduzir na IDE}
+
+Abra a \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} e siga a linha do resultado que você quer. O que não está na tabela pode ficar como vem.
+
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Resultado & Abra & Ligue & Desligue \\ \midrule
+Bandas com spin-órbita (seção 7) & \textbf{Novo > Silício} ou \textbf{Novo > MoS2 com spin-órbita} & Bandas, e \textbf{Modelo > Física a incluir > Acoplamento spin-órbita} & Compare rodando de novo sem ele \\
+Hoppings calculados dos orbitais (seção 5) & \textbf{Novo > Tubo a partir dos orbitais} & \textbf{Modelo > Hoppings > Calcular os hoppings a partir dos orbitais}, que já vem ligado & Energia, luz e transporte já vêm desligados \\
+Carga autoconsistente (seção 9) & \textbf{Novo > Grafeno dopado com nitrogênio} & \textbf{Cargas autoconsistentes (SCC)}, que já vem ligada & – \\
+Magnetismo (seção 9) & \textbf{Novo > Fita zigzag magnética} & \textbf{Hubbard U (campo médio)}, que já vem ligado & – \\
+Número de Chern (seção 10) & \textbf{Novo > Isolante de Chern} & \textbf{Estudo > Topologia: Sim} & Luz já vem desligada \\
+Condutância (seção 11) & \textbf{Novo > Nanotubo (6,6)} & \textbf{Estudo > Condutância: Sim} & – \\
+Energia, rede e fônons (seção 12) & \textbf{Novo > Diamante} & \textbf{Relaxação}, \textbf{Energia e tamanho}, \textbf{Constantes elásticas} e \textbf{Fônons}: Sim & – \\
+Milhares de átomos (seção 13) & \textbf{Novo > Folha grande com vacâncias} & \textbf{Estudo > Numérico > Solver: expansão de Chebyshev} & Bandas \\
+\bottomrule\end{tabularx}\end{center}
+
+Depois aperte \textbf{Rodar}. O primeiro caso, escrito como programa para o computador ou para a aba \textbf{VelloScript}:
+
+\begin{footnotesize}\begin{verbatim}
+# Silicon with and without spin-orbit coupling
+use tightbinding as tb
+
+for soc in [false, true] {
+  let r = await tb.study({
+    name: "Silicon", model: "silicon-spds", mechanics_model: "none",
+    structure: {build: tb.MODELS["silicon-spds"].structure},
+    terms: {soc: {on: soc}},
+    study: {bands: true, dos: false, optics: false, energy: false}
+  }, tb.local_pool())
+  print("spin-orbit {soc ? "on" : "off"}: gap {r.gap.value.toFixed(3)} eV")
+}
+\end{verbatim}\end{footnotesize}
+
+Todas as contas da tabela da seção 15 rodam com \texttt{velo run -{}-\allowbreak{}release tests/\allowbreak{}library.\allowbreak{}velo}.
 
 \section{O que o método não faz}
 

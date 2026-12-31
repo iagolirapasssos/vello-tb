@@ -1,0 +1,19 @@
+# The same light from a file of Wannier90: 11 orbitals taken from a DFT calculation
+use "../src/tb/tightbinding" as tb
+use fs
+
+let read = name => fs.read("papers/wannier/{name}")
+let win = tb.read_win(read("mos2.win"))
+let w = tb.wannier_model(tb.read_hr(read("mos2-11-all_hr.dat")), {
+  cell: win.cell, centres: read("mos2-11_centres.xyz"), electrons: 14, name: "MoS2, 11 bands"})
+let s = w.structure
+let r = await tb.study({
+  name: "MoS2, Wannier", model: w.model, mechanics_model: "none",
+  structure: {cell: s.cell, pbc: s.pbc,
+    atoms: Array.from({length: s.count()}, (_, i) => [s.el[i], ...Array.from(s.at(i))])},
+  kspace: {mesh: [24, 24, 1], path: "G-K-M-G"},
+  study: {bands: true, dos: false, energy: false,
+    optics: {on: true, max: 8.0, points: 401, width: 0.1, mesh_factor: 1,
+      axes: [0], shift: ["yyy"]}}
+}, tb.local_pool())
+print("gap", r.gap.value.toFixed(3), "eV")

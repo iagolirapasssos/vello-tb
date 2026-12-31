@@ -109,7 +109,7 @@ The shapes and energies of the orbitals are the ones that Kienle, Cerda and Ghos
 \caption{Orbitals fitted to graphene. Gap of 2.51 eV, direct at $\Gamma$. Zero is the middle of the gap. Hoffmann's general parameters. Gap of 0.95 eV, direct at $\Gamma$. Zero is the middle of the gap.}
 \end{figure}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}Xlp{0.27\textwidth}@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xlp{0.27\textwidth}@{}}\toprule
 Calculation & Gap (eV) & Source \\ \midrule
 \textbf{VelloTB, orbitals fitted to graphene} & \textbf{2.51} & ~\cite{kienle2006} \\
 VelloTB, Hoffmann's general parameters & 0.95 & ~\cite{hoffmann1963} \\
@@ -196,7 +196,7 @@ and graphene has no gap to make it grow. By the same rule, a ratio of 67 asks fo
 
 \section{Which model to use}
 
-\begin{center}\small\begin{tabularx}{\textwidth}{@{}lXX@{}}\toprule
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
  & Fitted model (2020) & VelloTB, from the orbitals \\ \midrule
 Where the numbers come from & a fit to the bands of penta-graphene & orbitals of carbon, fitted to graphene \\
 Near the Fermi level & made to be right & a gap of 2.51 eV, with no fit \\
@@ -207,11 +207,22 @@ Overlap & tested in the paper & always included \\
 
 To repeat the bands of this sheet, a fitted model is better. For ribbons, tubes, defects or a strained sheet, ours already gives a first answer. The two meet: whoever has the table of the paper can paste it into the program.
 
-\section{Do it yourself}
+\section{How to reproduce it in the IDE}
 
-In the IDE: \textbf{New > Penta-graphene}, then \textbf{Run}. The field is in \textbf{Model > Fields and charge}, along z. For the graph of section 6, turn on \textbf{Sweep of the gap} in \textbf{Study} and choose the field. The values of a paper go in \textbf{Model > Hoppings > Paste values already calculated}.
+Open the \href{https://iagolirapasssos.github.io/vello-tb/}{IDE} and follow the line of the result you want. What is not in the table can stay as it comes.
 
-In VelloScript, the gap against the field takes ten lines:
+\begin{center}\small\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Result & Open & Turn on & Turn off \\ \midrule
+Bands and gap (section 4) & \textbf{New > Penta-graphene} & Already set: Bands and Density of states, path \texttt{G-\allowbreak{}X-\allowbreak{}M-\allowbreak{}G} & The rest is already off \\
+Neighbours (section 5) & The same project & \textbf{Model > Range and basis > Radius}, with \emph{rc} from 2 to 6 \AA{}, one value at a time & The rest \\
+Without overlap (section 5) & The same project & Bands & \textbf{Model > Range and basis > Orbitals that overlap} \\
+Electric field (section 6) & The same project & \textbf{Study > Sweep of the gap: On}. In Options, \emph{Field along z (V/\AA{})}, from 0 to 2, step 0.5. For a single field, \textbf{Model > Fields and charge > Ez} & Density of states, to go faster \\
+Seebeck (section 7) & Only on the computer & \texttt{velo run -{}-\allowbreak{}release papers/\allowbreak{}penta.\allowbreak{}velo}. In the IDE, Conductance is for wires and ribbons, not for sheets & – \\
+\bottomrule\end{tabularx}\end{center}
+
+Then press \textbf{Run}. The values of a paper go in through \textbf{Model > Hoppings > Paste values already calculated}.
+
+In VelloScript, the gap against the field takes a few lines:
 
 \begin{footnotesize}\begin{verbatim}
 use tightbinding as tb

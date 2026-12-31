@@ -1,0 +1,97 @@
+# tmd.velo - the four layers of Silva-Guillen, San-Jose and Roldan, Appl. Sci. 6, 284 (2016) worked out again: bands, share of
+# each orbital, light. The words are in site/text/tmd.*.md; the numbers in papers/data/tmd-*.json (papers/tmd.velo). The
+# curves called "paper" were read by us from its Fig. 5 (CC BY 4.0).
+use fs
+use "./page" { t3, frame }
+use "./paper" { load, to_html, to_latex }
+use "../src/ide/ui" { set_lang }
+
+fn data(name) = JSON.parse(fs.read("papers/data/{name}.json"))
+let B = data("tmd-bands")
+let READ = data("tmd-read")
+let NAMES = ["MoS2", "MoSe2", "WS2", "WSe2"]
+let LIGHT = {}
+for k in NAMES { LIGHT[k] = data("tmd-light-{k}") }
+let DFT = data("light-dft")
+let SK = data("light-sk")
+let CODE = {short: fs.read("papers/tmd-short.velo").replace("\"../src/tb/tightbinding\"", "tightbinding")}
+# Table 3 of the paper, the columns of its tight-binding model: Kv (d2, pxy), Kc (d0, pxy), Gv (d0, pz)
+let SHARES = {"MoS2": [1.0, 0.0, 0.77, 0.23, 0.96, 0.04], "MoSe2": [1.0, 0.0, 0.83, 0.17, 0.96, 0.04], "WS2": [0.94, 0.06, 0.76, 0.24, 0.98, 0.02], "WSe2": [0.95, 0.05, 0.86, 0.14, 0.99, 0.01]}
+# where the two steps of the light start in Fig. 5
+let ONSETS = {"MoS2": [1.72, 1.92], "MoSe2": [1.36, 1.58], "WS2": [1.51, 2.05], "WSe2": [1.29, 1.85]}
+let sub = name => name.replace("2", "₂")
+fn number(lang, v, d = 2) { let x = v.toFixed(d).replace("-", "−")
+  return lang == "en" ? x : x.replace(".", ",") }
+let share_of = k => { let q = B[k].shares
+  return [q.Kv.d2, q.Kv.pxy, q.Kc.d0, q.Kc.pxy, q.Gv.d0, q.Gv.pz] }
+let at = (x, y, v) => { let i = x.findIndex(q => q >= v)
+  return i <= 0 ? y[0] : y[i - 1] + (y[i] - y[i - 1]) * (v - x[i - 1]) / (x[i] - x[i - 1]) }
+# between the two steps, where the first one is flat
+let first_step = k => at(LIGHT[k].omega, LIGHT[k].sigma, B[k].gap_so + 0.12)
+# the number that brings the curve of the paper to the height of ours, a little above the second step
+let factor = k => at(LIGHT[k].omega, LIGHT[k].sigma, B[k].gap_so + B[k].split_v + 0.1) / at(READ[k].omega, READ[k].sigma, ONSETS[k][1] + 0.1)
+fn numbers(lang) {
+  let n = (v, d = 2) => number(lang, v, d)
+  let gap = m => m == "dft" ? DFT.gap : SK.gap
+  let units = Math.PI / 2
+  return {share: n(Math.max(...NAMES.flatMap(k => share_of(k).map((v, i) => Math.abs(v - SHARES[k][i]))))), low: n(Math.min(...NAMES.map(first_step)), 1), high: n(Math.max(...NAMES.map(first_step)), 1), dft: n(at(DFT.omega, DFT.sigma, DFT.gap + 0.3) * units, 1), sk: n(at(DFT.omega, SK.sigma, SK.gap + 0.3) * units, 1)}
+}
+fn tmd_parts(lang) {
+  let t = t3(lang)
+  let n = (v, d = 2) => number(lang, v, d)
+  let line = (x, y, series, o = {}) => ({x: x, y: y, series: series, wide: 1.8} + o)
+  let PAPER = t("paper", "artigo", "artículo")
+  let ylabel = t("Energy (eV)", "Energia (eV)", "Energía (eV)")
+  let sigma = "σ (e²/h)"
+  let marks = b => b.marks
+  let pictures = what => {
+    if what == "bands" { return NAMES.map(k => { let b = B[k]
+      return {title: sub(k), keys: [[1, t("with spin-orbit", "com spin-órbita", "con espín-órbita")], [0, t("without", "sem", "sin"), true]], spec: {x: [0, b.x[b.x.length - 1]], y: [-7, 5], marks: marks(b), ylabel: ylabel, levels: [{y: 0.0}], lines: b.so.map(e => line(b.x, e, 1, {wide: 1.5})) + b.e.map(e => line(b.x, e, 0, {dash: true, wide: 1.1}))}} }) }
+    if what == "misprint" { let [a, b] = [B["WS2"], B["WS2-printed"]]
+      return [["V = 4.911 eV", a], ["V = 7.911 eV", b]].map(q => ({title: t("WS₂, {q[0]}", "WS₂, {q[0].replace(".", ",")}", "WS₂, {q[0].replace(".", ",")}"), spec: {x: [0, a.x[a.x.length - 1]], y: [-7, 5], marks: marks(a), ylabel: ylabel, levels: [{y: 0.0}], lines: q[1].e.map(e => line(a.x, e, q[1] == a ? 0 : 1))}})) }
+    if what == "steps" { return NAMES.map(k => { let f = factor(k)
+      let keep = (x, y, g = 1) => { let i = x.map((_, i) => i).filter(i => x[i] >= 1.1 and x[i] <= 2.4)
+        return [i.map(j => x[j]), i.map(j => y[j] * g)] }
+      let [x, y] = keep(LIGHT[k].omega, LIGHT[k].sigma)
+      let [u, v] = keep(READ[k].omega, READ[k].sigma, f)
+      return {title: "{sub(k)} (× {n(f, 1)})", keys: [[0, "VelloTB"], [1, PAPER, false, true]], spec: {x: [1.1, 2.4], y: [0, 9], xlabel: "ħω (eV)", ylabel: sigma, lines: [line(x, y, 0)], dots: [{x: u, y: v, series: 1, r: 2.6}]}} }) }
+    if what == "heights" { return NAMES.map(k => ({title: sub(k), keys: [[0, "VelloTB"], [1, PAPER]], spec: {x: [1, 3.5], y: [0, 36], xlabel: "ħω (eV)", ylabel: sigma, lines: [line(LIGHT[k].omega, LIGHT[k].sigma, 0, {wide: 1.4}), line(READ[k].omega, READ[k].sigma, 1, {wide: 1.4})]}})) }
+    throw Error("no figure called {what}")
+  }
+  let about = {bands: t("Bands of the four layers.", "Bandas das quatro camadas.", "Bandas de las cuatro capas."), misprint: t("Bands with the two values of $V_\{pd\\sigma\}$.", "Bandas com os dois valores de $V_\{pd\\sigma\}$.", "Bandas con los dos valores de $V_\{pd\\sigma\}$."), steps: t("The first steps of the light, with the curve of the paper multiplied by the number in parentheses.", "Os primeiros degraus da luz, com a curva do artigo multiplicada pelo número entre parênteses.", "Los primeros escalones de la luz, con la curva del artículo multiplicada por el número entre paréntesis."), heights: t("The whole conductivity, with no change of scale.", "A condutividade inteira, sem ajuste de escala.", "La conductividad entera, sin ajuste de escala.")}
+  let figures = what => { let list = pictures(what)
+    return about[what] == nil ? list : [list[0] + {about: about[what]}, ...list.slice(1)] }
+  let tables = what => {
+    let v = (a, b) => "{n(a)} ({n(b)})"
+    let P = B["WS2-printed"]
+    if what == "gaps" { return [["", t("Gap (eV)", "Gap (eV)", "Gap (eV)"), t("Gap with spin-orbit (eV)", "Gap com spin-órbita (eV)", "Gap con espín-órbita (eV)"), t("Valence splitting (eV)", "Separação da valência (eV)", "Separación de la valencia (eV)"), t("Conduction splitting (eV)", "Separação da condução (eV)", "Separación de la conducción (eV)")]] + NAMES.map(k => [sub(k), n(B[k].gap), n(B[k].gap_so), n(B[k].split_v), n(B[k].split_c, 3)]) }
+    if what == "shares" { return [["", "K, " + t("valence", "valência", "valencia") + ": $d_2$", "$p_\{xy\}$", "K, " + t("conduction", "condução", "conducción") + ": $d_0$", "$p_\{xy\}$", "Γ, " + t("valence", "valência", "valencia") + ": $d_0$", "$p_z$"]] + NAMES.map(k => [sub(k)] + share_of(k).map((x, i) => v(x, SHARES[k][i]))) }
+    if what == "onsets" { return [["", t("Step A (eV)", "Degrau A (eV)", "Escalón A (eV)"), t("Step B (eV)", "Degrau B (eV)", "Escalón B (eV)"), "B − A (eV)"]] + NAMES.map(k => [sub(k), v(B[k].gap_so, ONSETS[k][0]), v(B[k].gap_so + B[k].split_v, ONSETS[k][1]), v(B[k].split_v, ONSETS[k][1] - ONSETS[k][0])]) }
+    if what == "misprint" { let q = share_of("WS2")
+      let p = share_of("WS2-printed")
+      let r = SHARES["WS2"]
+      return [["WS₂", t("Paper", "Artigo", "Artículo"), n(4.911, 3) + " eV", n(7.911, 3) + " eV"],
+        [t("$d_2$ at K, valence", "$d_2$ em K, valência", "$d_2$ en K, valencia"), n(r[0]), n(q[0]), n(p[0])], [t("$d_0$ at K, conduction", "$d_0$ em K, condução", "$d_0$ en K, conducción"), n(r[2]), n(q[2]), n(p[2])], [t("$d_0$ at Γ, valence", "$d_0$ em Γ, valência", "$d_0$ en Γ, valencia"), n(r[4]), n(q[4]), n(p[4])],
+        [t("Start of the light (eV)", "Início da luz (eV)", "Inicio de la luz (eV)"), n(ONSETS["WS2"][0]), n(B["WS2"].gap_so), n(P.gap_so)]] }
+    let yes = t("yes", "sim", "sí")
+    return [[t("Result", "Resultado", "Resultado"), t("Paper", "Artigo", "Artículo"), "VelloTB", t("Agrees?", "Concorda?", "¿Concuerda?")],
+      [t("Direct gap at K in all four", "Gap direto em K nos quatro", "Gap directo en K en los cuatro"), yes, yes, yes],
+      [t("Share of $d_2$ at the top of the valence band, MoS₂ and WS₂", "Parte de $d_2$ no topo da valência, MoS₂ e WS₂", "Parte de $d_2$ en el tope de la valencia, MoS₂ y WS₂"), "{n(1)} / {n(0.94)}", "{n(share_of("MoS2")[0])} / {n(share_of("WS2")[0])}", yes],
+      [t("Light starts, MoS₂ / WSe₂ (eV)", "Início da luz, MoS₂ / WSe₂ (eV)", "Inicio de la luz, MoS₂ / WSe₂ (eV)"), "{n(1.72)} / {n(1.29)}", "{n(B["MoS2"].gap_so)} / {n(B["WSe2"].gap_so)}", t("yes, within 0.07 eV", "sim, até 0,07 eV", "sí, hasta 0,07 eV")],
+      [t("Distance between the steps, MoS₂ / WSe₂ (eV)", "Distância entre os degraus, MoS₂ / WSe₂ (eV)", "Distancia entre los escalones, MoS₂ / WSe₂ (eV)"), "{n(0.20)} / {n(0.56)}", "{n(B["MoS2"].split_v)} / {n(B["WSe2"].split_v)}", t("yes, within 0.06 eV", "sim, até 0,06 eV", "sí, hasta 0,06 eV")],
+      [t("$V_\{pd\\sigma\}$ of WS₂ (eV)", "$V_\{pd\\sigma\}$ do WS₂ (eV)", "$V_\{pd\\sigma\}$ de WS₂ (eV)"), n(7.911, 3), n(4.911, 3), t("**no**, likely a misprint", "**não**, provável erro de impressão", "**no**, probable errata")],
+      [t("Height of the first step, MoS₂ ($e^2/h$)", "Altura do primeiro degrau, MoS₂ ($e^2/h$)", "Altura del primer escalón, MoS₂ ($e^2/h$)"), n(at(READ["MoS2"].omega, READ["MoS2"].sigma, 1.8)), n(first_step("MoS2")), t("**no**, see section 7", "**não**, ver a seção 7", "**no**, ver la sección 7")]]
+  }
+  return {figures: figures, tables: tables, code: CODE, code_title: {short: "tmd-short.velo"}}
+}
+fn tmd_paper(lang) { set_lang(lang)
+  return load("tmd", lang, numbers(lang)) }
+pub fn tmd_page(lang, up, others, dark) {
+  let t = t3(lang)
+  let words = lang == "en" ? "" : lang + "/"
+  let more = _ => "<div class=\"ready\"><a href=\"{up}#project=ws2-light\">{t("Light on WS₂", "Luz no WS₂", "Luz en WS₂")}<small>{t("open in the IDE", "abrir na IDE", "abrir en la IDE")}</small></a></div>"
+  let parts = tmd_parts(lang) + {more: more, downloads: "<p><a href=\"{up}tmd/VelloTB-tmd.{lang}.pdf\">{t("The article in PDF", "O artigo em PDF", "El artículo en PDF")}</a></p>"}
+  return frame({lang: lang, up: up, others: others, dark: dark, title: t("MoS₂, MoSe₂, WS₂ and WSe₂: bands and light with tight binding", "MoS₂, MoSe₂, WS₂ e WSe₂: bandas e luz com tight binding", "MoS₂, MoSe₂, WS₂ y WSe₂: bandas y luz con tight binding"), about: t("The Slater-Koster model of Appl. Sci. 6, 284 (2016) worked out again with VelloTB: what agrees, a likely misprint, and the steps in the IDE.", "O modelo de Slater-Koster de Appl. Sci. 6, 284 (2016) calculado de novo com o VelloTB: o que concorda, um provável erro de impressão e os passos na IDE.", "El modelo de Slater-Koster de Appl. Sci. 6, 284 (2016) calculado de nuevo con VelloTB: lo que concuerda, una probable errata y los pasos en la IDE."),
+    head: "<link rel=\"stylesheet\" href=\"{up}katex/katex.min.css\">", links: "<a href=\"{up}light/{words}\">{t("Which model gives the right light?", "Qual modelo acerta a luz?", "¿Qué modelo acierta la luz?")}</a>", body: to_html(tmd_paper(lang), parts)})
+}
+pub fn tmd_latex(lang) = to_latex(tmd_paper(lang), tmd_parts(lang) + {downloads: "", more: _ => ""}, {date: t3(lang)("December 2026", "Dezembro de 2026", "Diciembre de 2026")})

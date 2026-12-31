@@ -1,0 +1,20 @@
+[basis]
+\psi = \bigl(d_{3z^2-r^2},\ d_{x^2-y^2},\ d_{xy},\ p_x^S,\ p_y^S,\ p_z^A\bigr), \qquad p_i^{S,A} = \tfrac{1}{\sqrt2}\bigl(p_i^{t} \pm p_i^{b}\bigr)
+
+[blocks]
+H(\mathbf k) = \begin{pmatrix} H_{MM} & H_{MX} \\ H_{MX}^\dagger & H_{XX} \end{pmatrix}
+
+[parts]
+\begin{aligned} H_{MM} &= \epsilon_M + 2\sum_{i=1}^{3} t_i^{MM}\cos(\mathbf k\cdot\mathbf a_i), \\ H_{XX} &= \epsilon_X + 2\sum_{i=1}^{3} t_i^{XX}\cos(\mathbf k\cdot\mathbf a_i), \\ H_{MX} &= \sum_{i=1}^{3} t_i^{MX}\,e^{-i\mathbf k\cdot\boldsymbol\delta_i} \end{aligned}
+
+[soc]
+H_{SO} = \sum_{\alpha}\frac{\lambda_\alpha}{\hbar^2}\,\mathbf L_\alpha\cdot\mathbf S_\alpha
+
+[share]
+w_\mu(n,\mathbf k) = \bigl|c_{\mu n}(\mathbf k)\bigr|^2, \qquad \sum_\mu w_\mu = 1
+
+[light]
+\sigma(\omega) = \frac{\pi e^2}{\hbar\,(\hbar\omega)\,A}\cdot\frac{1}{N_k}\sum_{\mathbf k}\sum_{v,c}\left|\langle c\mathbf k|\,\partial_{k_x}H\,|v\mathbf k\rangle\right|^2\,\delta\bigl(E_{c}-E_{v}-\hbar\omega\bigr)
+
+[step]
+\sigma_{\text{edge}} = 2\cdot 2\cdot\frac{e^2}{16\hbar} = \frac{\pi}{2}\,\frac{e^2}{h} \approx 1.57\,\frac{e^2}{h}

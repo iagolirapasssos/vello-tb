@@ -1,0 +1,23 @@
+[bloch]
+|nb\mathbf k\rangle = \frac{1}{\sqrt N}\sum_i e^{i\mathbf k\cdot(\mathbf R_i+\mathbf v_b)}\,|nb\mathbf R_i\rangle, \qquad \bigl[H(\mathbf k)-E\bigr]\,\mathbf c = 0
+
+[factors]
+\begin{aligned} g_0 &= \cos x\cos y\cos z - i\sin x\sin y\sin z, & g_1 &= -\cos x\sin y\sin z + i\sin x\cos y\cos z, \\ g_2 &= -\sin x\cos y\sin z + i\cos x\sin y\cos z, & g_3 &= -\sin x\sin y\cos z + i\cos x\cos y\sin z, \end{aligned} \qquad (x,y,z)=\tfrac{a}{4}\,\mathbf k
+
+[convert]
+ss\sigma = \frac{V(s,s)}{4}, \qquad sp\sigma = \frac{\sqrt3}{4}V(s,p), \qquad pp\sigma = \frac{V(x,x)+2V(x,y)}{4}, \qquad pp\pi = \frac{V(x,x)-V(x,y)}{4}
+
+[fits]
+V(s,s) = -\tfrac12\sqrt{\bigl[E(\Gamma_1^c)-E(\Gamma_1^v)\bigr]^2-\bigl[E(s,c)-E(s,a)\bigr]^2}, \qquad V(x,y) = \tfrac12\sqrt{\bigl[E(X_5^c)-E(X_5^v)\bigr]^2-\bigl[E(p,c)-E(p,a)\bigr]^2}
+
+[levels]
+E(\ell,c)-E(\ell,a) = \beta_\ell\,\bigl[w(\ell,c)-w(\ell,a)\bigr], \qquad \beta_s = 0.8,\quad \beta_p = 0.6
+
+[scaling]
+V(i) = \frac{\overline V(i)}{d^{2}}, \qquad \overline V = -42.15,\ 11.19,\ 27.88,\ 29.61,\ 33.76\ \text{eV Å}^2
+
+[sums]
+E(\ell,c)+E(\ell,a) = (1+\alpha_\ell)\,\bigl[w(\ell,c)+w(\ell,a)\bigr], \qquad \alpha_s = 0.2,\quad \alpha_p = 0.4
+
+[top]
+E_v = \frac{E(p,a)+E(p,c)}{2}-\frac12\sqrt{\bigl[E(p,c)-E(p,a)\bigr]^2+4\,V(x,x)^2}, \qquad \delta E(A,B) = E_v(A)-E_v(B)

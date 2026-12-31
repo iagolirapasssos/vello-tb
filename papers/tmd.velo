@@ -1,0 +1,59 @@
+# tmd.velo - the four layers of J. A. Silva-Guillen, P. San-Jose and R. Roldan, Appl. Sci. 6, 284 (2016), worked out with
+# the library. Each part writes papers/data/tmd-<part>.json, and site/tmd.velo draws them.
+#
+#   velo run --release papers/tmd.velo bands
+#   velo run --release papers/tmd.velo light MoS2      # MoSe2, WS2, WSe2, WS2-printed
+use "../src/tb/tightbinding" as tb
+use fs
+
+let HERE = "{Reflect.get(globalThis, "process").cwd()}/papers/data"
+let NAMES = {"MoS2": "mos2-sk", "MoSe2": "mose2-sk", "WS2": "ws2-sk", "WSe2": "wse2-sk", "WS2-printed": {use: "ws2-sk", pairs: {"S-W": {type: "constant", values: {"pd_sigma": [7.911], "pd_pi": [-1.220]}}}}}
+fn keep(name, x) { fs.write("{HERE}/tmd-{name}.json", JSON.stringify(x) + "\n")
+  print("papers/data/tmd-{name}.json") }
+let near = (x, n) => Number(x.toFixed(n))
+let K = [1 / 3, 2 / 3, 0]
+let G = [0, 0, 0]
+
+fn bands() {
+  let out = {}
+  for name, use_ in NAMES {
+    let m = tb.model_of(use_)
+    let s = tb.build(m.structure)
+    let sys = tb.assemble(s, m)
+    let so = tb.assemble(s, m, {soc: {on: true}})
+    let p = tb.path(s, "G-K-M-G", 50)
+    let e = p.k.map(k => Array.from(tb.levels_at(sys, k, 0, false).e))
+    let f = p.k.map(k => Array.from(tb.levels_at(so, k, 0, false).e))
+    let zero = Math.max(...e.map(x => x[6]))
+    let zero_so = Math.max(...f.map(x => x[13]))
+    # the share of each kind of orbital, as in Table 3: d0 = dz2, d2 = dxy and dx2-y2, pxy, pz
+    let groups = tb.groups_by(sys, "orbital")
+    let share = (k, band) => {
+      let r = tb.levels_at(sys, k, 0, true)
+      let q = tb.shares(sys, r, groups)
+      let all = names => names.reduce((a, n) => a + keys(groups).filter(g => g.endsWith(" " + n)).reduce((b, g) => b + q[keys(groups).indexOf(g)][band], 0.0), 0.0)
+      return {d0: near(all(["dz2"]), 3), d1: near(all(["dxz", "dyz"]), 3), d2: near(all(["dxy", "dx2-y2"]), 3), pxy: near(all(["px", "py"]), 3), pz: near(all(["pz"]), 3)}
+    }
+    let a = tb.levels_at(sys, K, 0, false).e
+    let b = tb.levels_at(so, K, 0, false).e
+    let bottom = Math.min(...e.map(x => x[7]))
+    out[name] = {x: p.x.map(v => near(v, 4)), marks: p.marks, e: e[0].map((_, n) => e.map(v => near(v[n] - zero, 4))), so: f[0].map((_, n) => f.map(v => near(v[n] - zero_so, 4))),
+      gap: near(bottom - zero, 3), at_k: near(a[7] - a[6], 3), gamma: near(e[0][6] - a[6], 3), gap_so: near(b[14] - b[13], 3), split_v: near(b[13] - b[12], 3), split_c: near(b[15] - b[14], 3),
+      shares: {Kv: share(K, 6), Kc: share(K, 7), Gv: share(G, 6)}}
+    print(name, JSON.stringify(out[name].shares), out[name].gap, out[name].at_k, out[name].gamma, out[name].gap_so, out[name].split_v, out[name].split_c)
+  }
+  keep("bands", out)
+}
+# sigma_xx with the spin-orbit coupling, up to 3.5 eV. In units of e2/h: 1 e2/4hbar is pi/2 of them
+async fn light(name) {
+  let m = tb.model_of(NAMES[name])
+  let r = await tb.study({name: name, model: NAMES[name], structure: {build: m.structure, steps: []}, terms: {soc: {on: true}}, kspace: {mesh: [30, 30, 1]},
+    study: {bands: false, dos: false, masses: false, states: false, map: false, charges: false, energy: false, optics: {on: true, max: 3.5, points: 351, width: 0.02, mesh_factor: 4, axes: [0]}}}, tb.local_pool())
+  let a = r.optics.axes[0]
+  keep("light-{name}", {mesh: r.optics.mesh, omega: Array.from(a.omegas).map(x => near(x, 3)), sigma: Array.from(a.sigma).map(x => near(x * Math.PI / 2, 4))})
+}
+match argv[0] {
+  "bands" => bands()
+  "light" => await light(argv[1])
+  _ => print("bands, or light and a name")
+}

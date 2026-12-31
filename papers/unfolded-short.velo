@@ -1,0 +1,12 @@
+# The gap of the l-AB ribbon of opened C60 as it widens, with one hopping of −3 eV between neighbours
+use "../src/tb/tightbinding" as tb
+
+let model = {use: "graphene-pz", pairs: {"C-C": {type: "constant", values: {"pp_pi": -3.0}}}}
+for n in [1, 2, 3, 4] {
+  let r = await tb.study({
+    name: "l-AB, n = {n}", model: model, mechanics_model: "none",
+    structure: {build: {kind: "unfolded", assembly: "l-AB", width: n}},
+    study: {bands: true, dos: false, optics: false, energy: false, transport: false, states: false}
+  }, tb.local_pool())
+  print("n = {n}: {r.gap.value.toFixed(3)} eV")
+}
