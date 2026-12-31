@@ -2,7 +2,7 @@
 # which need Playwright: npm install --no-save playwright && npx playwright install chromium
 use os
 
-let files = ["tests/library.velo", "tests/cluster.velo", "tests/links.velo"] + (argv.includes("browser") ? ["tests/browser.velo"] : [])
+let files = ["tests/library.velo", "tests/dft.velo", "tests/cluster.velo", "tests/links.velo"] + (argv.includes("browser") ? ["tests/browser.velo"] : [])
 var good = 0
 var bad = 0
 for f in files {

@@ -144,6 +144,6 @@ pub fn page() {
     h("article", {class: "paper"}, field("title", t("Title", "Título", "Título"), "title"), field("authors", t("Authors, separated by ;", "Autores, separados por ;", "Autores, separados por ;"), "who"), field("affiliation", t("Affiliation", "Afiliação", "Afiliación"), "who"),
       h("section", {class: "sec"}, h("h2", {}, section_title("abstract", a.lang), mine.abstract != nil ? h("small", {class: "badge"}, t("edited", "editada", "editada")) : nil, button("", "edit", _ => edit_section("abstract"), {class: "tool", title: t("Edit this section", "Editar esta seção", "Editar esta sección")})), abstract), ...body,
       h("section", {class: "sec"}, h("h2", {}, section_title("references", a.lang), button("", "add", _ => add_reference(), {class: "tool", title: t("Add a reference", "Adicionar referência", "Añadir referencia")})), h("ol", {class: "refs"}, refs.map(k => { let r = reference(k, own().refs)
-        return h("li", {id: "ref-" + k}, reference_text(r), r.doi == nil ? nil : [" ", h("a", {href: "https://doi.org/" + r.doi, target: "_blank", rel: "noopener"}, "doi")]) }))))
+        return h("li", {id: "ref-" + k}, reference_text(r), r.doi == nil ? nil : [" ", h("a", {href: "https://doi.org/" + r.doi, target: "_blank", rel: "noopener"}, "doi")], r.url == nil ? nil : [" ", h("a", {href: r.url, target: "_blank", rel: "noopener"}, r.url.replace("https://", ""))]) }))))
   ].filter(x => x != nil)
 }

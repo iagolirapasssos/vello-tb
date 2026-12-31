@@ -96,6 +96,30 @@ In a program, `tb.read_values(text)` gives the same model and `tb.write_values(m
 
 `study` turns each part on, off or `auto`: bands, dos, masses, charges, optics, topology, transport, energy, relax, eos, elastic, phonons, states, map, sweep. `kspace` has `mesh`, `path` (such as `G-M-K-G`), `points_per_segment` and your own `points`. `smearing.kind` is fermi, gaussian, mp or none. `solver.kind` is auto, dense or kpm, with `moments` and `vectors`.
 
+## Density functional theory
+
+`method` says who does the work: `tb` (tight binding, the default), `dft`, or `both`. The two methods read the same file: atoms, k mesh and shift, path of the bands, smearing, charge, electric field and spin are the ones above, so nothing has to be set twice. With `both` the results come out side by side, with the errors of the model already measured.
+
+```yaml
+method: both
+dft:
+  functional: pbe          # pbe or lda
+  cutoff: auto             # eV; auto picks one that suits the elements (carbon: 820)
+  vacuum: 10               # angstrom of empty space around what does not repeat
+  spin: auto               # auto: polarized when the tight-binding study is
+  relax: false             # move the atoms to rest first; both methods then use the relaxed atoms
+  fmax: 0.03               # eV/angstrom, where the relaxation stops
+  grid: fast               # fast: three quarters of the full grid of the density; full
+  tolerance: 0.000003      # eV that the density may still give
+  mixing: 0.7
+```
+
+`masses`, `bands` and `dos` follow the switches of `study`. A flat sheet or ribbon also gets the weight of its pi orbitals, which is what a pz model is compared with.
+
+The method (plane waves, k-points, separable pseudopotentials of Goedecker, Teter and Hutter) was written again in VelloScript after [eminus](https://github.com/wangenau/eminus) (Apache-2.0; Schulze, Schwalbe, Trepte and Gräfe, [SoftwareX 29, 102035](https://doi.org/10.1016/j.softx.2025.102035)). **Script with these settings**, in Study, writes a Python file that repeats the calculation in eminus or in [PySCF](https://github.com/pyscf/pyscf). Cite them, and the pseudopotentials, in papers that use this part: the paper that the program writes already does.
+
+What it costs: memory and time grow with the number of plane waves and of electrons. Graphene takes seconds in the page, a ribbon of 18 atoms some minutes on four cores. For more, use the cluster or the executable.
+
 ## Light and shift current
 
 - `study.optics`: `{on: auto, max: 8.0, points: 240, width: 0.08, mesh_factor: auto, axes: [0]}`. The optical conductivity for light polarized along each axis (0, 1, 2).

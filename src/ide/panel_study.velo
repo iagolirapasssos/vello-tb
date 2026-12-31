@@ -12,6 +12,7 @@ use "../tb/tb_kp" { tube_of, field_for }
 
 pub fn stage_name(k) = match k {
   "structure" => t("Structure", "Estrutura", "Estructura"), "relax" => t("Relaxation", "Relaxação", "Relajación"), "ground" => t("Ground state", "Estado fundamental", "Estado fundamental"), "bands" => t("Bands", "Bandas", "Bandas"),
+  "dft" => t("DFT: the density", "DFT: a densidade", "DFT: la densidad"), "dft-relax" => t("DFT: relaxation", "DFT: relaxação", "DFT: relajación"), "dft-bands" => t("DFT: bands", "DFT: bandas", "DFT: bandas"), "dft-dos" => t("DFT: density of states", "DFT: densidade de estados", "DFT: densidad de estados"), "dft-masses" => t("DFT: masses", "DFT: massas", "DFT: masas"),
   "dos" => t("Density of states", "Densidade de estados", "Densidad de estados"), "masses" => t("Gap and masses", "Gap e massas", "Gap y masas"), "arpes" => t("Photoemission (ARPES)", "Fotoemissão (ARPES)", "Fotoemisión (ARPES)"), "optics" => t("Light", "Luz", "Luz"), "topology" => t("Topology", "Topologia", "Topología"),
   "states" => t("States on the atoms", "Estados nos átomos", "Estados en los átomos"), "map" => t("Map of the zone", "Mapa da zona", "Mapa de la zona"), "sweep" => t("Sweep of the gap", "Varredura do gap", "Barrido del gap"),
   "fan" => t("Levels against the magnetic field", "Níveis em função do campo magnético", "Niveles en función del campo magnético"), "kp" => t("k·p theory of the nanotube", "Teoria k·p do nanotubo", "Teoría k·p del nanotubo"),
@@ -19,6 +20,7 @@ pub fn stage_name(k) = match k {
   "frames" => t("Frames of the animation", "Quadros da animação", "Cuadros de la animación"), "phonons" => t("Phonons", "Fônons", "Fonones"), "charges" => t("Charges and moments", "Cargas e momentos", "Cargas y momentos"), "program" => t("Your program", "Seu programa", "Su programa"), _ => k
 }
 fn reason(k, dims) = match k {
+  "dft" => t("only with tight binding", "só com o tight binding", "solo con tight binding"),
   "large" => t("too large to start by itself: turn it on to run anyway", "grande demais para ligar sozinho: ligue para rodar mesmo assim", "demasiado grande para activarse solo: actívelo para correr igual"), "energies" => t("no model with energies knows these elements", "nenhum modelo com energias conhece estes elementos", "ningún modelo con energías conoce estos elementos"),
   "molecule" => t("needs something that repeats", "precisa de algo que se repita", "necesita algo que se repita"), "wire" => t("needs a tube, ribbon or wire", "precisa de um tubo, fita ou fio", "necesita un tubo, cinta o hilo"), "sheet" => t("needs a sheet", "precisa de uma folha", "necesita una lámina"), "wire-or-molecule" => t("needs a tube, ribbon, wire or molecule", "precisa de um tubo, fita, fio ou molécula", "necesita un tubo, cinta, hilo o molécula"),
   "carbon-tube" => t("needs one carbon nanotube, one cell long and without changes", "precisa de um nanotubo de carbono, com uma célula e sem alterações", "necesita un nanotubo de carbono, con una celda y sin cambios"), "one-pi" => t("needs a model with one pz orbital on each atom", "precisa de um modelo com um orbital pz por átomo", "necesita un modelo con un orbital pz por átomo"),
@@ -28,7 +30,8 @@ fn part(name, about, options) {
   let p = S.open?.plan
   let now = read(["study", name, "on"])
   let own = (S.config.study ?? {})[name]
-  let runs = (p?.runs ?? {})[name] == true
+  # the DFT makes these four by itself
+  let runs = (p?.runs ?? {})[name] == true or (p?.solver == "dft" and ["bands", "dos", "charges", "masses"].includes(name) and now != false)
   let set_ = v => change(["study", name], (own is bool ? {} : own ?? {}) + {on: v})
   let off = (p?.why ?? {})[name]
   return h("section", {class: "part" + (runs ? " runs" : "")}, h("div", {class: "part-head"}, icon(runs ? "check_circle" : "radio_button_unchecked"), h("div", {}, h("b", {}, stage_name(name)), h("p", {}, off != nil and now != false ? reason(off, p?.dims) : about)), seg(now, [["auto", "Auto"], [true, t("On", "Sim", "Sí")], [false, t("Off", "Não", "No")]].filter(x => x[0] != "auto" or not ["topology", "relax", "sweep", "fan", "kp", "arpes"].includes(name)), set_, {label: stage_name(name)})),
@@ -186,6 +189,30 @@ fn edit_text() {
       set_project(c, {fit: true}) } catch e { toast(e.message, "bad") } }, {class: "main"}))]
   }, {class: "wide"})
 }
+# which method, and the few choices of the DFT. Everything else (structure, k-points, smearing, doping, field) is shared
+pub fn method_box() {
+  let p = S.open?.plan?.dft
+  let m = read("method")
+  let get = k => read("dft." + k)
+  let put = (k, v) => change("dft." + k, v)
+  let out = [seg(m, [["tb", "Tight binding"], ["dft", "DFT"], ["both", t("Both, compared", "Os dois, comparados", "Los dos, comparados")]], v => change("method", v), {label: t("Method", "Método", "Método")})]
+  if m == "tb" { return h("section", {class: "method"}, out) }
+  let size = p == nil ? nil : p.waves * p.bands
+  out.push(note(m == "both" ? t("The same atoms, k-points, smearing, charge and electric field go to the two methods, and the results come out side by side.", "Os mesmos átomos, pontos k, alargamento, carga e campo elétrico vão para os dois métodos, e os resultados saem lado a lado.", "Los mismos átomos, puntos k, ensanchamiento, carga y campo eléctrico van a los dos métodos, y los resultados salen lado a lado.") : t("Density functional theory in plane waves, after the open code eminus. It needs no tight-binding model.", "Teoria do funcional da densidade em ondas planas, a partir do código aberto eminus. Não precisa de modelo tight-binding.", "Teoría del funcional de la densidad en ondas planas, a partir del código abierto eminus. No necesita modelo tight-binding.")))
+  if p != nil { out.push(h("dl", {class: "facts"}, ...[[t("Plane waves", "Ondas planas", "Ondas planas"), p.waves.toLocaleString()], [t("States", "Estados", "Estados"), str(p.bands)], [t("Electrons", "Elétrons", "Electrones"), show(p.electrons, 3)], [t("Mesh", "Malha", "Malla"), p.mesh.join(" × ")]].flatMap(x => [h("dt", {}, x[0]), h("dd", {}, x[1])]))) }
+  if size != nil and size > 4e6 { out.push(h("p", {class: "note warn"}, icon("history"), " ", size > 4e7 ? t("Very large for one computer. A cluster, a smaller cell or a lower cutoff makes it possible.", "Muito grande para um computador só. Um cluster, uma célula menor ou um corte mais baixo tornam possível.", "Muy grande para una sola computadora. Un clúster, una celda más pequeña o un corte más bajo lo hacen posible.") : t("This one takes minutes to hours. The page stays free while it runs, and a cluster makes it faster.", "Este leva de minutos a horas. A página fica livre enquanto roda, e um cluster deixa mais rápido.", "Este tarda de minutos a horas. La página queda libre mientras corre, y un clúster lo hace más rápido."))) }
+  out.push(group("opt-dft", t("Options of the DFT", "Opções do DFT", "Opciones del DFT"), [
+    grid(choice(t("Functional", "Funcional", "Funcional"), get("functional"), [["pbe", "PBE (GGA)"], ["lda", "LDA"]], v => put("functional", v), {key: "dft-xc"}), num(t("Cutoff", "Corte", "Corte"), get("cutoff") == "auto" ? nil : get("cutoff"), v => put("cutoff", v ?? "auto"), {unit: "eV", min: 50, max: 5000, step: 50, empty: true, placeholder: p == nil ? "auto" : "auto: {p.cutoff}", key: "dft-cut"})),
+    grid(num(t("Empty space", "Espaço vazio", "Espacio vacío"), get("vacuum"), v => put("vacuum", v), {unit: "Å", min: 3, max: 60, step: 1, key: "dft-vac"}), choice(t("Spin", "Spin", "Espín"), str(get("spin")), [["auto", t("as in the Hubbard term", "como no termo de Hubbard", "como en el término de Hubbard")], ["true", t("polarized", "polarizado", "polarizado")], ["false", t("not polarized", "não polarizado", "no polarizado")]], v => put("spin", v == "auto" ? v : v == "true"), {key: "dft-spin"})),
+    check(t("Relax the atoms with the DFT first", "Relaxar os átomos com o DFT antes", "Relajar los átomos con el DFT antes"), get("relax"), v => put("relax", v), {note: m == "both" ? t("both methods then use the relaxed atoms", "os dois métodos usam depois os átomos relaxados", "los dos métodos usan después los átomos relajados") : nil}),
+    get("relax") ? grid(num(t("Largest force left", "Maior força restante", "Mayor fuerza restante"), get("fmax"), v => put("fmax", v), {unit: "eV/Å", min: 0.002, step: 0.01, key: "dft-fmax"}), num(t("Most steps", "Máximo de passos", "Máximo de pasos"), get("relax_steps"), v => put("relax_steps", v), {whole: true, min: 1, max: 500, key: "dft-rsteps"})) : nil,
+    grid(num(t("Tolerance", "Tolerância", "Tolerancia"), get("tolerance"), v => put("tolerance", v), {unit: "eV", min: 1e-9, step: 1e-6, key: "dft-tol"}), num(t("Mixing", "Mistura", "Mezcla"), get("mixing"), v => put("mixing", v), {min: 0.05, max: 1, step: 0.05, key: "dft-mix"})),
+    choice(t("Grid", "Grade", "Rejilla"), get("grid") is list ? "full" : get("grid"), [["fast", t("three quarters of the full one", "três quartos da completa", "tres cuartos de la completa")], ["full", t("full", "completa", "completa")]], v => put("grid", v), {key: "dft-grid"})]))
+  out.push(h("p", {class: "note"}, t("Method and reference values: ", "Método e valores de referência: ", "Método y valores de referencia: "), h("a", {href: "https://github.com/wangenau/eminus", target: "_blank", rel: "noopener"}, "eminus"), " (Apache-2.0). ", t("Independent check: ", "Conferência independente: ", "Verificación independiente: "), h("a", {href: "https://github.com/pyscf/pyscf", target: "_blank", rel: "noopener"}, "PySCF"), ". ", button(t("Script with these settings", "Script com estas opções", "Script con estas opciones"), "download", _ => { check_script() }, {class: "quiet"})))
+  return h("section", {class: "method"}, out.flat())
+}
+async fn check_script() { try { let r = await ask("dft-script", {config: S.config, structure: S.open.structure})
+  save_file(file_name() + "-dft-check.py", r, "text/x-python") } catch e { toast(e.message, "bad") } }
 pub fn panel() {
   let p = S.open?.plan
   let problems = S.open?.problems ?? []
@@ -194,7 +221,8 @@ pub fn panel() {
   return [
     heading(t("Study", "Estudo", "Estudio")),
     problems.length == 0 ? nil : h("div", {class: "problems", role: "alert"}, h("b", {}, t("To fix before running", "Para corrigir antes de rodar", "Para corregir antes de correr")), h("ul", {}, problems.map(x => h("li", {}, local(x.text)))), button(t("Explain and fix", "Explicar e resolver", "Explicar y resolver"), "help", _ => explain(problems), {class: "quiet"})),
-    p == nil ? nil : h("dl", {class: "facts"}, ...[[t("Atoms", "Átomos", "Átomos"), str(p.atoms)], [t("Orbitals", "Orbitais", "Orbitales"), str(p.orbitals)], [t("Matrix", "Matriz", "Matriz"), "{p.size} × {p.size}"], [t("Solver", "Solver", "Solver"), p.solver == "dense" ? t("exact", "exato", "exacto") : p.solver == "kpm" ? "Chebyshev (KPM)" : p.solver]].flatMap(x => [h("dt", {}, x[0]), h("dd", {}, x[1])])),
+    method_box(),
+    p == nil or p.solver == "dft" ? nil : h("dl", {class: "facts"}, ...[[t("Atoms", "Átomos", "Átomos"), str(p.atoms)], [t("Orbitals", "Orbitais", "Orbitales"), str(p.orbitals)], [t("Matrix", "Matriz", "Matriz"), "{p.size} × {p.size}"], [t("Solver", "Solver", "Solver"), p.solver == "dense" ? t("exact", "exato", "exacto") : p.solver == "kpm" ? "Chebyshev (KPM)" : p.solver]].flatMap(x => [h("dt", {}, x[0]), h("dd", {}, x[1])])),
     h("h3", {class: "sub"}, t("Electrons", "Elétrons", "Electrones")),
     part("bands", t("Energies along the lines of the Brillouin zone", "Energias ao longo das linhas da zona de Brillouin", "Energías a lo largo de las líneas de la zona de Brillouin"), [choice(t("Colors of the bands", "Cores das bandas", "Colores de las bandas"), read("study.bands.fat"), kinds_groups() + [["none", t("Plain", "Sem projeção", "Sin proyección")]], v => change("study.bands.fat", v), {wide: true})]),
     part("dos", t("How many states there are at each energy", "Quantos estados há em cada energia", "Cuántos estados hay en cada energía"), [choice(t("Split by", "Separar por", "Separar por"), read("study.dos.groups"), kinds_groups(), v => change("study.dos.groups", v), {wide: true, key: "dosg"}), grid(num(t("Width", "Largura", "Ancho"), read("study.dos.width"), v => change("study.dos.width", v), {unit: "eV", min: 0.001, step: 0.01, key: "dosw"}), num(t("Points", "Pontos", "Puntos"), read("study.dos.points"), v => change("study.dos.points", v), {whole: true, min: 50, max: 20000, key: "dosp"}), mesh_factor("dos"))] + window_fields("study.dos.range", [-8.0, 8.0])),

@@ -24,6 +24,46 @@
 
 Not checked against outside data yet: `.skf` files from real DFTB+ sets, `vasprun.xml` and `DOSCAR` from real runs (the readers were tested with small files written for the tests), and thermopower.
 
+## Density functional theory
+
+Total energies in hartree with the cells, cutoffs, grids and pseudopotentials of the tests of [eminus](https://github.com/wangenau/eminus), whose reference values come from PWDFT.jl and JDFTx. `tests/dft.velo` runs them all in some seconds.
+
+| Case | VelloTB | Reference |
+|---|---|---|
+| Si, LDA | -7.785143 | -7.785143 |
+| Si, PBE | -7.726629 | -7.726629 |
+| Si, LDA, two k-points of the user | -7.493530 | -7.493530 |
+| H, PBE | -0.489849 | -0.489850 |
+| H2, PBE | -1.131175 | -1.131175 |
+| He, PBE | -2.588705 | -2.588705 |
+| Li, PBE | -6.022241 | -6.022240 |
+| LiH, PBE | -6.580019 | -6.580019 |
+| CH4, PBE | -7.745197 | -7.745197 |
+| Ne, PBE | -29.965354 | -29.965354 |
+| H, LDA | -0.469823 | -0.469823 |
+| H2, LDA | -1.103621 | -1.103621 |
+| He, LDA | -2.542731 | -2.542731 |
+| Li, LDA | -0.243013 | -0.243013 |
+| LiH, LDA | -0.793497 | -0.793497 |
+| CH4, LDA | -7.699509 | -7.699509 |
+| Ne, LDA | -29.876365 | -29.876365 |
+| H2 with spin, PBE | -1.131175 | -1.131175 |
+| He with one electron, LDA | -1.868720 | -1.868721 |
+| Li metal, kT = 0.0001 hartree | -5.369971 | -5.369971 |
+| Li metal, kT = 0.001 hartree | -5.371218 | -5.371219 |
+| Li metal with spin | -5.404467 | -5.404468 |
+
+Against other programs, with settings of our own:
+
+| Case | VelloTB | Other program |
+|---|---|---|
+| Boron nitride sheet, 820 eV, 3 × 3 mesh, total energy (eV) | -347.71619 | -347.71619 (eminus) |
+| Ribbon of 4 rows (4-AGNR, C8H4), PBE gap at k = 0 (eV) | 2.415 | 2.403 (GPAW, other pseudopotentials) |
+| The same, k = 1/4 | 3.183 | 3.178 (GPAW) |
+| The same, k = 1/2 | 5.408 | 5.399 (GPAW) |
+
+Forces agree with finite differences of the energy to about 0.002 eV/Å.
+
 ## Two published papers, calculated again
 
 `papers/unfolded.velo` builds the ribbons and sheets of opened C60 of Phys. Rev. B 95, 195124 (2017) and repeats its tight-binding study (one π orbital, −3 eV between neighbours). The widths where the gap closes agree with the paper: n = 7 for l-AB and o-AB, n = 5 for o-AA. [The page of results](https://iagolirapasssos.github.io/vello-tb/results/) shows every band, state and gap beside the DFT values.

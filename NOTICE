@@ -9,3 +9,11 @@ Parts by others, included in the built site:
 
 The parameters of the ready models are values published in scientific papers. Each model names its paper, and
 src/tb/tb_models.velo has the full list with DOIs. Please cite those papers when you use their parameters.
+
+The DFT part (src/tb/tb_pw.velo, tb_ks.velo, tb_xc.velo, tb_gth.velo) was written again in VelloScript after:
+- eminus, Apache License 2.0, Copyright 2021 The eminus developers. https://github.com/wangenau/eminus
+- PWDFT.jl, by Fadjar Fathurrahman, from which eminus adapted its pseudopotentials. https://github.com/f-fathurrahman/PWDFT.jl
+- DFTK.jl, MIT License, Copyright (c) Michael F. Herbst, Antoine Levitt and contributors.
+  https://github.com/JuliaMolSim/DFTK.jl
+The pseudopotential parameters are the ones of Goedecker, Teter, Hutter, Hartwigsen and Krack, as distributed with
+eminus and CP2K (https://github.com/cp2k/cp2k-data).

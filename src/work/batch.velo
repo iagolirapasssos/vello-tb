@@ -37,9 +37,9 @@ pub async fn run_study(config, pool, o) {
       told = o.live ? 0 : now
       if not o.live { o.write("{((now - start) / 1000).toFixed(1).padStart(8)} s  {stage}\n") } }
     if o.live { if now - told > 100 or p.done == p.total { told = now
-      o.write("\r{stage.padEnd(11)} {bar(p.done, p.total)} {p.done}/{p.total}  ") } }
+      o.write("\r{stage.padEnd(11)} {p.total > 0 ? bar(p.done, p.total) + " {p.done}/{p.total}" : "step {p.done}"}  {(p.text ?? "").padEnd(34)}") } }
     else if now - told > 15000 { told = now
-      o.write("{stage} {p.done}/{p.total}\n") }
+      o.write("{stage} {p.done}{p.total > 0 ? "/{p.total}" : ""} {p.text ?? ""}\n") }
   })
   if o.live and not o.quiet { o.write("\n") }
   let took = (Date.now() - start) / 1000
@@ -54,6 +54,10 @@ pub fn summary(R, took) {
   line("atoms, orbitals", "{R.structure.atoms.length}, {R.plan?.orbitals ?? "-"}")
   line("Fermi level", "{Number(R.fermi).toFixed(4)} eV")
   if R.gap != nil { line("gap", R.gap.metal ? "none (metal)" : "{Number(R.gap.value).toFixed(4)} eV, {R.gap.direct ? "direct" : "indirect"}") }
+  let D = R.method == "dft" ? nil : R.dft
+  if D?.gap != nil { line("gap, DFT", D.gap.metal ? "none (metal)" : "{Number(D.gap.value).toFixed(4)} eV, {D.gap.direct ? "direct" : "indirect"}") }
+  let last = R.relax?.track?.[-1] ?? D?.relax?.track?.[-1]
+  if last != nil { line("largest force", "{Number(last.f).toFixed(4)} eV/A") }
   if R.energy?.total != nil { line("total energy", "{Number(R.energy.total).toFixed(6)} eV") }
   if R.moment != nil { line("largest moment", "{Math.max(...Array.from(R.moment).map(m => Math.abs(m))).toFixed(4)} µB") }
   if R.kp != nil { line("gap, k.p theory", "{R.kp.gap.toFixed(6)} eV") }

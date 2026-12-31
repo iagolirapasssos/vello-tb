@@ -39,7 +39,8 @@ Twelve short lessons, spoken in English with Portuguese subtitles. They also pla
 - **Distances.** A 3D ruler shows any distance or angle and changes it to four decimals, by hand or by a typed number.
 - **Figures and animations for papers.** Structures, orbitals, spin and charge polarization, dipoles and vibrations with soft shadows, up to 1200 dpi, as PNG, SVG and cube files; animations of the camera, of a state in time, of vibrations and of a changing field as MP4 and GIF. Everything downloads in one zip.
 - **Layers.** Change the distance between each pair of layers, in any stack, twisted bilayer or layered crystal; the coupling follows the distance.
-- **DFT beside it.** Download the coordinates (XYZ, CIF, POSCAR) or ready input files for SIESTA, Quantum ESPRESSO and VASP, with the same lines of the bands; then import bands or densities from Quantum ESPRESSO, VASP, SIESTA or CSV; the errors (RMSE, mean, largest, by band group) go to the results and to the paper.
+- **DFT with the same settings.** Tight binding, DFT or both, chosen with one button: the same atoms, k-points, smearing, charge and field go to the two methods, and the results come out side by side. Plane waves, PBE or LDA, pseudopotentials for 94 elements, spin, forces and relaxation, written in VelloScript after [eminus](https://github.com/wangenau/eminus) and checked against its published reference energies; a script repeats any calculation in eminus or [PySCF](https://github.com/pyscf/pyscf).
+- **Other DFT programs.** Download the coordinates (XYZ, CIF, POSCAR) or ready input files for SIESTA, Quantum ESPRESSO and VASP, with the same lines of the bands; then import bands or densities from Quantum ESPRESSO, VASP, SIESTA or CSV; the errors (RMSE, mean, largest, by band group) go to the results and to the paper.
 - **VelloScript inside.** Write programs that run studies in a loop and plot the answers, or functions that change the atoms and the Hamiltonian of every study.
 - **A page that never freezes.** All the work happens in background workers, one for each core, and can be stopped at any moment. For more, generate an executable for Linux, Windows or Mac with the study inside, with options for cores, Slurm and PBS, or let other computers work for the page: [how the cluster works](docs/cluster.md).
 
@@ -84,6 +85,15 @@ Every article has a table that says how to reproduce it in the IDE (what to open
 - [MoS2, MoSe2, WS2 and WSe2](https://iagolirapasssos.github.io/vello-tb/tmd/): bands and light with the parameters of J. Á. Silva-Guillén, P. San-Jose and R. Roldán ([Appl. Sci. 6, 284](https://doi.org/10.3390/app6100284)). PDF in [English](docs/papers/VelloTB-tmd.en.pdf), [Portuguese](docs/papers/VelloTB-tmd.pt.pdf) and [Spanish](docs/papers/VelloTB-tmd.es.pdf).
 - [Good bands, wrong light](https://iagolirapasssos.github.io/vello-tb/light/): seven models of MoS2 beside a DFT of our own, after A. Ghosh, A. M. Schankler and A. M. Rappe ([Phys. Rev. B 111, 125203](https://doi.org/10.1103/PhysRevB.111.125203)). PDF in [English](docs/papers/VelloTB-light.en.pdf), [Portuguese](docs/papers/VelloTB-light.pt.pdf) and [Spanish](docs/papers/VelloTB-light.es.pdf).
 - Papers calculated again: [opened C60](https://iagolirapasssos.github.io/vello-tb/results/) and [nanotubes in magnetic fields](https://iagolirapasssos.github.io/vello-tb/nanotubes/).
+
+## Credits of the DFT
+
+The DFT follows these open-source programs. Please cite them in papers that use it (the paper that the program writes already does):
+
+- [eminus](https://github.com/wangenau/eminus), Apache-2.0: the method and the reference energies. W. T. Schulze, S. Schwalbe, K. Trepte and S. Gräfe, [SoftwareX 29, 102035 (2025)](https://doi.org/10.1016/j.softx.2025.102035).
+- [PWDFT.jl](https://github.com/f-fathurrahman/PWDFT.jl), where the pseudopotential part of eminus comes from, and [DFTK.jl](https://github.com/JuliaMolSim/DFTK.jl), MIT, for the way the states are found.
+- [PySCF](https://github.com/pyscf/pyscf), Apache-2.0: the second check. Q. Sun and others, [J. Chem. Phys. 153, 024109 (2020)](https://doi.org/10.1063/5.0006074).
+- Pseudopotentials: S. Goedecker, M. Teter and J. Hutter, [Phys. Rev. B 54, 1703 (1996)](https://doi.org/10.1103/PhysRevB.54.1703); C. Hartwigsen, S. Goedecker and J. Hutter, [Phys. Rev. B 58, 3641 (1998)](https://doi.org/10.1103/PhysRevB.58.3641); M. Krack, [Theor. Chem. Acc. 114, 145 (2005)](https://doi.org/10.1007/s00214-005-0655-y); values as kept by [CP2K](https://github.com/cp2k/cp2k-data).
 
 ## How far to trust it
 

@@ -8,7 +8,8 @@ use "./pictures" { zone_spec, states_spec }
 use "./words" { local }
 use "../tb/tb_export" { tables, csv_of }
 use "../tb/tb_jobs" { pack }
-use "../tb/tb_compare" { compare_bands, compare_dos }
+use "../tb/tb_compare" { compare_bands, compare_dos, dft_reference, dft_states, one_p }
+use "../tb/tb_config" { model_of }
 
 let view = {window: nil, fat: true, over: false, kp: true, unit: "eV", field: "across"}
 fn fact(name, value, extra = nil) = h("div", {class: "fact"}, h("small", {}, name), h("b", {}, value), extra == nil ? nil : h("span", {}, extra))
@@ -48,6 +49,20 @@ pub fn numbers(R) {
   if R.phonons != nil { out.push(fact(t("Highest vibration", "Maior vibração", "Mayor vibración"), "{show(Math.max(...R.phonons.bands.map(b => Math.max(...b))), 2)} THz", "{show(Math.max(...R.phonons.bands.map(b => Math.max(...b))) * 33.35641, 0)} cm⁻¹")) }
   return h("div", {class: "facts-grid"}, out)
 }
+# the two methods side by side
+fn side_by_side(R) {
+  let D = R.dft
+  if D?.bands == nil and D?.gap == nil { return nil }
+  if R.plan?.solver == "dft" { return nil }
+  let gap = g => g == nil ? "-" : g.metal ? "0" : "{show(g.value, 3)} eV" + (R.system.dims == 0 ? "" : g.direct ? t(", direct", ", direto", ", directo") : t(", indirect", ", indireto", ", indirecto"))
+  let heavy = (x, k) => x.masses == nil or x.masses[k].length == 0 ? "-" : x.masses[k][0].directions != nil ? x.masses[k][0].masses.map(mass).join(" / ") : x.masses[k][0].masses.map(mass).join(" / ")
+  let total = x => x.moment == nil ? "-" : "{show(x.moment.reduce((a, b) => a + Math.abs(b), 0), 3)} μB"
+  let rows = [["Gap", gap(R.gap), gap(D.gap)]]
+  if R.masses != nil or D.masses != nil { rows.push([t("Electron mass", "Massa do elétron", "Masa del electrón"), heavy(R, "conduction"), heavy(D, "conduction")], [t("Hole mass", "Massa do buraco", "Masa del hueco"), heavy(R, "valence"), heavy(D, "valence")]) }
+  if R.moment != nil or D.moment != nil { rows.push([t("Moments, sum of the sizes", "Momentos, soma dos módulos", "Momentos, suma de los módulos"), total(R), total(D)]) }
+  if D.vacuum != nil { rows.push([t("Fermi level from the vacuum", "Nível de Fermi a partir do vácuo", "Nivel de Fermi desde el vacío"), "-", "{show(D.fermi - D.vacuum, 2)} eV"]) }
+  return [h("h3", {class: "sub"}, t("The two methods", "Os dois métodos", "Los dos métodos")), h("div", {class: "scroll-x"}, h("table", {class: "data side"}, h("thead", {}, h("tr", {}, ["", "Tight binding", "DFT ({D.functional.toUpperCase()})"].map(x => h("th", {}, x)))), h("tbody", {}, rows.map(r => h("tr", {}, h("th", {}, r[0]), h("td", {}, r[1]), h("td", {}, r[2])))))), h("p", {class: "note"}, t("DFT: {D.waves.toLocaleString()} plane waves up to {show(D.cutoff, 0)} eV, {D.scf.steps} steps, mesh {D.mesh.size.join(" × ")}. Method after eminus (github.com/wangenau/eminus).", "DFT: {D.waves.toLocaleString()} ondas planas até {show(D.cutoff, 0)} eV, {D.scf.steps} passos, malha {D.mesh.size.join(" × ")}. Método a partir do eminus (github.com/wangenau/eminus).", "DFT: {D.waves.toLocaleString()} ondas planas hasta {show(D.cutoff, 0)} eV, {D.scf.steps} pasos, malla {D.mesh.size.join(" × ")}. Método a partir de eminus (github.com/wangenau/eminus)."))]
+}
 fn atom_table(R) {
   let a = R.structure.atoms
   let many = Math.min(a.length, 200)
@@ -77,16 +92,21 @@ pub fn import_reference() {
     tell("reference")
   })
 }
+fn try_model(R) { try { return model_of(R.config?.model) } catch e { return nil } }
 # the comparison with the files, kept until something changes
 pub fn comparison() {
   let R = S.results
-  if R == nil or S.references.length == 0 { return nil }
+  if R == nil { return nil }
+  # the DFT of this very study comes first; files are for the others
+  let own = R.dft?.bands == nil ? [] : [dft_reference(R, one_p(try_model(R))), dft_states(R, one_p(try_model(R)))].filter(x => x != nil)
+  let refs = own + S.references
+  if refs.length == 0 { return nil }
   if S.comparison != nil { return S.comparison }
   let o = {window: S.compare.window, align: S.compare.align, shift: S.compare.shift, fermi: S.compare.fermi}
   var out = nil
   try {
-    for r in S.references {
-      if r.kind != "dos" and R.bands != nil and R.bands.x.length > 1 { let c = compare_bands(R.bands, R.fermi, r, o)
+    for r in refs {
+      if r.kind != "dos" and R.bands != nil and R.bands.x.length > 1 { let c = compare_bands(R.bands, R.fermi, r, r.filled == nil ? o : o + {filled: r.filled})
         if c != nil { out = (out ?? {}) + c + {source: r.name} } }
       if r.kind == "dos" and R.dos != nil { out = (out ?? {}) + {dos: compare_dos(R.dos, R.fermi, r, o)} }
     }
@@ -136,6 +156,11 @@ pub fn specs(R) {
   if R.phonons != nil { out.phonons = phonon_spec(R)
     if R.phonons.dos != nil { out["phonon-dos"] = phonon_dos_spec(R)
       out.heat = heat_spec(R) } }
+  if R.dft?.bands != nil and R.plan?.solver != "dft" {
+    let D = R.dft + {system: R.system}
+    let label = "DFT, {D.functional.toUpperCase()}"
+    if D.bands.x.length > 1 { out["dft-bands"] = bands_spec(D, view) + {title: t("Bands, {label}", "Bandas, {label}", "Bandas, {label}"), file: "bands-dft"} }
+    if D.dos != nil { out["dft-dos"] = dos_spec(D, view) + {title: t("Density of states, {label}", "Densidade de estados, {label}", "Densidad de estados, {label}"), file: "dos-dft"} } }
   let c = comparison()
   if c?.rmse != nil { out.comparison = compare_spec(R, c) }
   if c?.dos != nil { out["dos-comparison"] = dos_compare_spec(c.dos) }
@@ -158,10 +183,12 @@ pub fn page(box) {
   let w = view.window ?? natural_window(R)
   let again = () => { tell("results", {}) }
   let f = specs(R)
-  let big = ["bands", "dos", "levels", "comparison"]
+  let big = ["bands", "dos", "levels", "comparison", "dft-bands", "dft-dos"]
   let c = comparison()
   let place = R.place == "this computer" ? t("this computer", "deste computador", "de esta computadora") : t(R.place, "de " + R.place, "de " + R.place)
-  let head = h("header", {class: "results-head"}, h("div", {}, h("h2", {}, R.name == "" or R.name == nil ? R.plan.formula : R.name), h("p", {class: "soft"}, t("{R.system.orbitals} orbitals, {show(R.times.total, 1)} s on {R.cores} {R.cores == 1 ? "core" : "cores"} of {place}", "{R.system.orbitals} orbitais, {show(R.times.total, 1)} s em {R.cores} {R.cores == 1 ? "núcleo" : "núcleos"} {place}", "{R.system.orbitals} orbitales, {show(R.times.total, 1)} s en {R.cores} {R.cores == 1 ? "núcleo" : "núcleos"} {place}"))), stale() ? h("p", {class: "stale"}, icon("history"), t("The project changed after this study.", "O projeto mudou depois deste estudo.", "El proyecto cambió después de este estudio."), " ", button(t("Run again", "Rodar de novo", "Correr de nuevo"), nil, _ => run_study(), {class: "quiet", disabled: S.running != nil})) : nil)
+  let only = R.plan?.solver == "dft"
+  let [size_en, size_pt, size_es] = only ? ["DFT, {R.dft.waves} plane waves", "DFT, {R.dft.waves} ondas planas", "DFT, {R.dft.waves} ondas planas"] : ["{R.system.orbitals} orbitals", "{R.system.orbitals} orbitais", "{R.system.orbitals} orbitales"]
+  let head = h("header", {class: "results-head"}, h("div", {}, h("h2", {}, R.name == "" or R.name == nil ? R.plan.formula : R.name), h("p", {class: "soft"}, t("{size_en}, {show(R.times.total, 1)} s on {R.cores} {R.cores == 1 ? "core" : "cores"} of {place}", "{size_pt}, {show(R.times.total, 1)} s em {R.cores} {R.cores == 1 ? "núcleo" : "núcleos"} {place}", "{size_es}, {show(R.times.total, 1)} s en {R.cores} {R.cores == 1 ? "núcleo" : "núcleos"} {place}"))), stale() ? h("p", {class: "stale"}, icon("history"), t("The project changed after this study.", "O projeto mudou depois deste estudo.", "El proyecto cambió después de este estudio."), " ", button(t("Run again", "Rodar de novo", "Correr de nuevo"), nil, _ => run_study(), {class: "quiet", disabled: S.running != nil})) : nil)
   let controls = R.bands == nil and R.dos == nil ? nil : h("div", {class: "row controls"}, num(t("Energies from", "Energias de", "Energías desde"), w[0], v => { view.window = [v, w[1]]
       again() }, {unit: "eV", key: "rw0"}), num(t("to", "até", "hasta"), w[1], v => { view.window = [w[0], v]
       again() }, {unit: "eV", key: "rw1"}), R.bands != nil and R.bands.groups.length > 1 ? check(t("Orbital colors", "Cores dos orbitais", "Colores de los orbitales"), view.fat, v => { view.fat = v
@@ -170,8 +197,11 @@ pub fn page(box) {
       again() }, {key: "view-unit"}), R.fan?.across == nil ? nil : choice(t("Unit of the field", "Unidade do campo", "Unidad del campo"), field_unit(R, view), [["T", "tesla"]] + (R.fan.across > 1e-9 ? [["across", "L / 2πl"], ["hexagon", t("flux through a hexagon", "fluxo em um hexágono", "flujo en un hexágono")]] : []) + (Math.abs(R.fan.flux) > 1e-12 ? [["flux", t("flux along the tube", "fluxo ao longo do tubo", "flujo a lo largo del tubo")]] : []), v => { view.field = v
       again() }, {key: "view-field"}), view.window == nil ? nil : button(t("Whole range", "Faixa inteira", "Rango completo"), "zoom_out_map", _ => { view.window = nil
       again() }, {class: "quiet"}))
-  let order = ["bands", "fan", "levels", "dos", "states", "zone", "surface", "sweep", "sweep-edges", "comparison", "dos-comparison", "arpes", "arpes-map", "optics", "shift", "transport", "thermo", "scf", "relax", "eos", "phonons", "phonon-dos", "heat"]
-  return [progress_box(), head, numbers(R), notes_of(R), controls, h("div", {class: "charts"}, order.filter(k => f[k] != nil).map(k => chart(f[k]))),
+  let usual = ["bands", "fan", "levels", "dos", "states", "zone", "surface", "sweep", "sweep-edges", "comparison", "dos-comparison", "arpes", "arpes-map", "optics", "shift", "transport", "thermo", "scf", "relax", "eos", "phonons", "phonon-dos", "heat"]
+  # with both methods the comparison comes first
+  let first = f["dft-bands"] == nil ? [] : ["comparison", "dos-comparison", "bands", "dft-bands", "dos", "dft-dos"]
+  let order = first + usual.filter(k => not first.includes(k))
+  return [progress_box(), head, numbers(R), side_by_side(R), notes_of(R), controls, h("div", {class: "charts"}, order.filter(k => f[k] != nil).map(k => chart(f[k]))),
     c == nil ? nil : [h("h3", {class: "sub"}, t("Difference from DFT", "Diferença em relação ao DFT", "Diferencia respecto al DFT")), compare_numbers(c)],
     R.elastic?.C != nil ? [h("h3", {class: "sub"}, t("Elastic constants", "Constantes elásticas", "Constantes elásticas")), matrix(R.elastic)] : nil,
     group("atoms-table", t("Atoms", "Átomos", "Átomos"), [atom_table(R)]),

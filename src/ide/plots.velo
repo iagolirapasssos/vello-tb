@@ -381,8 +381,8 @@ pub fn relax_spec(R) {
   return {title: t("Relaxation", "Relaxação", "Relajación"), file: "relaxation", x: [0, Math.max(1, q.length - 1)], y: [Math.min(...y) - 0.02 * (Math.max(...y) - Math.min(...y)) - 1e-4, Math.max(...y) + 1e-4], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("Energy (eV)", "Energia (eV)", "Energía (eV)"), lines: [{x: q.map((_, i) => i), y: y, series: 0, name: t("Energy", "Energia", "Energía")}]}
 }
 pub fn scf_spec(R) {
-  let y = R.scf.history.map(v => Math.log10(Math.max(1e-16, v)))
-  return {title: t("Self-consistency", "Autoconsistência", "Autoconsistencia"), file: "scf", x: [1, Math.max(2, y.length)], y: [Math.floor(Math.min(...y)), Math.ceil(Math.max(...y))], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("log₁₀ of the change (e)", "log₁₀ da variação (e)", "log₁₀ del cambio (e)"), lines: [{x: y.map((_, i) => i + 1), y: y, series: 6, name: "log₁₀"}]}
+  let y = R.scf.history.map(v => Math.log10(Math.max(1e-16, v is num ? v : Math.abs(v.change))))
+  return {title: t("Self-consistency", "Autoconsistência", "Autoconsistencia"), file: "scf", x: [1, Math.max(2, y.length)], y: [Math.floor(Math.min(...y)), Math.ceil(Math.max(...y))], xlabel: t("Step", "Passo", "Paso"), xshort: t("Step", "Passo", "Paso"), ylabel: t("log₁₀ of the change ({R.plan?.solver == "dft" ? "eV" : "e"})", "log₁₀ da variação ({R.plan?.solver == "dft" ? "eV" : "e"})", "log₁₀ del cambio ({R.plan?.solver == "dft" ? "eV" : "e"})"), lines: [{x: y.map((_, i) => i + 1), y: y, series: 6, name: "log₁₀"}]}
 }
 pub fn dos_compare_spec(c) = {title: t("Densities of states: this model and DFT", "Densidades de estados: este modelo e DFT", "Densidades de estados: este modelo y DFT"), file: "dos-comparison", x: c.window, y: [0, Math.max(...c.ours, ...c.theirs) * 1.08], xlabel: "E (eV)", xshort: "E", ylabel: t("States / eV", "Estados / eV", "Estados / eV"), lines: [{x: c.e, y: c.ours, series: 0, name: t("This model", "Este modelo", "Este modelo")}, {x: c.e, y: c.theirs, series: 1, name: "DFT"}]}
 # ---------- photoemission ----------

@@ -1,0 +1,55 @@
+# The DFT against published reference energies: the ones that the tests of eminus use, computed with PWDFT.jl and JDFTx
+# (https://github.com/wangenau/eminus, tests/dft_calculations). Same cells, cutoffs, grids and pseudopotentials.
+# npx velo run --release tests/dft.velo
+use "../src/tb/tb_ks" { ks_system, ground_dft }
+use "../src/tb/tb_jobs" { local_pool }
+use "../src/tb/tb_kspace" { mesh }
+use "../src/tb/tb_lattice" { from_json }
+use "../src/tb/tb_atom" { BOHR, HARTREE }
+
+let only = argv.length > 0 ? argv[0] : ""
+let all = [true, true, true]
+let cube = a => [[a, 0.0, 0.0], [0.0, a, 0.0], [0.0, 0.0, a]]
+let d = 0.6276
+let shapes = {
+  H: [["H", 0.0, 0.0, 0.0]], He: [["He", 0.0, 0.0, 0.0]], Li: [["Li", 0.0, 0.0, 0.0]], Ne: [["Ne", 0.0, 0.0, 0.0]],
+  H2: [["H", 0.0, 0.0, 0.0], ["H", 0.0, 0.0, 0.7414]], LiH: [["Li", 0.0, 0.0, 0.0], ["H", 0.0, 0.0, 1.5949]],
+  CH4: [["C", 0.0, 0.0, 0.0], ["H", d, d, d], ["H", d, -d, -d], ["H", -d, d, -d], ["H", -d, -d, d]]
+}
+let box = name => ({cell: cube(10 * BOHR), pbc: all, atoms: shapes[name]})
+let a = 10.2631 * BOHR
+let silicon = {cell: [[0.0, a / 2, a / 2], [a / 2, 0.0, a / 2], [a / 2, a / 2, 0.0]], pbc: all, atoms: [["Si", 0.0, 0.0, 0.0], ["Si", a / 4, a / 4, a / 4]]}
+let b = 3.44 * BOHR / 2
+let lithium = {cell: [[-b, b, b], [b, -b, b], [b, b, -b]], pbc: all, atoms: [["Li", 0.0, 0.0, 0.0]]}
+
+let cases = []
+fn add(name, structure, energy, o, tolerance = 2e-6) { cases.push({name: name, structure: structure, energy: energy, o: o, tolerance: tolerance}) }
+add("Si, LDA", silicon, -7.785143, {functional: "lda", cutoff: 5.0, grid: [15, 15, 15], mesh: [2, 2, 2]})
+add("Si, PBE", silicon, -7.726629, {functional: "pbe", cutoff: 5.0, grid: [15, 15, 15], mesh: [2, 2, 2]})
+add("Si, LDA, two k-points of the user", silicon, -7.493530216, {functional: "lda", cutoff: 5.0, grid: [15, 15, 15], k: [[0.1, 0.2, 0.3], [0.1, 0.1, 0.1]], w: [0.4, 0.6]})
+let pbe = {H: -0.48985, H2: -1.131175, He: -2.588705, Li: -6.02224, LiH: -6.580019, CH4: -7.745197, Ne: -29.965354}
+let lda = {H: -0.469823, H2: -1.103621, He: -2.542731, Li: -0.243013, LiH: -0.793497, CH4: -7.699509, Ne: -29.876365}
+for f, list in {pbe: pbe, lda: lda} { for name, e in list {
+  add("{name}, {f.toUpperCase()}", box(name), e, {functional: f, cutoff: 10.0, grid: [30, 30, 30], spin: name == "H" or name == "Li", charges: f == "lda" ? {Li: 1} : nil})
+} }
+add("H2 with spin, PBE", box("H2"), -1.131175, {functional: "pbe", cutoff: 10.0, grid: [30, 30, 30], spin: true})
+add("He with one electron, LDA", box("He"), -1.86872082, {functional: "lda", cutoff: 10.0, grid: [32, 32, 32], spin: true, extra: -1}, 4e-6)
+add("Li metal, kT = 0.0001 hartree", lithium, -5.369971, {functional: "lda", cutoff: 10.0, grid: [9, 9, 9], kt: 1e-4, bands: 5})
+add("Li metal, kT = 0.001 hartree", lithium, -5.371219, {functional: "lda", cutoff: 10.0, grid: [9, 9, 9], kt: 1e-3, bands: 5})
+add("Li metal with spin", lithium, -5.404468, {functional: "lda", cutoff: 10.0, grid: [9, 9, 9], kt: 1e-3, spin: true, bands: 5})
+
+var bad = 0
+for c in cases {
+  if only != "" and not c.name.includes(only) { continue }
+  let t0 = performance.now()
+  let s = from_json(c.structure)
+  let q = ks_system(s, c.o + {moments: s.el.map(_ => 0.9)})
+  let m = c.o.k != nil ? {k: c.o.k, w: c.o.w} : mesh(s, c.o.mesh ?? [1, 1, 1])
+  let r = await ground_dft(q, {mesh: m, smearing: c.o.kt == nil ? {kind: "none", width: 0.0} : {kind: "fermi", width: c.o.kt * HARTREE}, electrons: q.ions + (c.o.extra ?? 0), spin: c.o.spin == true, bands: c.o.bands, pool: local_pool(), id: c.name, tolerance: 1e-8})
+  let e = r.energy.total / HARTREE
+  let ok = Math.abs(e - c.energy) < c.tolerance and r.converged
+  if not ok { bad += 1 }
+  print("{ok ? "PASS" : "FAIL"} {c.name}: {e.toFixed(6)} hartree, reference {c.energy.toFixed(6)}, {r.steps} steps, {Math.round(performance.now() - t0)} ms{r.converged ? "" : ", not converged"}")
+}
+if bad > 0 { print("{bad} failed")
+  exit(1) }

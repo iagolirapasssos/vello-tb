@@ -54,9 +54,12 @@ pub fn team(name: str) {
   var next = 1
   var hooks = nil
   let give = () => {
-    for h in hands {
+    for i, h in hands {
       if h.job != nil or queue.length == 0 { continue }
-      let job = queue.shift()
+      # a job with a lane goes back to the core that keeps what it needs (the wave functions of the DFT)
+      let at = queue.findIndex(x => x.args?.lane == nil or x.args.lane % hands.length == i)
+      if at < 0 { continue }
+      let job = queue.splice(at, 1)[0]
       h.job = job
       h.port.postMessage({t: "run", n: job.n, task: job.task, id: job.id, args: job.args})
     }
